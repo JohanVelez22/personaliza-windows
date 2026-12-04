@@ -71,6 +71,11 @@ public static class ScriptLinux
         b.Append("    && install -m 755 \"$dir2/asciiquarium\" /usr/local/bin/asciiquarium\n");
         b.Append("  local r=$?; rm -rf \"$dir2\"; return $r\n");
         b.Append("}\n");
+        // lolcat no está en los repositorios de openSUSE: se instala la gema oficial de RubyGems.
+        b.Append("lolcat_gema() {\n");
+        b.Append("  command -v gem >/dev/null 2>&1 || alguno ruby ruby3 >/dev/null 2>&1\n");
+        b.Append("  command -v gem >/dev/null 2>&1 && gem install --no-document --bindir /usr/local/bin lolcat >/dev/null 2>&1\n");
+        b.Append("}\n");
         b.Append("existe() { command -v \"$1\" >/dev/null 2>&1 || [ -x \"/usr/games/$1\" ]; }\n");
 
         foreach (var h in lista)
@@ -81,6 +86,7 @@ public static class ScriptLinux
             if (h.Paquetes.Count > 0) pasos.Add("alguno " + string.Join(' ', h.Paquetes));
             if (h.Id == "fastfetch") pasos.Add("fastfetch_deb");
             if (h.Id == "asciiquarium") pasos.Add("asciiquarium_web");
+            if (h.Id == "lolcat") pasos.Add("lolcat_gema");
             if (h.Git is { } git) pasos.Add($"compilar {git}");
             // Tras instalar se comprueba que el comando exista de verdad (un paquete puede instalarse con otro nombre).
             b.Append($"echo \"Instalando {h.Nombre}...\"\n");
