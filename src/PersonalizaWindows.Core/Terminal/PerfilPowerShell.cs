@@ -19,7 +19,7 @@ public static class PerfilPowerShell
     {
         var b = new StringBuilder();
         b.AppendLine(Inicio);
-        b.AppendLine("# Añadido por Personaliza Windows. Puedes borrar este bloque cuando quieras.");
+        b.AppendLine("# Añadido por WolfCore Engine. Puedes borrar este bloque cuando quieras.");
 
         if (o.Autocompletado)
         {

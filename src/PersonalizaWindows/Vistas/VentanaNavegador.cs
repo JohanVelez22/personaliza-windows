@@ -15,7 +15,7 @@ internal sealed class VentanaNavegador : Window
 
     private VentanaNavegador(string titulo, Uri url)
     {
-        Title = $"{titulo} · Personaliza Windows";
+        Title = $"{titulo} · WolfCore Engine";
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 820));
         AppWindow.SetIcon("Assets/icono.ico");

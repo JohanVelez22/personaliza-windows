@@ -4,7 +4,9 @@
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>PersonalizaWindows</RootNamespace>
-    <AssemblyName>PersonalizaWindows</AssemblyName>
+    <AssemblyName>WolfCoreEngine</AssemblyName>
+    <Product>WolfCore Engine</Product>
+    <AssemblyTitle>WolfCore Engine</AssemblyTitle>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\icono.ico</ApplicationIcon>
     <Platforms>x64;ARM64</Platforms>

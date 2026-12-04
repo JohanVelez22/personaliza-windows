@@ -1,4 +1,6 @@
 using PersonalizaWindows.Core.Asistente;
+using PersonalizaWindows.Core.Equipo;
+using PersonalizaWindows.Core.Plantillas;
 using PersonalizaWindows.Core.Avanzado;
 using PersonalizaWindows.Core.Fondos;
 using PersonalizaWindows.Core.Gestion;
@@ -38,12 +40,26 @@ internal static class Servicios
 
     public static GestorProgramas Gestor { get; } = new(new WingetCliente(Procesos), Procesos, Archivos);
 
+    /// <summary>Carpeta de datos de la app (se mantiene el nombre antiguo para no perder ajustes al renombrarla).</summary>
+    public static string CarpetaDatos { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows");
+
+    public static AlmacenPlantillas Plantillas { get; } = new(Path.Combine(CarpetaDatos, "plantillas.json"));
+
+    public static AnalizadorEquipo Equipo { get; } = new(Procesos);
+
+    public static CambioEdicion CambioEdicion { get; } = new(Procesos);
+
+    /// <summary>Lectura del equipo compartida entre pantallas (se hace una sola vez, tarda unos segundos).</summary>
+    private static Task<InfoEquipo?>? _infoEquipo;
+    public static Task<InfoEquipo?> InfoEquipoAsync() => _infoEquipo ??= Equipo.LeerAsync();
+
     /// <summary>Carpeta Assets junto al .exe (fondos propios y vistas previas).</summary>
     public static string CarpetaAssets { get; } = Path.Combine(AppContext.BaseDirectory, "Assets");
 
-    /// <summary>Dónde se guardan los videos descargados: Videos\Personaliza Windows.</summary>
+    /// <summary>Dónde se guardan los videos descargados: Videos\WolfCore Engine.</summary>
     public static string CarpetaVideos { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Personaliza Windows");
+        Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "WolfCore Engine");
 
     /// <summary>La app se abrió con --capturas (las vistas en vivo no salen en las imágenes).</summary>
     public static bool ModoCaptura { get; } = Environment.GetCommandLineArgs().Contains("--capturas");
@@ -81,8 +97,11 @@ internal static class Servicios
 
     public static void Avisar(string texto) => Aviso?.Invoke(null, texto);
 
-    /// <summary>Plantilla elegida en el paso 2.</summary>
+    /// <summary>Plantilla elegida en el paso 2 (del catálogo o propia, por su nombre).</summary>
     public static string? EstiloElegido { get; set; }
+
+    /// <summary>Si la plantilla elegida es propia, su Id.</summary>
+    public static string? PlantillaPropiaElegida { get; set; }
 
     public static void Anotar(EstadoInstalacion estado)
     {

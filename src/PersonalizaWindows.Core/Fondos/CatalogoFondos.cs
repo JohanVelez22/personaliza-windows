@@ -2,7 +2,7 @@ namespace PersonalizaWindows.Core.Fondos;
 
 public enum TipoFondo
 {
-    /// <summary>Animación HTML/WebGL incluida en la app (hecha para Personaliza Windows, MIT). Se adapta a cualquier resolución.</summary>
+    /// <summary>Animación HTML/WebGL incluida en la app (hecha para WolfCore Engine, MIT). Se adapta a cualquier resolución.</summary>
     Generativo,
     /// <summary>Video que se descarga de su fuente oficial al elegirlo.</summary>
     Video,
@@ -44,7 +44,7 @@ public sealed record FondoAnimado
 /// </summary>
 public static class CatalogoFondos
 {
-    private const string Propio = "Personaliza Windows";
+    private const string Propio = "WolfCore Engine";
     private const string Mit = "MIT";
     private const string Nasa = "Dominio público (NASA)";
 

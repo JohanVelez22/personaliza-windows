@@ -17,7 +17,7 @@ public static class ScriptLinux
         var lista = herramientas.ToList();
         var b = new StringBuilder();
         b.Append("#!/usr/bin/env bash\n");
-        b.Append("# Generado por Personaliza Windows. Funciona con apt (Ubuntu, Debian, Kali), dnf (Fedora, Alma),\n");
+        b.Append("# Generado por WolfCore Engine. Funciona con apt (Ubuntu, Debian, Kali), dnf (Fedora, Alma),\n");
         b.Append("# pacman (Arch) y zypper (openSUSE).\n");
         b.Append("set -u\n");
         b.Append("export DEBIAN_FRONTEND=noninteractive\n");

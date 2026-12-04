@@ -23,6 +23,8 @@ public sealed partial class AvanzadoPagina : Page
             "Ambas necesitan un permiso de administrador y reiniciar una vez."));
 
         Cuerpo.Children.Add(Ui.Tarjeta(CrearSandbox()));
+        var edicion = new TarjetaEdicion();
+        if (edicion.Visibility == Visibility.Visible) Cuerpo.Children.Add(Ui.Tarjeta(edicion));
         Cuerpo.Children.Add(Ui.Tarjeta(CrearWsl()));
         Cuerpo.Children.Add(Ui.Tarjeta(CrearHerramientas()));
         Cuerpo.Children.Add(_resultados);
@@ -150,7 +152,7 @@ public sealed partial class AvanzadoPagina : Page
     {
         var e = await Servicios.Avanzado.RevisarAsync(Servicios.Edicion);
         _estadoSandbox.Text = !e.EdicionPermiteSandbox
-            ? $"⚠ Tu Windows es {Servicios.Edicion ?? "desconocido"}: Sandbox solo existe en Pro, Enterprise y Education."
+            ? $"⚠ Tu Windows es {Servicios.Edicion ?? "desconocido"}: Sandbox solo existe en Pro, Enterprise y Education. Abajo puedes pasar a Pro."
             : e.SandboxActivo ? "✓ Windows Sandbox ya está activado." : "Sin activar.";
         _abrirSandbox.Visibility = e.SandboxActivo ? Visibility.Visible : Visibility.Collapsed;
         _estado = e;

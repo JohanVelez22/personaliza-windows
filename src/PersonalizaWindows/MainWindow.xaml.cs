@@ -3,6 +3,7 @@ using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using PersonalizaWindows.Core.Apariencia;
 using PersonalizaWindows.Core.Asistente;
 using PersonalizaWindows.Core.Modelos;
 using PersonalizaWindows.Vistas;
@@ -22,8 +23,13 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 860));
         AppWindow.SetIcon("Assets/icono.ico");
 
+        Servicios.Ventana = this;
         AplicarTema(_preferencias.Tema);
         AplicarFondo(_preferencias.Fondo);
+        AplicarTemaVisual(_preferencias.TemaVisual, guardar: false);
+        var logo = Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "logo.png"), 64);
+        logo.Stretch = Stretch.Uniform;
+        MarcoLogo.Child = logo;
         Raiz.ActualThemeChanged += (_, _) => AjustarBotonesVentana();
 
         foreach (var paso in _asistente.Pasos)
@@ -38,7 +44,6 @@ public sealed partial class MainWindow : Window
         };
         Servicios.Aviso += (_, texto) => TextoEstado.Text = texto;
 
-        Servicios.Ventana = this;
         VigilarDescargas();
         MostrarPasoActual();
     }
@@ -81,10 +86,17 @@ public sealed partial class MainWindow : Window
     /// <summary>"Mis programas": gestiona lo instalado sin salir de la app. Se puede abrir desde cualquier paso.</summary>
     private void BotonProgramas_Click(object sender, RoutedEventArgs e) => MostrarProgramas();
 
-    internal void MostrarProgramas()
+    internal void MostrarProgramas() => MostrarAparte(typeof(GestionPagina));
+
+    private void BotonApariencia_Click(object sender, RoutedEventArgs e) => MostrarApariencia();
+
+    internal void MostrarApariencia() => MostrarAparte(typeof(AparienciaPagina));
+
+    /// <summary>Páginas fuera del asistente (Mis programas, Apariencia): se vuelve con cualquier paso de la izquierda.</summary>
+    private void MostrarAparte(Type pagina)
     {
         ListaPasos.SelectedIndex = -1;
-        Contenido.Navigate(typeof(GestionPagina));
+        Contenido.Navigate(pagina);
         BotonAtras.IsEnabled = false;
         BotonSaltar.IsEnabled = false;
         BotonSiguiente.IsEnabled = false;
@@ -92,25 +104,102 @@ public sealed partial class MainWindow : Window
 
     // ---------- Apariencia ----------
 
-    private void Tema_Click(object sender, RoutedEventArgs e)
+    internal Preferencias Preferencias => _preferencias;
+
+    /// <summary>Modo claro/oscuro/sistema (solo manda cuando el tema de colores es "sistema").</summary>
+    internal void ElegirModo(TemaApp tema)
     {
-        if (sender is FrameworkElement { Tag: string t } && Enum.TryParse<TemaApp>(t, out var tema))
+        _preferencias.Tema = tema;
+        _preferencias.Guardar();
+        if (CatalogoTemas.Buscar(_preferencias.TemaVisual) is null) AplicarTema(tema);
+    }
+
+    internal void ElegirFondo(FondoVentana fondo)
+    {
+        AplicarFondo(fondo);
+        _preferencias.Fondo = fondo;
+        _preferencias.Guardar();
+    }
+
+    internal void ElegirIntensidad(double intensidad)
+    {
+        _preferencias.Intensidad = Math.Clamp(intensidad, 0.3, 1);
+        CapaDegradado.Opacity = _preferencias.Intensidad;
+        _preferencias.Guardar();
+    }
+
+    // Recursos de acento que WinUI usa en botones, interruptores, selección y enlaces.
+    private static readonly string[] ClavesAcento =
+    [
+        "SystemAccentColor", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3",
+        "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3",
+        "AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush",
+        "AccentTextFillColorPrimaryBrush", "AccentTextFillColorSecondaryBrush", "AccentTextFillColorTertiaryBrush",
+        "TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorSecondaryBrush",
+        "HyperlinkButtonForeground", "HyperlinkButtonForegroundPointerOver",
+    ];
+
+    /// <summary>
+    /// Viste la app con un tema: acento (con contraste comprobado), degradado de fondo y modo claro u oscuro.
+    /// "sistema" quita todo y vuelve al acento de Windows.
+    /// </summary>
+    internal void AplicarTemaVisual(string? clave, bool guardar = true)
+    {
+        var tema = CatalogoTemas.Buscar(clave);
+        var recursos = Application.Current.Resources;
+        foreach (var k in ClavesAcento) recursos.Remove(k);
+
+        if (tema is null)
         {
-            AplicarTema(tema);
-            _preferencias.Tema = tema;
+            CapaDegradado.Background = null;
+            AplicarTema(_preferencias.Tema);
+        }
+        else
+        {
+            var acento = tema.ColorAcento;
+            recursos["SystemAccentColor"] = Color(acento);
+            recursos["SystemAccentColorLight1"] = Color(acento.Aclarar(0.2));
+            recursos["SystemAccentColorLight2"] = Color(acento.Aclarar(0.4));
+            recursos["SystemAccentColorLight3"] = Color(acento.Aclarar(0.6));
+            recursos["SystemAccentColorDark1"] = Color(acento.Oscurecer(0.2));
+            recursos["SystemAccentColorDark2"] = Color(acento.Oscurecer(0.4));
+            recursos["SystemAccentColorDark3"] = Color(acento.Oscurecer(0.6));
+            recursos["AccentFillColorDefaultBrush"] = new SolidColorBrush(Color(tema.Relleno));
+            recursos["AccentFillColorSecondaryBrush"] = new SolidColorBrush(Color(tema.Relleno, 230));
+            recursos["AccentFillColorTertiaryBrush"] = new SolidColorBrush(Color(tema.Relleno, 204));
+            var texto = new SolidColorBrush(Color(tema.TextoAcento));
+            recursos["AccentTextFillColorPrimaryBrush"] = texto;
+            recursos["AccentTextFillColorSecondaryBrush"] = texto;
+            recursos["AccentTextFillColorTertiaryBrush"] = texto;
+            recursos["HyperlinkButtonForeground"] = texto;
+            recursos["HyperlinkButtonForegroundPointerOver"] = texto;
+            recursos["TextOnAccentFillColorPrimaryBrush"] = new SolidColorBrush(Color(tema.Relleno.TextoEncima));
+            recursos["TextOnAccentFillColorSecondaryBrush"] = new SolidColorBrush(Color(tema.Relleno.TextoEncima, 179));
+
+            var degradado = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
+            var colores = tema.ColoresDegradado;
+            for (var i = 0; i < colores.Count; i++)
+                degradado.GradientStops.Add(new GradientStop { Color = Color(colores[i]), Offset = colores.Count == 1 ? 0 : i / (double)(colores.Count - 1) });
+            CapaDegradado.Background = degradado;
+            CapaDegradado.Opacity = _preferencias.Intensidad;
+
+            Raiz.RequestedTheme = tema.Oscuro ? ElementTheme.Dark : ElementTheme.Light;
+        }
+
+        // Los {ThemeResource} solo se vuelven a leer al cambiar de tema: se alterna un instante para refrescarlos.
+        var actual = Raiz.RequestedTheme;
+        Raiz.RequestedTheme = Raiz.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
+        Raiz.RequestedTheme = actual;
+        AjustarBotonesVentana();
+
+        if (guardar)
+        {
+            _preferencias.TemaVisual = tema?.Clave ?? CatalogoTemas.ClaveSistema;
             _preferencias.Guardar();
         }
     }
 
-    private void Fondo_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { Tag: string f } && Enum.TryParse<FondoVentana>(f, out var fondo))
-        {
-            AplicarFondo(fondo);
-            _preferencias.Fondo = fondo;
-            _preferencias.Guardar();
-        }
-    }
+    private static Windows.UI.Color Color(ColorRgb c, byte alfa = 255) => Windows.UI.Color.FromArgb(alfa, c.R, c.G, c.B);
 
     internal void AplicarTema(TemaApp tema)
     {
@@ -120,7 +209,6 @@ public sealed partial class MainWindow : Window
             TemaApp.Oscuro => ElementTheme.Dark,
             _ => ElementTheme.Default,
         };
-        (tema switch { TemaApp.Claro => TemaClaro, TemaApp.Oscuro => TemaOscuro, _ => TemaSistema }).IsChecked = true;
         AjustarBotonesVentana();
     }
 
@@ -132,7 +220,6 @@ public sealed partial class MainWindow : Window
             FondoVentana.MicaAlt => new MicaBackdrop { Kind = MicaKind.BaseAlt },
             _ => new MicaBackdrop(),
         };
-        (fondo switch { FondoVentana.Acrilico => FondoAcrilico, FondoVentana.MicaAlt => FondoMicaAlt, _ => FondoMica }).IsChecked = true;
     }
 
     /// <summary>Los botones minimizar/maximizar/cerrar no siguen el tema solos cuando la barra es propia.</summary>

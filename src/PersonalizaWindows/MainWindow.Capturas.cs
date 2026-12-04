@@ -23,11 +23,12 @@ public sealed partial class MainWindow
             var tema = oscuro ? "oscuro" : "claro";
 
             await Task.Delay(4000);
-            // Con una plantilla elegida, las capturas muestran todos los pasos rellenados.
-            var plantilla = Core.Plantillas.CatalogoPlantillas.Buscar("Gamer / Neón");
+            // Con una plantilla elegida, las capturas muestran todos los pasos rellenados y el tema de ese tipo de usuario.
+            var plantilla = Core.Plantillas.CatalogoPlantillas.Buscar(oscuro ? "Gamer / Neón" : "Estilo macOS");
             Servicios.EstiloElegido = plantilla.Nombre;
             Servicios.FondoElegido = Core.Plantillas.CatalogoPlantillas.Aplicar(plantilla, Servicios.OpcionesTerminal,
                 Servicios.OpcionesWindows, Servicios.SkinsElegidas, Servicios.OpcionesAvanzadas);
+            AplicarTemaVisual(Core.Apariencia.CatalogoTemas.ParaPlantilla(plantilla.Nombre)?.Clave, guardar: false);
             for (var i = 0; i < _asistente.Pasos.Count; i++)
             {
                 _asistente.Ir(i);
@@ -37,6 +38,31 @@ public sealed partial class MainWindow
             MostrarProgramas();
             await Task.Delay(15000); // winget tarda en responder por cada programa
             await GuardarAsync(Path.Combine(carpeta, $"{tema}-mis-programas.png"));
+            MostrarApariencia();
+            await Task.Delay(3000);
+            await GuardarAsync(Path.Combine(carpeta, $"{tema}-apariencia.png"));
+
+            // Otros temas y otros tamaños de ventana (portátil pequeño y pantalla grande).
+            if (oscuro)
+            {
+                foreach (var clave in new[] { "catppuccin", "hacker", "wolfcore" })
+                {
+                    AplicarTemaVisual(clave, guardar: false);
+                    _asistente.Ir(1);
+                    await Task.Delay(2500);
+                    await GuardarAsync(Path.Combine(carpeta, $"tema-{clave}.png"));
+                }
+                foreach (var (ancho, alto) in new[] { (1024, 700), (1600, 1000) })
+                {
+                    AppWindow.Resize(new Windows.Graphics.SizeInt32(ancho, alto));
+                    foreach (var paso in new[] { 0, 1, 6 })
+                    {
+                        _asistente.Ir(paso);
+                        await Task.Delay(3000);
+                        await GuardarAsync(Path.Combine(carpeta, $"tamano-{ancho}x{alto}-paso-{paso + 1}.png"));
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {

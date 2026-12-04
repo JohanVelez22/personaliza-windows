@@ -30,8 +30,8 @@ jobs:
           New-Item -ItemType Directory -Force capturas | Out-Null
           $salida = (Resolve-Path capturas).Path
           foreach ($tema in 'claro', 'oscuro') {
-            $p = Start-Process -FilePath publish\PersonalizaWindows.exe -ArgumentList '--capturas', "`"$salida`"", '--tema', $tema -PassThru
-            if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Output "La app no terminó ($tema)" }
+            $p = Start-Process -FilePath publish\WolfCoreEngine.exe -ArgumentList '--capturas', "`"$salida`"", '--tema', $tema -PassThru
+            if (-not $p.WaitForExit(300000)) { $p.Kill(); Write-Output "La app no terminó ($tema)" }
             Write-Output "$tema -> código de salida $($p.ExitCode)"
           }
           Get-ChildItem capturas
@@ -39,7 +39,7 @@ jobs:
           $err = Join-Path $env:TEMP 'PersonalizaWindows-error.txt'
           if (Test-Path $err) { Get-Content $err }
           Get-WinEvent -LogName Application -MaxEvents 15 -ErrorAction SilentlyContinue |
-            Where-Object { $_.Message -match 'PersonalizaWindows' } | Format-List TimeCreated, Message
+            Where-Object { $_.Message -match 'WolfCoreEngine|PersonalizaWindows' } | Format-List TimeCreated, Message
           if (-not (Get-ChildItem capturas -Filter *.png)) { throw "No se generaron capturas" }
 
       - name: Subir a la rama capturas

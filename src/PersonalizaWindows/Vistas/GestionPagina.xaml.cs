@@ -22,7 +22,7 @@ public sealed partial class GestionPagina : Page
     {
         InitializeComponent();
         Cuerpo.Children.Add(Ui.Titulo("Mis programas"));
-        Cuerpo.Children.Add(Ui.Parrafo("Lo que instalaste con Personaliza Windows. Ábrelo, actualízalo o quítalo desde aquí; " +
+        Cuerpo.Children.Add(Ui.Parrafo("Lo que instalaste con WolfCore Engine. Ábrelo, actualízalo o quítalo desde aquí; " +
             "las actualizaciones y desinstalaciones se hacen con winget, sin ventanas extra."));
         Cuerpo.Children.Add(_estado);
 

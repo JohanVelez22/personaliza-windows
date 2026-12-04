@@ -3,7 +3,7 @@
     x:Class="PersonalizaWindows.MainWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Personaliza Windows">
+    Title="WolfCore Engine">
 
     <Grid x:Name="Raiz">
         <Grid.RowDefinitions>
@@ -17,6 +17,9 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
+        <!-- Degradado del tema de la app: se ve a través del vidrio (Mica/acrílico) de los paneles. -->
+        <Border x:Name="CapaDegradado" Grid.RowSpan="4" Grid.ColumnSpan="2" IsHitTestVisible="False" />
+
         <!-- Barra de título: zona para arrastrar + menú de apariencia (los botones de Windows quedan a la derecha) -->
         <Grid Grid.ColumnSpan="2" Height="48">
             <Grid.ColumnDefinitions>
@@ -27,8 +30,8 @@
             </Grid.ColumnDefinitions>
             <Grid x:Name="BarraTitulo" Padding="16,0" Background="Transparent">
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xE771;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                    <TextBlock Text="Personaliza Windows" Style="{StaticResource CaptionTextBlockStyle}" />
+                    <Border x:Name="MarcoLogo" Width="22" Height="22" />
+                    <TextBlock Text="WolfCore Engine" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
                 </StackPanel>
             </Grid>
             <Button x:Name="BotonProgramas" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0"
@@ -39,21 +42,14 @@
                     <TextBlock Text="Mis programas" />
                 </StackPanel>
             </Button>
-            <DropDownButton x:Name="BotonApariencia" Grid.Column="2" VerticalAlignment="Center"
-                            ToolTipService.ToolTip="Apariencia de la app" AutomationProperties.Name="Apariencia de la app">
-                <FontIcon Glyph="&#xE790;" FontSize="14" />
-                <DropDownButton.Flyout>
-                    <MenuFlyout Placement="BottomEdgeAlignedRight">
-                        <RadioMenuFlyoutItem x:Name="TemaSistema" Text="Tema del sistema" GroupName="Tema" Click="Tema_Click" Tag="Sistema" />
-                        <RadioMenuFlyoutItem x:Name="TemaClaro" Text="Tema claro" GroupName="Tema" Click="Tema_Click" Tag="Claro" />
-                        <RadioMenuFlyoutItem x:Name="TemaOscuro" Text="Tema oscuro" GroupName="Tema" Click="Tema_Click" Tag="Oscuro" />
-                        <MenuFlyoutSeparator />
-                        <RadioMenuFlyoutItem x:Name="FondoMica" Text="Mica" GroupName="Fondo" Click="Fondo_Click" Tag="Mica" />
-                        <RadioMenuFlyoutItem x:Name="FondoMicaAlt" Text="Mica intensa" GroupName="Fondo" Click="Fondo_Click" Tag="MicaAlt" />
-                        <RadioMenuFlyoutItem x:Name="FondoAcrilico" Text="Acrílico (vidrio)" GroupName="Fondo" Click="Fondo_Click" Tag="Acrilico" />
-                    </MenuFlyout>
-                </DropDownButton.Flyout>
-            </DropDownButton>
+            <Button x:Name="BotonApariencia" Grid.Column="2" VerticalAlignment="Center"
+                    Click="BotonApariencia_Click" ToolTipService.ToolTip="Temas, colores y vidrio de la app"
+                    AutomationProperties.Name="Apariencia de la app">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE790;" FontSize="14" />
+                    <TextBlock Text="Apariencia" />
+                </StackPanel>
+            </Button>
         </Grid>
 
         <!-- Aviso cuando aparece en Descargas un archivo que la app sabe aplicar -->

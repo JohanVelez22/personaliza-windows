@@ -34,5 +34,5 @@ jobs:
       - name: Subir ejecutable
         uses: actions/upload-artifact@v5
         with:
-          name: PersonalizaWindows-win-x64
+          name: WolfCoreEngine-win-x64
           path: publish/PersonalizaWindows

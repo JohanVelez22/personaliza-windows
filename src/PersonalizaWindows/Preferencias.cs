@@ -12,6 +12,15 @@ internal sealed class Preferencias
     public TemaApp Tema { get; set; } = TemaApp.Sistema;
     public FondoVentana Fondo { get; set; } = FondoVentana.Mica;
 
+    /// <summary>Tema de colores de la app (clave de CatalogoTemas, o "sistema" para el acento de Windows).</summary>
+    public string TemaVisual { get; set; } = Core.Apariencia.CatalogoTemas.ClavePorDefecto;
+
+    /// <summary>Al elegir una plantilla, la app se viste con el tema que va con ella.</summary>
+    public bool TemaSiguePlantilla { get; set; } = true;
+
+    /// <summary>Opacidad del degradado sobre el vidrio (0.3 sutil … 1 intenso).</summary>
+    public double Intensidad { get; set; } = 0.85;
+
     private static string Ruta => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "preferencias.json");
 

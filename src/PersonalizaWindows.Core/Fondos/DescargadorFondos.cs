@@ -1,7 +1,7 @@
 namespace PersonalizaWindows.Core.Fondos;
 
 /// <summary>
-/// Descarga los videos del catálogo a la carpeta del usuario (Videos\Personaliza Windows).
+/// Descarga los videos del catálogo a la carpeta del usuario (Videos\WolfCore Engine).
 /// Solo acepta https y las fuentes permitidas, limita el tamaño y escribe primero a un archivo temporal.
 /// </summary>
 public sealed class DescargadorFondos(HttpClient http)

@@ -30,7 +30,7 @@ jobs:
       - name: Comprobar que abre
         shell: pwsh
         run: |
-          $p = Start-Process publish/PersonalizaWindows/PersonalizaWindows.exe -PassThru
+          $p = Start-Process publish/PersonalizaWindows/WolfCoreEngine.exe -PassThru
           Start-Sleep -Seconds 15
           if ($p.HasExited) { Get-Content "$env:TEMP\PersonalizaWindows-error.txt" -ErrorAction SilentlyContinue; throw "La app se cerró al abrir (código $($p.ExitCode))." }
           Stop-Process -Id $p.Id -Force
@@ -38,9 +38,9 @@ jobs:
       - name: Empaquetar
         shell: pwsh
         run: |
-          Compress-Archive -Path publish/PersonalizaWindows/* -DestinationPath PersonalizaWindows-win-x64.zip
-          (Get-FileHash PersonalizaWindows-win-x64.zip -Algorithm SHA256).Hash | Out-File -Encoding ascii PersonalizaWindows-win-x64.zip.sha256
-          "{0:N1} MB" -f ((Get-Item PersonalizaWindows-win-x64.zip).Length / 1MB)
+          Compress-Archive -Path publish/PersonalizaWindows/* -DestinationPath WolfCoreEngine-win-x64.zip
+          (Get-FileHash WolfCoreEngine-win-x64.zip -Algorithm SHA256).Hash | Out-File -Encoding ascii WolfCoreEngine-win-x64.zip.sha256
+          "{0:N1} MB" -f ((Get-Item WolfCoreEngine-win-x64.zip).Length / 1MB)
 
       - name: Crear la versión en GitHub
         env:
@@ -50,10 +50,10 @@ jobs:
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v" + (Get-Content VERSION -Raw).Trim() }
           $notas = @"
           ## Cómo usarlo
-          1. Descarga **PersonalizaWindows-win-x64.zip** y descomprímelo en una carpeta (por ejemplo Documentos\PersonalizaWindows).
-          2. Abre **PersonalizaWindows.exe**. No necesita instalarse.
+          1. Descarga **WolfCoreEngine-win-x64.zip** y descomprímelo en una carpeta (por ejemplo Documentos\WolfCoreEngine).
+          2. Abre **WolfCoreEngine.exe**. No necesita instalarse.
           3. Si Windows SmartScreen avisa ("Windows protegió su PC"), pulsa *Más información* → *Ejecutar de todas formas*: la app aún no está firmada.
 
           Requiere Windows 10 (19041) o Windows 11, 64 bits.
           "@
-          gh release create $tag PersonalizaWindows-win-x64.zip PersonalizaWindows-win-x64.zip.sha256 --title "Personaliza Windows $tag" --notes $notas --latest --target $env:GITHUB_SHA
+          gh release create $tag WolfCoreEngine-win-x64.zip WolfCoreEngine-win-x64.zip.sha256 --title "WolfCore Engine $tag" --notes $notas --latest --target $env:GITHUB_SHA
