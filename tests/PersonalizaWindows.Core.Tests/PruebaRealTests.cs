@@ -56,7 +56,7 @@ public class PruebaRealTests(ITestOutputHelper salida)
     {
         if (!OperatingSystem.IsWindows()) return;
         var terminal = new ConfiguradorTerminal(Instalador, Procesos, Archivos);
-        var opciones = new OpcionesTerminal { InstalarWindowsTerminal = false, Wsl = false };
+        var opciones = new OpcionesTerminal { InstalarWindowsTerminal = false };
 
         var tareas = await terminal.AplicarAsync(opciones);
         foreach (var t in tareas) salida.WriteLine($"{(t.Exito ? "OK " : "ERR")} {t.Nombre}: {t.Detalle}");

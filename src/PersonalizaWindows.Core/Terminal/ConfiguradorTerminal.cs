@@ -88,14 +88,6 @@ public sealed class ConfiguradorTerminal(
         // 5. Transparencia, fuente y perfil por defecto de Windows Terminal
         Anotar(AjustarWindowsTerminal(o));
 
-        // 6. WSL (opcional): pide administrador y reiniciar
-        if (o.Wsl)
-        {
-            var codigo = await procesos.EjecutarComoAdminAsync("wsl.exe", "--install --no-launch", cancelacion).ConfigureAwait(false);
-            Anotar(new("WSL (comandos de Linux)", codigo == 0,
-                codigo == 0 ? "Instalado. Reinicia el equipo para terminar." : "No se instaló (¿rechazaste el permiso de administrador?)."));
-        }
-
         return tareas;
     }
 

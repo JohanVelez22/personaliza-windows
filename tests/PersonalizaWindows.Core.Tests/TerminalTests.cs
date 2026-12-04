@@ -182,24 +182,6 @@ public class ConfiguradorTerminalTests
     }
 
     [Fact]
-    public async Task WSL_solo_se_instala_si_se_pide_y_como_administrador()
-    {
-        await Crear().AplicarAsync(new OpcionesTerminal());
-        Assert.Empty(_procesos.LlamadasAdmin);
-
-        await Crear().AplicarAsync(new OpcionesTerminal { Wsl = true });
-        Assert.Contains(_procesos.LlamadasAdmin, l => l.Programa == "wsl.exe" && l.Argumentos.StartsWith("--install"));
-    }
-
-    [Fact]
-    public async Task Si_rechazan_el_permiso_de_WSL_se_informa_sin_romper()
-    {
-        _procesos.CodigoAdmin = ResultadoProceso.NoEncontrado;
-        var tareas = await Crear().AplicarAsync(new OpcionesTerminal { Wsl = true });
-        Assert.Contains(tareas, t => t.Nombre.StartsWith("WSL") && !t.Exito);
-    }
-
-    [Fact]
     public async Task Sin_Windows_Terminal_instalado_lo_informa()
     {
         var tareas = await Crear().AplicarAsync(new OpcionesTerminal { InstalarWindowsTerminal = false });

@@ -69,7 +69,7 @@ Con la terminal:
 ```powershell
 git clone https://github.com/JohanVelez22/personaliza-windows
 cd personaliza-windows
-dotnet test tests/PersonalizaWindows.Core.Tests --filter "Category!=Red&Category!=Integracion"
+dotnet test tests/PersonalizaWindows.Core.Tests --filter "Category!=Red&Category!=Integracion&Category!=Linux"
 dotnet run --project src/PersonalizaWindows -p:Platform=x64
 ```
 

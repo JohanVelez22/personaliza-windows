@@ -63,7 +63,6 @@ public sealed partial class ResumenPagina : Page
         if (o.Iconos) partes.Add("iconos");
         if (o.Autocompletado) partes.Add("autocompletado");
         if (o.Fastfetch) partes.Add("fastfetch");
-        if (o.Wsl) partes.Add("WSL");
         return partes.Count == 0 ? "sin cambios" : string.Join(", ", partes);
     }
 

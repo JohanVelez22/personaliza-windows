@@ -1,0 +1,31 @@
+name: Prueba de herramientas de Linux
+
+# Ejecuta el script que la app manda a WSL en Ubuntu limpios, como root.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/PersonalizaWindows.Core/Avanzado/**', 'tests/**', '.github/workflows/prueba-linux.yml']
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['24.04', '26.04']
+    container: ubuntu:${{ matrix.version }}
+    steps:
+      - name: Requisitos del contenedor
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu-dev
+
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Instalar herramientas como lo hace WSL
+        env:
+          PW_PRUEBA_LINUX: '1'
+        run: dotnet test tests/PersonalizaWindows.Core.Tests -c Release --filter "Category=Linux" --logger "console;verbosity=detailed"

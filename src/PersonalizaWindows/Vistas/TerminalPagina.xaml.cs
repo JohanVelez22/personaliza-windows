@@ -61,7 +61,6 @@ public sealed partial class TerminalPagina : Page
         opciones.Children.Add(Ui.Interruptor("Autocompletar con el historial mientras escribes", _o.Autocompletado, v => { _o.Autocompletado = v; Actualizar(); }));
         opciones.Children.Add(Ui.Interruptor("Logo ASCII y datos del equipo al abrir (fastfetch)", _o.Fastfetch, v => { _o.Fastfetch = v; Actualizar(); }));
         opciones.Children.Add(Ui.Interruptor("Comandos al estilo Linux (ll, touch, which, grep)", _o.ComandosLinux, v => _o.ComandosLinux = v));
-        opciones.Children.Add(Ui.Casilla("Instalar WSL para usar Linux de verdad (pide administrador y reiniciar)", _o.Wsl, v => _o.Wsl = v));
         Cuerpo.Children.Add(Ui.Tarjeta(opciones));
 
         var aplicar = new Button { Content = "Aplicar a la terminal ahora", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };

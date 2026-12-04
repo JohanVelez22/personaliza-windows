@@ -16,9 +16,6 @@ public sealed class OpcionesTerminal
 
     /// <summary>Opacidad del fondo de la terminal, de 30 a 100.</summary>
     public int Opacidad { get; set; } = 80;
-
-    /// <summary>WSL pide administrador y reiniciar, por eso va desmarcado.</summary>
-    public bool Wsl { get; set; }
 }
 
 public sealed record TemaOhMyPosh(string Id, string Nombre, string Descripcion);
