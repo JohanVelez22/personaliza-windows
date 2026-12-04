@@ -44,8 +44,12 @@ public static class ScriptLinux
         b.Append("      && (cd \"$dir\" && perl Makefile.PL && make && make install) 2>&1 | tail -n 5\n");
         b.Append("    rm -rf \"$dir\"\n");
         b.Append("  fi\n");
-        b.Append("  perl -MTerm::Animation -e 1 || return 1\n");
-        b.Append("  curl -fsSL -o /usr/local/bin/asciiquarium \"https://raw.githubusercontent.com/cmatrix/asciiquarium/master/asciiquarium\" && chmod 755 /usr/local/bin/asciiquarium\n");
+        b.Append("  perl -MTerm::Animation -e 1 2>&1 || return 1\n");
+        // Fuente oficial del autor (robobunny.com, GPL-2.0).
+        b.Append("  local dir2; dir2=$(mktemp -d)\n");
+        b.Append("  curl -fsSL https://robobunny.com/projects/asciiquarium/asciiquarium_1.1.tar.gz | tar -xz -C \"$dir2\" --strip-components=1 \\\n");
+        b.Append("    && install -m 755 \"$dir2/asciiquarium\" /usr/local/bin/asciiquarium\n");
+        b.Append("  local r=$?; rm -rf \"$dir2\"; return $r\n");
         b.Append("}\n");
         b.Append("existe() { command -v \"$1\" >/dev/null 2>&1 || [ -x \"/usr/games/$1\" ]; }\n");
 
