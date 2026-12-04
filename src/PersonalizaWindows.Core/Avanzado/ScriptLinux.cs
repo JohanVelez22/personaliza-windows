@@ -35,9 +35,17 @@ public static class ScriptLinux
         b.Append("  curl -fsSL -o \"$deb\" \"https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$arq.deb\" && apt-get install -y \"$deb\" >/dev/null 2>&1\n");
         b.Append("  local r=$?; rm -f \"$deb\"; return $r\n");
         b.Append("}\n");
-        // asciiquarium no está en apt: es un único script Perl; se instalan sus módulos desde apt.
         b.Append("instalar_asciiquarium() {\n");
-        b.Append("  apt-get install -y libcurses-perl libterm-animation-perl 2>&1 | tail -n 3; curl -fsSL -o /usr/local/bin/asciiquarium \"https://raw.githubusercontent.com/cmatrix/asciiquarium/master/asciiquarium\" && chmod 755 /usr/local/bin/asciiquarium\n");
+        // Term::Animation ya no está en apt (Ubuntu 24.04+): se compila desde CPAN, su fuente oficial.
+        b.Append("  apt-get install -y libcurses-perl perl make >/dev/null 2>&1 || return 1\n");
+        b.Append("  if ! perl -MTerm::Animation -e 1 2>/dev/null; then\n");
+        b.Append("    local dir; dir=$(mktemp -d)\n");
+        b.Append("    curl -fsSL https://cpan.metacpan.org/authors/id/K/KB/KBAUCOM/Term-Animation-2.6.tar.gz | tar -xz -C \"$dir\" --strip-components=1 \\\n");
+        b.Append("      && (cd \"$dir\" && perl Makefile.PL >/dev/null && make >/dev/null && make install >/dev/null)\n");
+        b.Append("    rm -rf \"$dir\"\n");
+        b.Append("  fi\n");
+        b.Append("  perl -MTerm::Animation -e 1 || return 1\n");
+        b.Append("  curl -fsSL -o /usr/local/bin/asciiquarium \"https://raw.githubusercontent.com/cmatrix/asciiquarium/master/asciiquarium\" && chmod 755 /usr/local/bin/asciiquarium\n");
         b.Append("}\n");
         b.Append("existe() { command -v \"$1\" >/dev/null 2>&1 || [ -x \"/usr/games/$1\" ]; }\n");
 
