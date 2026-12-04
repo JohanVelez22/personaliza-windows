@@ -1,3 +1,5 @@
+using PersonalizaWindows.Core.Fondos;
+using PersonalizaWindows.Core.Gestion;
 using PersonalizaWindows.Core.Instalacion;
 using PersonalizaWindows.Core.Modelos;
 using PersonalizaWindows.Core.Rainmeter;
@@ -35,6 +37,41 @@ public class PruebaRealTests(ITestOutputHelper salida)
 
         Assert.True(estado.Fase is FaseInstalacion.Completada or FaseInstalacion.YaInstalada, estado.Mensaje);
         Assert.True(await Instalador.EstaInstaladaAsync(h), $"{h.Nombre} no aparece instalado después de instalar.");
+    }
+
+    [Fact]
+    public async Task Pone_un_fondo_animado_propio_con_Lively()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        await Instalador.InstalarAsync(CatalogoHerramientas.Lively, new ProgresoInmediato(Anotar));
+        var lively = new ControlLively(Procesos, Archivos);
+        Assert.NotNull(lively.RutaLively());
+
+        var carpeta = lively.PrepararGenerativo(CatalogoFondos.Buscar("aurora"), Repositorio.Assets());
+        Assert.True(File.Exists(Path.Combine(carpeta, "index.html")));
+        Assert.True(File.Exists(Path.Combine(carpeta, "LivelyInfo.json")));
+
+        var r = await lively.PonerAsync(carpeta);
+        salida.WriteLine($"setwp: {r.CodigoSalida} {r.Salida} {r.Errores}");
+        await Task.Delay(TimeSpan.FromSeconds(10));
+        var disposicion = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Lively Wallpaper", "WallpaperLayout.json");
+        var contenido = File.Exists(disposicion) ? await File.ReadAllTextAsync(disposicion) : "(no existe)";
+        salida.WriteLine($"WallpaperLayout.json: {contenido}");
+        Assert.True(r.Exito, $"Lively devolvió {r.CodigoSalida}");
+        Assert.Contains("personaliza-aurora", contenido);
+    }
+
+    [Fact]
+    public async Task Mis_programas_ve_la_version_de_Rainmeter()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        await Instalador.InstalarAsync(CatalogoHerramientas.Rainmeter, new ProgresoInmediato(Anotar));
+        var gestor = new GestorProgramas(new WingetCliente(Procesos), Procesos, Archivos);
+        var e = await gestor.EstadoAsync(CatalogoHerramientas.Rainmeter);
+        salida.WriteLine($"Rainmeter: instalado={e.Instalado} versión={e.Version} nueva={e.Actualizacion}");
+        Assert.True(e.Instalado);
+        Assert.False(string.IsNullOrEmpty(e.Version));
     }
 
     [Fact]
