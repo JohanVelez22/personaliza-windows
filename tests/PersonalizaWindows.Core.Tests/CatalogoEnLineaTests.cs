@@ -42,13 +42,26 @@ public class CatalogoEnLineaTests
             ? CatalogoHerramientas.Buscar(id[2..]).Respaldo!
             : CatalogoSkins.Buscar(id[2..]).Descarga!;
 
-        var version = await Http.GetFromJsonAsync<BuscadorInstaladorGitHub.VersionGitHub>(
-            $"https://api.github.com/repos/{instalador.RepositorioGitHub}/releases/latest");
+        var version = await ConReintentosAsync(() => Http.GetFromJsonAsync<BuscadorInstaladorGitHub.VersionGitHub>(
+            $"https://api.github.com/repos/{instalador.RepositorioGitHub}/releases/latest"));
 
         var archivo = BuscadorInstaladorGitHub.Elegir(version!, instalador);
         Assert.True(archivo is not null,
             $"{instalador.RepositorioGitHub}: ningún archivo coincide con {instalador.PatronArchivo}. Hay: {string.Join(", ", version!.Archivos.Select(a => a.Nombre))}");
         Assert.True(BuscadorInstaladorGitHub.UrlConfiable(archivo.Url, instalador.RepositorioGitHub), archivo.Url);
+    }
+
+    /// <summary>La API de GitHub a veces responde 403/429 por límite de peticiones: se espera y se reintenta.</summary>
+    private static async Task<T> ConReintentosAsync<T>(Func<Task<T>> accion)
+    {
+        for (var intento = 1; ; intento++)
+        {
+            try { return await accion(); }
+            catch (HttpRequestException ex) when (intento < 4 && ex.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(10 * intento));
+            }
+        }
     }
 
     public static TheoryData<string> Temas() => new(TemasOhMyPosh.Todos.Select(t => t.Id));

@@ -19,6 +19,8 @@ jobs:
         run: dotnet test tests/PersonalizaWindows.Core.Tests -c Release --filter "Category!=Red"
 
       - name: Enlaces del catálogo siguen vivos
+        # Depende de internet y de los límites de la API de GitHub: si falla se ve en rojo, pero no frena la compilación.
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: dotnet test tests/PersonalizaWindows.Core.Tests -c Release --no-build --filter "Category=Red"
@@ -34,14 +36,3 @@ jobs:
         with:
           name: PersonalizaWindows-win-x64
           path: publish/PersonalizaWindows
-
-      - name: Revisar nombres de los instaladores oficiales
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          foreach ($repo in 'rocksdanister/lively', 'rainmeter/rainmeter', 'ramensoftware/windhawk') {
-            $r = gh api "repos/$repo/releases/latest" | ConvertFrom-Json
-            Write-Output "== $repo $($r.tag_name)"
-            $r.assets | ForEach-Object { Write-Output "  $($_.name)" }
-          }
