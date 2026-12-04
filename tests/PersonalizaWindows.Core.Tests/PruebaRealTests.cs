@@ -66,16 +66,21 @@ public class PruebaRealTests(ITestOutputHelper salida)
         Assert.Contains(tareas, t => t.Nombre.StartsWith("Iconos") && t.Exito);
         Assert.Contains(tareas, t => t.Nombre == "Perfil de PowerShell" && t.Exito);
 
-        // El perfil debe cargar sin errores en un PowerShell 7 nuevo.
+        // El perfil debe cargar sin errores en un PowerShell 7 nuevo y dejar los iconos activos.
+        // (La lista de sugerencias solo se activa en una consola visible, no con la salida redirigida como aquí.)
         var pwsh = Environment.ExpandEnvironmentVariables(CatalogoHerramientas.PowerShell.RutasEjecutable[0]);
         var r = await Procesos.EjecutarAsync(pwsh,
-            "-NonInteractive -Command \"Get-Module Terminal-Icons | Select-Object -Expand Name; (Get-PSReadLineOption).PredictionViewStyle\"",
+            "-NonInteractive -Command \"Get-Module Terminal-Icons | Select-Object -Expand Name; Get-Command ll, touch, which | Select-Object -Expand Name\"",
             TimeSpan.FromMinutes(2));
         salida.WriteLine(r.Salida);
         salida.WriteLine(r.Errores);
         Assert.True(r.Exito, r.Errores);
+        Assert.True(string.IsNullOrWhiteSpace(r.Errores), $"El perfil mostró errores: {r.Errores}");
         Assert.Contains("Terminal-Icons", r.Salida);
-        Assert.Contains("ListView", r.Salida);
+        Assert.Contains("touch", r.Salida);
+
+        var perfil = await File.ReadAllTextAsync(tareas.First(t => t.Nombre == "Perfil de PowerShell").Detalle.Split(": ")[1].Split(" (")[0]);
+        Assert.Contains("-PredictionViewStyle ListView", perfil);
     }
 
     private sealed class ProgresoInmediato(Action<EstadoInstalacion> accion) : IProgress<EstadoInstalacion>

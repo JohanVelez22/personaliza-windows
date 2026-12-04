@@ -25,9 +25,10 @@ public static class PerfilPowerShell
         {
             b.AppendLine("if ($Host.Name -eq 'ConsoleHost' -and (Get-Module -ListAvailable PSReadLine)) {");
             b.AppendLine("    Import-Module PSReadLine");
-            b.AppendLine("    # Sugerencias del historial en una lista mientras escribes (flechas para elegir).");
-            b.AppendLine("    Set-PSReadLineOption -PredictionSource HistoryAndPlugin -PredictionViewStyle ListView");
             b.AppendLine("    Set-PSReadLineOption -HistoryNoDuplicates -BellStyle None");
+            b.AppendLine("    # Sugerencias del historial en una lista mientras escribes (flechas para elegir).");
+            b.AppendLine("    # Si la salida está redirigida (scripts), PSReadLine no permite sugerencias: se ignora sin mostrar error.");
+            b.AppendLine("    try { Set-PSReadLineOption -PredictionSource HistoryAndPlugin -PredictionViewStyle ListView -ErrorAction Stop } catch { }");
             b.AppendLine("    Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete");
             b.AppendLine("    Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward");
             b.AppendLine("    Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward");
@@ -58,7 +59,7 @@ public static class PerfilPowerShell
         if (o.Fastfetch)
         {
             b.AppendLine("# Logo ASCII e información del equipo al abrir la terminal.");
-            b.AppendLine("if ($Host.Name -eq 'ConsoleHost' -and (Get-Command fastfetch -ErrorAction SilentlyContinue)) { fastfetch }");
+            b.AppendLine("if ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsOutputRedirected -and (Get-Command fastfetch -ErrorAction SilentlyContinue)) { fastfetch }");
         }
 
         b.AppendLine(Fin);
