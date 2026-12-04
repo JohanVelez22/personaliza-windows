@@ -1,0 +1,35 @@
+omp atomic 1083.36x224.99
+omp catppuccin_mocha 1083.36x143.83
+omp jandedobbeleer 1083.36x170.88
+omp night-owl 1083.36x279.1
+omp paradox 1083.36x170.88
+omp powerlevel10k_rainbow 1083.36x197.94
+omp tokyonight_storm 1083.36x170.88
+skin monstercat https://i.imgur.com/cu1R235.png
+skin sonder https://raw.githubusercontent.com/mpurses/Sonder/master/Plugins/Screenshots/Sonder-v21.11.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/header.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/widgets.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Clock.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Calendar.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Music.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Weather.png
+skin fountain http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif
+skin sysdash http://marcopixel.eu/img/sysDash.png
+skin meenimal https://user-images.githubusercontent.com/73079704/144843045-093ccbb3-ab63-4f38-a7a1-96dda8e10d7b.png
+skin meenimal https://user-images.githubusercontent.com/73079704/144843241-4379cc47-c917-4d1d-8501-be952b0f841b.png
+skin meenimal https://user-images.githubusercontent.com/73079704/144843565-0962ffb8-0ec4-44bd-9fe0-f3a00e19c388.png
+skin modernclocks https://raw.githubusercontent.com/nstechbytes/ModernClocks/main/92
+ok monstercat https://i.imgur.com/cu1R235.png 835037
+ok sonder https://raw.githubusercontent.com/mpurses/Sonder/master/Plugins/Screenshots/Sonder-v21.11.png 2948822
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/header.png 682979
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/widgets.png 102612
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Clock.png 4519
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Calendar.png 3507
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Music.png 5193
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Weather.png 5424
+falla fountain http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif
+falla sysdash http://marcopixel.eu/img/sysDash.png
+ok meenimal https://user-images.githubusercontent.com/73079704/144843045-093ccbb3-ab63-4f38-a7a1-96dda8e10d7b.png 100836
+ok meenimal https://user-images.githubusercontent.com/73079704/144843241-4379cc47-c917-4d1d-8501-be952b0f841b.png 43251
+ok meenimal https://user-images.githubusercontent.com/73079704/144843565-0962ffb8-0ec4-44bd-9fe0-f3a00e19c388.png 34102
+falla modernclocks https://raw.githubusercontent.com/nstechbytes/ModernClocks/main/92
