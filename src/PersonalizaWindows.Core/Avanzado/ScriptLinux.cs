@@ -74,10 +74,10 @@ public static class ScriptLinux
         // lolcat no está en los repositorios de openSUSE: se instala la gema oficial de RubyGems.
         b.Append("lolcat_gema() {\n");
         b.Append("  alguno ruby ruby3 >/dev/null 2>&1\n");
-        // En openSUSE el comando se llama gem.ruby3.x.
+        // En openSUSE el comando se llama gem.ruby3.x y, por defecto, añade ese sufijo a lo que instala (lolcat.ruby3.x).
         b.Append("  local g; g=$(command -v gem || ls /usr/bin/gem* 2>/dev/null | head -n 1)\n");
         b.Append("  [ -n \"$g\" ] || { echo \"AVISO lolcat: no hay RubyGems\"; return 1; }\n");
-        b.Append("  \"$g\" install --no-document --bindir /usr/local/bin lolcat >/tmp/lolcat-gema.log 2>&1 || { echo \"AVISO lolcat: $(tail -n 2 /tmp/lolcat-gema.log | tr '\\n' ' ')\"; return 1; }\n");
+        b.Append("  \"$g\" install --no-document --no-format-executable --bindir /usr/local/bin lolcat >/tmp/lolcat-gema.log 2>&1 || { echo \"AVISO lolcat: $(tail -n 2 /tmp/lolcat-gema.log | tr '\\n' ' ')\"; return 1; }\n");
         b.Append("}\n");
         b.Append("existe() { command -v \"$1\" >/dev/null 2>&1 || [ -x \"/usr/games/$1\" ]; }\n");
 

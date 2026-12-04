@@ -42,6 +42,9 @@ public sealed partial class MainWindow : Window
         _asistente.Cambio += (_, _) => MostrarPasoActual();
 
         // La barra inferior solo informa de lo que está pasando ahora (descargas, instalaciones, errores).
+        // Ventana estrecha (portátil pequeño o media pantalla): la barra de pasos queda solo con los números.
+        Raiz.SizeChanged += (_, e) => AjustarBarraPasos(e.NewSize.Width);
+
         Servicios.EstadoCambio += (_, estado) =>
         {
             if (estado.Fase is not (FaseInstalacion.Pendiente or FaseInstalacion.Comprobando or FaseInstalacion.YaInstalada))
@@ -282,6 +285,18 @@ public sealed partial class MainWindow : Window
         barra.ButtonHoverForegroundColor = barra.ButtonForegroundColor;
     }
 
+    private bool _barraCompacta;
+
+    private void AjustarBarraPasos(double ancho)
+    {
+        var compacta = ancho < 1000;
+        if (compacta == _barraCompacta) return;
+        _barraCompacta = compacta;
+        ColumnaPasos.Width = new GridLength(compacta ? 64 : 260);
+        foreach (var item in ListaPasos.Items.OfType<StackPanel>())
+            if (item.Children.Count > 1) item.Children[1].Visibility = compacta ? Visibility.Collapsed : Visibility.Visible;
+    }
+
     /// <summary>Círculo con el número del paso y su título.</summary>
     private static StackPanel CrearElementoPaso(PasoAsistente paso)
     {
@@ -294,6 +309,7 @@ public sealed partial class MainWindow : Window
         fila.Children.Add(circulo);
         fila.Children.Add(new TextBlock { Text = paso.Titulo, VerticalAlignment = VerticalAlignment.Center });
         AutomationPropertiesHelper.Nombre(fila, $"Paso {paso.Numero}: {paso.Titulo}");
+        ToolTipService.SetToolTip(fila, paso.Titulo); // se ve cuando la barra está compacta
         return fila;
     }
 }

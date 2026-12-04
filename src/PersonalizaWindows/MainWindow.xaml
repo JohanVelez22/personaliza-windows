@@ -13,7 +13,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260" />
+            <ColumnDefinition x:Name="ColumnaPasos" Width="260" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
