@@ -7,6 +7,7 @@ using PersonalizaWindows.Core.Instalacion;
 using PersonalizaWindows.Core.Modelos;
 using PersonalizaWindows.Core.Plantillas;
 using PersonalizaWindows.Core.Rainmeter;
+using PersonalizaWindows.Core.Sistema;
 using PersonalizaWindows.Core.Terminal;
 using PersonalizaWindows.Core.Windows;
 
