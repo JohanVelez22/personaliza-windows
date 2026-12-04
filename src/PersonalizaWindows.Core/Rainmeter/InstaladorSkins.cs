@@ -78,6 +78,72 @@ public sealed class InstaladorSkins(
             await procesos.EjecutarAsync(exe, $"!LoadLayout \"{Limpiar(disposicion)}\"", limite, cancelacion).ConfigureAwait(false);
     }
 
+    /// <summary>Skins instaladas en la carpeta de Rainmeter, con sus variantes (.ini) y cuáles están activas.</summary>
+    public IReadOnlyList<SkinLocal> Instaladas()
+    {
+        var rutas = Rutas();
+        var ini = archivos.LeerTexto(archivos.ExpandirVariables(IniRainmeter)) ?? string.Empty;
+        var activas = ConfigsActivas(ini);
+        var lista = new List<SkinLocal>();
+        foreach (var carpeta in archivos.ListarCarpetas(rutas.Skins))
+        {
+            var nombre = Path.GetFileName(carpeta);
+            if (nombre.StartsWith('@')) continue;
+            var variantes = new List<VarianteSkin>();
+            Recorrer(carpeta, nombre, variantes, activas, profundidad: 0);
+            lista.Add(new SkinLocal(nombre, carpeta, variantes));
+        }
+        return lista;
+    }
+
+    private void Recorrer(string carpeta, string config, List<VarianteSkin> variantes, IReadOnlyDictionary<string, string> activas, int profundidad)
+    {
+        foreach (var archivo in archivos.ListarArchivos(carpeta, "*.ini"))
+        {
+            var nombre = Path.GetFileName(archivo);
+            var activa = activas.TryGetValue(config, out var activo) && string.Equals(activo, nombre, StringComparison.OrdinalIgnoreCase);
+            variantes.Add(new VarianteSkin(config, nombre, activa));
+        }
+        if (profundidad >= 3) return;
+        foreach (var sub in archivos.ListarCarpetas(carpeta))
+        {
+            var n = Path.GetFileName(sub);
+            if (n.StartsWith('@')) continue;
+            Recorrer(sub, config + "\\" + n, variantes, activas, profundidad + 1);
+        }
+    }
+
+    /// <summary>
+    /// Lee de Rainmeter.ini qué variante está activa en cada config: [Config] Active=N
+    /// (N es la posición, desde 1, del .ini en orden alfabético; 0 = inactiva).
+    /// </summary>
+    internal IReadOnlyDictionary<string, string> ConfigsActivas(string ini)
+    {
+        var r = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var rutas = Rutas();
+        foreach (var (seccion, valores) in PaqueteRmskin.LeerSecciones(ini))
+        {
+            if (!valores.TryGetValue("Active", out var a) || !int.TryParse(a, out var n) || n <= 0) continue;
+            var inis = archivos.ListarArchivos(Path.Combine(rutas.Skins, seccion), "*.ini");
+            if (n <= inis.Count) r[seccion] = Path.GetFileName(inis[n - 1]);
+        }
+        return r;
+    }
+
+    public async Task ActivarVarianteAsync(VarianteSkin v, CancellationToken cancelacion = default)
+    {
+        if (RutaRainmeter() is not { } exe) throw new InvalidOperationException("Rainmeter no está instalado.");
+        await procesos.EjecutarAsync(exe, ArgumentosActivar(v.Config, v.Archivo), TimeSpan.FromSeconds(30), cancelacion).ConfigureAwait(false);
+    }
+
+    public async Task DesactivarAsync(string config, CancellationToken cancelacion = default)
+    {
+        if (RutaRainmeter() is not { } exe) throw new InvalidOperationException("Rainmeter no está instalado.");
+        await procesos.EjecutarAsync(exe, ArgumentosDesactivar(config), TimeSpan.FromSeconds(30), cancelacion).ConfigureAwait(false);
+    }
+
+    internal static string ArgumentosDesactivar(string config) => $"!DeactivateConfig \"{Limpiar(config)}\"";
+
     internal static string ArgumentosActivar(string config, string archivo) =>
         $"!ActivateConfig \"{Limpiar(config)}\" \"{Limpiar(archivo)}\"";
 

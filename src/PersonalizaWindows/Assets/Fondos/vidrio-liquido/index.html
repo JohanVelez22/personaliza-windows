@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<!-- Fondo animado "Vidrio líquido" de Personaliza Windows (MIT). Burbujas de color tras un cristal esmerilado. -->
+<html><head><meta charset="utf-8"><title>Vidrio líquido</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0f1e}
+.b{position:absolute;border-radius:50%;filter:blur(60px);opacity:.85;mix-blend-mode:screen;animation:m 26s ease-in-out infinite alternate}
+.b1{width:55vmax;height:55vmax;background:#5b8cff;left:-10vmax;top:-15vmax}
+.b2{width:45vmax;height:45vmax;background:#ff5fa2;right:-10vmax;top:10vmax;animation-duration:31s;animation-delay:-8s}
+.b3{width:40vmax;height:40vmax;background:#35e0c2;left:25vmax;bottom:-20vmax;animation-duration:23s;animation-delay:-4s}
+.b4{width:30vmax;height:30vmax;background:#ffb347;left:45vmax;top:-5vmax;animation-duration:35s;animation-delay:-12s}
+@keyframes m{0%{transform:translate(0,0) scale(1)}33%{transform:translate(12vmax,8vmax) scale(1.15)}66%{transform:translate(-6vmax,14vmax) scale(.9)}100%{transform:translate(8vmax,-6vmax) scale(1.05)}}
+.vidrio{position:absolute;inset:0;backdrop-filter:blur(30px) saturate(160%);background:linear-gradient(135deg,rgba(255,255,255,.10),rgba(255,255,255,.02));}
+.brillo{position:absolute;inset:-50%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.10) 50%,transparent 60%);animation:s 14s linear infinite}
+@keyframes s{from{transform:translateX(-30%)}to{transform:translateX(30%)}}
+.ruido{position:absolute;inset:0;opacity:.06;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+</style></head><body>
+<div class="b b1"></div><div class="b b2"></div><div class="b b3"></div><div class="b b4"></div>
+<div class="vidrio"></div><div class="brillo"></div><div class="ruido"></div>
+</body></html>

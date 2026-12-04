@@ -74,3 +74,37 @@ public class CatalogoEnLineaTests
         Assert.True(r.IsSuccessStatusCode, $"{id}: {(int)r.StatusCode}");
     }
 }
+
+/// <summary>Los videos de fondo siguen en la NASA y caben en el límite de descarga.</summary>
+[Trait("Category", "Red")]
+public class FondosEnLineaTests
+{
+    public static TheoryData<string> Urls()
+    {
+        var d = new TheoryData<string>();
+        foreach (var f in PersonalizaWindows.Core.Fondos.CatalogoFondos.Todos.Where(f => f.UrlVideo is not null))
+        {
+            d.Add(f.UrlVideo!.ToString());
+            d.Add(f.UrlVistaPrevia!.ToString());
+            d.Add(f.UrlPortada!.ToString());
+        }
+        return d;
+    }
+
+    [Theory]
+    [MemberData(nameof(Urls))]
+    public async Task Sigue_disponible(string url)
+    {
+        using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(1) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("PersonalizaWindows-pruebas");
+        HttpResponseMessage? r = null;
+        for (var intento = 0; intento < 3; intento++)
+        {
+            r = await http.SendAsync(new HttpRequestMessage(HttpMethod.Head, url));
+            if (r.IsSuccessStatusCode) break;
+            await Task.Delay(TimeSpan.FromSeconds(5));
+        }
+        Assert.True(r!.IsSuccessStatusCode, $"{url}: {(int)r.StatusCode}");
+        Assert.True(r.Content.Headers.ContentLength is null or <= PersonalizaWindows.Core.Fondos.DescargadorFondos.TamanoMaximo);
+    }
+}

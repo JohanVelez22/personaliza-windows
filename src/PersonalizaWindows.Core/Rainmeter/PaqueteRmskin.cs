@@ -26,6 +26,16 @@ public sealed record InfoRmskin(string Nombre, string Autor, string Version, str
 public sealed record RutasRainmeter(string Skins, string Layouts, string Plugins);
 
 /// <summary>Resultado de instalar un .rmskin.</summary>
+/// <summary>Skin presente en la carpeta de Rainmeter.</summary>
+public sealed record SkinLocal(string Nombre, string Carpeta, IReadOnlyList<VarianteSkin> Variantes)
+{
+    public bool Activa => Variantes.Any(v => v.Activa);
+}
+
+/// <param name="Config">Ruta de la config dentro de Skins, p. ej. "Sonder\Clock".</param>
+/// <param name="Archivo">El .ini de la variante.</param>
+public sealed record VarianteSkin(string Config, string Archivo, bool Activa);
+
 public sealed record SkinInstalada(InfoRmskin Info, IReadOnlyList<string> Carpetas, bool TraiaPlugins, bool PluginsInstalados);
 
 /// <summary>
@@ -79,6 +89,26 @@ public static class PaqueteRmskin
                 valores[linea[..igual].Trim()] = linea[(igual + 1)..].Trim();
         }
         return valores;
+    }
+
+    /// <summary>Todas las secciones de un .ini con sus claves, en orden.</summary>
+    internal static List<(string Seccion, Dictionary<string, string> Valores)> LeerSecciones(string texto)
+    {
+        var r = new List<(string, Dictionary<string, string>)>();
+        Dictionary<string, string>? actual = null;
+        foreach (var linea in texto.Split('\n').Select(l => l.Trim()))
+        {
+            if (linea.StartsWith('[') && linea.EndsWith(']'))
+            {
+                actual = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                r.Add((linea[1..^1], actual));
+                continue;
+            }
+            var igual = linea.IndexOf('=');
+            if (actual is not null && igual > 0 && !linea.StartsWith(';'))
+                actual[linea[..igual].Trim()] = linea[(igual + 1)..].Trim();
+        }
+        return r;
     }
 
     /// <summary>

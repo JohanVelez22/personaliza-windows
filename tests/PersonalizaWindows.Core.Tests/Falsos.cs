@@ -52,6 +52,26 @@ internal sealed class ArchivosFalsos : ISistemaArchivos
         if (Contenidos.ContainsKey(ruta)) Respaldos.Add(ruta);
         Contenidos[ruta] = contenido;
     }
+
+    public List<(string Origen, string Destino)> Copias { get; } = [];
+
+    public IReadOnlyList<string> ListarCarpetas(string ruta) =>
+        Carpetas.Where(c => string.Equals(Path.GetDirectoryName(c), ruta, StringComparison.OrdinalIgnoreCase)).Order().ToList();
+
+    public IReadOnlyList<string> ListarArchivos(string ruta, string patron)
+    {
+        var extension = patron.TrimStart('*');
+        return Existentes.Concat(Contenidos.Keys)
+            .Where(a => string.Equals(Path.GetDirectoryName(a), ruta, StringComparison.OrdinalIgnoreCase)
+                        && a.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            .Distinct().Order().ToList();
+    }
+
+    public void CopiarCarpeta(string origen, string destino)
+    {
+        Copias.Add((origen, destino));
+        Carpetas.Add(destino);
+    }
 }
 
 internal sealed class DescargadorFalso : IDescargadorInstaladores

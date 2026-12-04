@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Fondo animado "Ondas" de Personaliza Windows (MIT). Degradado fluido estilo Windows 11. -->
+<html><head><meta charset="utf-8"><title>Ondas</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#0a1a3a}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas><script>
+const c=document.getElementById('c'),g=c.getContext('webgl');
+const fs=`precision mediump float;uniform vec2 r;uniform float t;
+void main(){vec2 u=gl_FragCoord.xy/r;vec3 col=mix(vec3(.02,.06,.18),vec3(.05,.12,.32),u.y);
+for(int i=0;i<4;i++){float fi=float(i);
+float y=.35+fi*.09+.07*sin(u.x*3.+t*.25+fi*1.3)+.04*sin(u.x*7.-t*.4+fi);
+float d=u.y-y;float capa=smoothstep(.0,.004,-d)*(.18+.05*fi);float borde=exp(-d*d*9000.)*.5;
+vec3 tinte=mix(vec3(.25,.55,1.),vec3(.55,.35,1.),fi/3.);col=mix(col,tinte*(.35+.12*fi),capa);col+=tinte*borde;}
+col+=.04*vec3(1.)*pow(1.-distance(u,vec2(.75,.8)),3.);gl_FragColor=vec4(col,1.);}`;
+function sh(t,s){const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o}
+const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));g.attachShader(pr,sh(g.FRAGMENT_SHADER,fs));g.linkProgram(pr);g.useProgram(pr);
+g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
+const a=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
+const ur=g.getUniformLocation(pr,'r'),ut=g.getUniformLocation(pr,'t');
+function tam(){c.width=innerWidth;c.height=innerHeight;g.viewport(0,0,c.width,c.height)}addEventListener('resize',tam);tam();
+(function f(ms){g.uniform2f(ur,c.width,c.height);g.uniform1f(ut,ms/1000);g.drawArrays(g.TRIANGLES,0,3);requestAnimationFrame(f)})(0);
+</script></body></html>

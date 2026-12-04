@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Fondo animado "Galaxia" de Personaliza Windows (MIT). Viaje lento entre estrellas y nebulosas. -->
+<html><head><meta charset="utf-8"><title>Galaxia</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas><script>
+const c=document.getElementById('c'),x=c.getContext('2d');let W,H,E=[];const N=900;
+function nueva(lejos){return{x:(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:lejos?Math.random():1,h:[200,220,280,30][Math.random()*4|0]}}
+function tam(){W=c.width=innerWidth;H=c.height=innerHeight}addEventListener('resize',tam);tam();for(let i=0;i<N;i++)E.push(nueva(true));
+const neb=document.createElement('canvas');neb.width=neb.height=512;const n=neb.getContext('2d');
+[[150,200,'rgba(90,60,255,.35)'],[360,300,'rgba(255,60,160,.25)'],[260,120,'rgba(40,200,255,.25)']].forEach(([a,b,col])=>{const g=n.createRadialGradient(a,b,0,a,b,220);g.addColorStop(0,col);g.addColorStop(1,'transparent');n.fillStyle=g;n.fillRect(0,0,512,512)});
+let ult=0;function f(ms){const dt=Math.min(.05,(ms-ult)/1000);ult=ms;
+x.fillStyle='rgba(0,0,8,.35)';x.fillRect(0,0,W,H);x.save();x.globalAlpha=.6;x.translate(W/2,H/2);x.rotate(ms/90000);x.drawImage(neb,-Math.max(W,H)*.8,-Math.max(W,H)*.8,Math.max(W,H)*1.6,Math.max(W,H)*1.6);x.restore();
+const k=Math.min(W,H)*.6;for(const s of E){s.z-=dt*.06;if(s.z<=.02)Object.assign(s,nueva(false));
+const px=W/2+s.x/s.z*k,py=H/2+s.y/s.z*k,r=Math.max(.3,(1-s.z)*2.2);if(px<0||px>W||py<0||py>H){Object.assign(s,nueva(false));continue}
+x.fillStyle=`hsla(${s.h},80%,85%,${1-s.z})`;x.beginPath();x.arc(px,py,r,0,7);x.fill()}
+requestAnimationFrame(f)}requestAnimationFrame(f);
+</script></body></html>

@@ -2,6 +2,9 @@ using PersonalizaWindows.Core.Sistema;
 
 namespace PersonalizaWindows.Core.Instalacion;
 
+/// <param name="Disponible">Versión nueva que ofrece winget, o null si ya está al día.</param>
+public sealed record VersionPrograma(string Instalada, string? Disponible);
+
 /// <summary>Habla con winget, el gestor de paquetes que trae Windows 10/11.</summary>
 public sealed class WingetCliente(IEjecutorProcesos procesos)
 {
@@ -20,6 +23,12 @@ public sealed class WingetCliente(IEjecutorProcesos procesos)
 
     public static string ArgumentosListar(string id) =>
         $"list -e --id {ValidarId(id)} --accept-source-agreements --disable-interactivity";
+
+    public static string ArgumentosActualizar(string id) =>
+        $"upgrade -e --id {ValidarId(id)} --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
+
+    public static string ArgumentosDesinstalar(string id) =>
+        $"uninstall -e --id {ValidarId(id)} --silent --accept-source-agreements --disable-interactivity";
 
     /// <summary>Un ID de winget solo lleva letras, números, puntos, guiones y '_'. Evita inyectar argumentos.</summary>
     internal static string ValidarId(string id)
@@ -40,6 +49,40 @@ public sealed class WingetCliente(IEjecutorProcesos procesos)
         var r = await procesos.EjecutarAsync(Programa, ArgumentosListar(id), LimiteConsulta, cancelacion).ConfigureAwait(false);
         return r.Exito && r.Salida.Contains(id, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>Versión instalada y la disponible (si hay actualización), leídas de "winget list".</summary>
+    public async Task<VersionPrograma?> VersionAsync(string id, CancellationToken cancelacion = default)
+    {
+        var r = await procesos.EjecutarAsync(Programa, ArgumentosListar(id), LimiteConsulta, cancelacion).ConfigureAwait(false);
+        return r.Exito ? LeerVersion(r.Salida, id) : null;
+    }
+
+    /// <summary>
+    /// Lee la fila del paquete en la tabla de "winget list": Nombre  Id  Versión  [Disponible]  Origen.
+    /// El nombre puede tener espacios, por eso se lee lo que viene después del Id.
+    /// </summary>
+    public static VersionPrograma? LeerVersion(string salida, string id)
+    {
+        foreach (var linea in salida.Split('\n', '\r'))
+        {
+            var i = linea.IndexOf(" " + id + " ", StringComparison.OrdinalIgnoreCase);
+            if (i < 0) continue;
+            var resto = linea[(i + id.Length + 2)..].Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+            if (resto.Count > 0 && resto[^1] is "winget" or "msstore") resto.RemoveAt(resto.Count - 1);
+            if (resto.Count == 0) continue;
+            return new VersionPrograma(resto[0], resto.Count > 1 ? resto[1] : null);
+        }
+        return null;
+    }
+
+    public async Task<ResultadoProceso> ActualizarAsync(string id, CancellationToken cancelacion = default)
+    {
+        var r = await procesos.EjecutarAsync(Programa, ArgumentosActualizar(id), LimiteInstalacion, cancelacion).ConfigureAwait(false);
+        return r.CodigoSalida is CodigoYaInstalado ? r with { CodigoSalida = 0 } : r;
+    }
+
+    public Task<ResultadoProceso> DesinstalarAsync(string id, CancellationToken cancelacion = default) =>
+        procesos.EjecutarAsync(Programa, ArgumentosDesinstalar(id), LimiteInstalacion, cancelacion);
 
     public async Task<ResultadoProceso> InstalarAsync(string id, CancellationToken cancelacion = default)
     {

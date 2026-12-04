@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- Fondo animado "Aurora" de Personaliza Windows (MIT). Shader WebGL propio. -->
+<html><head><meta charset="utf-8"><title>Aurora</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#020611}canvas{width:100%;height:100%;display:block}</style></head>
+<body><canvas id="c"></canvas><script>
+const c=document.getElementById('c'),g=c.getContext('webgl');
+const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+const fs=`precision mediump float;uniform vec2 r;uniform float t;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p*=2.;a*=.5;}return v;}
+void main(){vec2 u=gl_FragCoord.xy/r;vec2 p=u*vec2(r.x/r.y,1.);
+vec3 col=mix(vec3(.01,.02,.06),vec3(.02,.05,.12),u.y);
+float s=step(.997,h(floor(gl_FragCoord.xy/2.)))*(.5+.5*sin(t*2.+h(floor(gl_FragCoord.xy))*40.));col+=s*.8*u.y;
+for(int k=0;k<3;k++){float fk=float(k);
+float y=.55+.12*fk+.08*sin(p.x*1.5+t*.15+fk)+.1*(fbm(vec2(p.x*1.2+t*.05,fk))-.5);
+float d=u.y-y;float band=exp(-d*d*60.)*fbm(vec2(p.x*6.+t*.3,u.y*3.-t*.2+fk));
+float curtain=smoothstep(0.,.25,u.y-y+.25)*exp(-max(d,0.)*9.)*fbm(vec2(p.x*14.+fk*3.,t*.4))*.6;
+vec3 tint=mix(vec3(.1,1.,.6),vec3(.5,.3,1.),fk/2.);col+=tint*(band*.55+curtain*.8)*(.6+.4*sin(p.x*3.+t*.2+fk));}
+col+=vec3(.0,.02,.03)*(1.-u.y);gl_FragColor=vec4(1.-exp(-col*1.3),1.);}`;
+function sh(t,s){const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);return o}
+const pr=g.createProgram();g.attachShader(pr,sh(g.VERTEX_SHADER,vs));g.attachShader(pr,sh(g.FRAGMENT_SHADER,fs));g.linkProgram(pr);g.useProgram(pr);
+g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),g.STATIC_DRAW);
+const a=g.getAttribLocation(pr,'p');g.enableVertexAttribArray(a);g.vertexAttribPointer(a,2,g.FLOAT,false,0,0);
+const ur=g.getUniformLocation(pr,'r'),ut=g.getUniformLocation(pr,'t');
+function tam(){const k=Math.min(devicePixelRatio,1)*.75;c.width=innerWidth*k;c.height=innerHeight*k;g.viewport(0,0,c.width,c.height)}
+addEventListener('resize',tam);tam();
+(function f(ms){g.uniform2f(ur,c.width,c.height);g.uniform1f(ut,ms/1000);g.drawArrays(g.TRIANGLES,0,3);requestAnimationFrame(f)})(0);
+</script></body></html>
