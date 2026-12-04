@@ -23,12 +23,10 @@ public sealed partial class BienvenidaPagina : Page
             "Cambia los colores de la app con «Apariencia», arriba a la derecha."));
 
         Cuerpo.Children.Add(Ui.Subtitulo("Tu equipo"));
-        if (!Servicios.Opcion("--sin-anillo"))
-            _equipo.Children.Add(new ProgressRing { IsActive = true, Width = 24, Height = 24, HorizontalAlignment = HorizontalAlignment.Left });
+        _equipo.Children.Add(new ProgressRing { IsActive = true, Width = 24, Height = 24, HorizontalAlignment = HorizontalAlignment.Left });
         _equipo.Children.Add(Ui.Parrafo("Revisando procesador, memoria, gráfica, pantalla y disco… (solo lectura, no cambia nada)"));
         Cuerpo.Children.Add(Ui.Tarjeta(_equipo));
-        if (Servicios.Opcion("--sin-equipo")) _equipo.Children.Clear();
-        else _ = MostrarEquipoAsync();
+        _ = MostrarEquipoAsync();
 
         Cuerpo.Children.Add(Ui.Subtitulo("Lo que ya tienes"));
         foreach (var herramienta in CatalogoHerramientas.Todas)

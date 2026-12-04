@@ -59,7 +59,7 @@ public sealed partial class MainWindow
                     await Task.Delay(2500);
                     await GuardarAsync(Path.Combine(carpeta, $"tema-{clave}.png"));
                 }
-                foreach (var (ancho, alto) in new[] { (1024, 700), (1600, 1000) })
+                foreach (var (ancho, alto) in new[] { (1024, 700), (860, 640) }) // el escritorio del servidor de pruebas es de 1024×768
                 {
                     AppWindow.Resize(new Windows.Graphics.SizeInt32(ancho, alto));
                     foreach (var paso in new[] { 0, 1, 6 })

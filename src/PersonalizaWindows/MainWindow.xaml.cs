@@ -17,6 +17,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        PrepararPinceles();
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(BarraTitulo);
@@ -26,11 +27,15 @@ public sealed partial class MainWindow : Window
         Servicios.Ventana = this;
         AplicarTema(_preferencias.Tema);
         AplicarFondo(_preferencias.Fondo);
-        if (!Servicios.Opcion("--sin-tema")) AplicarTemaVisual(_preferencias.TemaVisual, guardar: false);
+        AplicarTemaVisual(_preferencias.TemaVisual, guardar: false);
         var logo = Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "logo.png"), 64);
         logo.Stretch = Stretch.Uniform;
         MarcoLogo.Child = logo;
-        Raiz.ActualThemeChanged += (_, _) => AjustarBotonesVentana();
+        Raiz.ActualThemeChanged += (_, _) =>
+        {
+            AjustarBotonesVentana();
+            if (_temaVisual is null) PintarAcentoDelSistema(); // con el acento de Windows, los tonos cambian con el modo
+        };
 
         foreach (var paso in _asistente.Pasos)
             ListaPasos.Items.Add(CrearElementoPaso(paso));
@@ -128,65 +133,108 @@ public sealed partial class MainWindow : Window
         _preferencias.Guardar();
     }
 
-    // Recursos de acento que WinUI usa en botones, interruptores, selección y enlaces.
-    private static readonly string[] ClavesAcento =
+    // ---------- Tema de colores ----------
+
+    private enum Papel { Relleno, RellenoHover, RellenoPulsado, TextoRelleno, TextoRellenoSuave, TextoAcento }
+
+    /// <summary>
+    /// Pinceles propios para cada recurso de acento de WinUI. Se crean una vez y al cambiar de tema solo se cambia su color:
+    /// así se actualizan al instante botones, interruptores, casillas, deslizadores y la selección, incluidos los recursos
+    /// que WinUI define como alias (p. ej. AccentButtonBackground) y que no ven un reemplazo hecho después.
+    /// </summary>
+    private static readonly (string Clave, Papel Papel)[] RecursosAcento =
     [
-        "SystemAccentColor", "SystemAccentColorLight1", "SystemAccentColorLight2", "SystemAccentColorLight3",
-        "SystemAccentColorDark1", "SystemAccentColorDark2", "SystemAccentColorDark3",
-        "AccentFillColorDefaultBrush", "AccentFillColorSecondaryBrush", "AccentFillColorTertiaryBrush",
-        "AccentTextFillColorPrimaryBrush", "AccentTextFillColorSecondaryBrush", "AccentTextFillColorTertiaryBrush",
-        "TextOnAccentFillColorPrimaryBrush", "TextOnAccentFillColorSecondaryBrush",
-        "HyperlinkButtonForeground", "HyperlinkButtonForegroundPointerOver",
+        ("AccentFillColorDefaultBrush", Papel.Relleno), ("AccentFillColorSecondaryBrush", Papel.RellenoHover), ("AccentFillColorTertiaryBrush", Papel.RellenoPulsado),
+        ("AccentTextFillColorPrimaryBrush", Papel.TextoAcento), ("AccentTextFillColorSecondaryBrush", Papel.TextoAcento), ("AccentTextFillColorTertiaryBrush", Papel.TextoAcento),
+        ("TextOnAccentFillColorPrimaryBrush", Papel.TextoRelleno), ("TextOnAccentFillColorSecondaryBrush", Papel.TextoRellenoSuave),
+        ("AccentButtonBackground", Papel.Relleno), ("AccentButtonBackgroundPointerOver", Papel.RellenoHover), ("AccentButtonBackgroundPressed", Papel.RellenoPulsado),
+        ("AccentButtonForeground", Papel.TextoRelleno), ("AccentButtonForegroundPointerOver", Papel.TextoRelleno), ("AccentButtonForegroundPressed", Papel.TextoRellenoSuave),
+        ("ToggleSwitchFillOn", Papel.Relleno), ("ToggleSwitchFillOnPointerOver", Papel.RellenoHover), ("ToggleSwitchFillOnPressed", Papel.RellenoPulsado),
+        ("ToggleSwitchStrokeOn", Papel.Relleno), ("ToggleSwitchStrokeOnPointerOver", Papel.RellenoHover), ("ToggleSwitchStrokeOnPressed", Papel.RellenoPulsado),
+        ("ToggleSwitchKnobFillOn", Papel.TextoRelleno), ("ToggleSwitchKnobFillOnPointerOver", Papel.TextoRelleno), ("ToggleSwitchKnobFillOnPressed", Papel.TextoRelleno),
+        ("RadioButtonOuterEllipseCheckedFill", Papel.Relleno), ("RadioButtonOuterEllipseCheckedFillPointerOver", Papel.RellenoHover), ("RadioButtonOuterEllipseCheckedFillPressed", Papel.RellenoPulsado),
+        ("RadioButtonOuterEllipseCheckedStroke", Papel.Relleno), ("RadioButtonOuterEllipseCheckedStrokePointerOver", Papel.RellenoHover), ("RadioButtonOuterEllipseCheckedStrokePressed", Papel.RellenoPulsado),
+        ("RadioButtonCheckGlyphFill", Papel.TextoRelleno), ("RadioButtonCheckGlyphFillPointerOver", Papel.TextoRelleno), ("RadioButtonCheckGlyphFillPressed", Papel.TextoRellenoSuave),
+        ("CheckBoxCheckBackgroundFillChecked", Papel.Relleno), ("CheckBoxCheckBackgroundFillCheckedPointerOver", Papel.RellenoHover), ("CheckBoxCheckBackgroundFillCheckedPressed", Papel.RellenoPulsado),
+        ("CheckBoxCheckBackgroundStrokeChecked", Papel.Relleno), ("CheckBoxCheckBackgroundStrokeCheckedPointerOver", Papel.RellenoHover), ("CheckBoxCheckBackgroundStrokeCheckedPressed", Papel.RellenoPulsado),
+        ("CheckBoxCheckGlyphForegroundChecked", Papel.TextoRelleno), ("CheckBoxCheckGlyphForegroundCheckedPointerOver", Papel.TextoRelleno), ("CheckBoxCheckGlyphForegroundCheckedPressed", Papel.TextoRellenoSuave),
+        ("SliderThumbBackground", Papel.Relleno), ("SliderThumbBackgroundPointerOver", Papel.RellenoHover), ("SliderThumbBackgroundPressed", Papel.RellenoPulsado),
+        ("SliderTrackValueFill", Papel.Relleno), ("SliderTrackValueFillPointerOver", Papel.RellenoHover), ("SliderTrackValueFillPressed", Papel.RellenoPulsado),
+        ("ListViewItemSelectionIndicatorBrush", Papel.Relleno), ("ListViewItemSelectionIndicatorPointerOverBrush", Papel.RellenoHover), ("ListViewItemSelectionIndicatorPressedBrush", Papel.RellenoPulsado),
+        ("GridViewItemSelectedBorderBrush", Papel.Relleno), ("ProgressRingForeground", Papel.Relleno), ("ProgressBarForeground", Papel.Relleno),
+        ("HyperlinkButtonForeground", Papel.TextoAcento), ("HyperlinkButtonForegroundPointerOver", Papel.TextoAcento), ("HyperlinkButtonForegroundPressed", Papel.TextoAcento),
     ];
+
+    private static readonly Dictionary<Papel, SolidColorBrush> Pinceles = Enum.GetValues<Papel>().ToDictionary(p => p, _ => new SolidColorBrush());
+
+    /// <summary>Pone los pinceles en los recursos de la app. Debe llamarse antes de crear cualquier control.</summary>
+    private static void PrepararPinceles()
+    {
+        var recursos = Application.Current.Resources;
+        foreach (var (clave, papel) in RecursosAcento) recursos[clave] = Pinceles[papel];
+    }
+
+    private void PintarAcento(ColorRgb relleno, ColorRgb textoRelleno, ColorRgb textoAcento, ColorRgb acento)
+    {
+        Pinceles[Papel.Relleno].Color = Color(relleno);
+        Pinceles[Papel.RellenoHover].Color = Color(relleno, 230);
+        Pinceles[Papel.RellenoPulsado].Color = Color(relleno, 204);
+        Pinceles[Papel.TextoRelleno].Color = Color(textoRelleno);
+        Pinceles[Papel.TextoRellenoSuave].Color = Color(textoRelleno, 179);
+        Pinceles[Papel.TextoAcento].Color = Color(textoAcento);
+
+        var recursos = Application.Current.Resources;
+        recursos["SystemAccentColor"] = Color(acento);
+        recursos["SystemAccentColorLight1"] = Color(acento.Aclarar(0.2));
+        recursos["SystemAccentColorLight2"] = Color(acento.Aclarar(0.4));
+        recursos["SystemAccentColorLight3"] = Color(acento.Aclarar(0.6));
+        recursos["SystemAccentColorDark1"] = Color(acento.Oscurecer(0.2));
+        recursos["SystemAccentColorDark2"] = Color(acento.Oscurecer(0.4));
+        recursos["SystemAccentColorDark3"] = Color(acento.Oscurecer(0.6));
+    }
+
+    /// <summary>Acento de Windows con los mismos tonos que usa WinUI en modo claro u oscuro.</summary>
+    private void PintarAcentoDelSistema()
+    {
+        var ui = new global::Windows.UI.ViewManagement.UISettings();
+        ColorRgb Leer(global::Windows.UI.ViewManagement.UIColorType t) { var c = ui.GetColorValue(t); return new(c.R, c.G, c.B); }
+        var oscuro = Raiz.ActualTheme == ElementTheme.Dark;
+        var acento = Leer(global::Windows.UI.ViewManagement.UIColorType.Accent);
+        PintarAcento(
+            Leer(oscuro ? global::Windows.UI.ViewManagement.UIColorType.AccentLight2 : global::Windows.UI.ViewManagement.UIColorType.AccentDark1),
+            oscuro ? ColorRgb.Negro : ColorRgb.Blanco,
+            Leer(oscuro ? global::Windows.UI.ViewManagement.UIColorType.AccentLight3 : global::Windows.UI.ViewManagement.UIColorType.AccentDark2),
+            acento);
+    }
+
+    private TemaVisual? _temaVisual;
 
     /// <summary>
     /// Viste la app con un tema: acento (con contraste comprobado), degradado de fondo y modo claro u oscuro.
-    /// "sistema" quita todo y vuelve al acento de Windows.
+    /// "sistema" vuelve al acento y al modo de Windows.
     /// </summary>
     internal void AplicarTemaVisual(string? clave, bool guardar = true)
     {
-        var tema = CatalogoTemas.Buscar(clave);
-        var recursos = Application.Current.Resources;
-        foreach (var k in ClavesAcento) recursos.Remove(k);
-
+        var tema = _temaVisual = CatalogoTemas.Buscar(clave);
         if (tema is null)
         {
             CapaDegradado.Background = null;
             AplicarTema(_preferencias.Tema);
+            PintarAcentoDelSistema();
         }
         else
         {
-            var acento = tema.ColorAcento;
-            recursos["SystemAccentColor"] = Color(acento);
-            recursos["SystemAccentColorLight1"] = Color(acento.Aclarar(0.2));
-            recursos["SystemAccentColorLight2"] = Color(acento.Aclarar(0.4));
-            recursos["SystemAccentColorLight3"] = Color(acento.Aclarar(0.6));
-            recursos["SystemAccentColorDark1"] = Color(acento.Oscurecer(0.2));
-            recursos["SystemAccentColorDark2"] = Color(acento.Oscurecer(0.4));
-            recursos["SystemAccentColorDark3"] = Color(acento.Oscurecer(0.6));
-            recursos["AccentFillColorDefaultBrush"] = new SolidColorBrush(Color(tema.Relleno));
-            recursos["AccentFillColorSecondaryBrush"] = new SolidColorBrush(Color(tema.Relleno, 230));
-            recursos["AccentFillColorTertiaryBrush"] = new SolidColorBrush(Color(tema.Relleno, 204));
-            var texto = new SolidColorBrush(Color(tema.TextoAcento));
-            recursos["AccentTextFillColorPrimaryBrush"] = texto;
-            recursos["AccentTextFillColorSecondaryBrush"] = texto;
-            recursos["AccentTextFillColorTertiaryBrush"] = texto;
-            recursos["HyperlinkButtonForeground"] = texto;
-            recursos["HyperlinkButtonForegroundPointerOver"] = texto;
-            recursos["TextOnAccentFillColorPrimaryBrush"] = new SolidColorBrush(Color(tema.TextoRelleno));
-            recursos["TextOnAccentFillColorSecondaryBrush"] = new SolidColorBrush(Color(tema.TextoRelleno, 179));
-
+            PintarAcento(tema.Relleno, tema.TextoRelleno, tema.TextoAcento, tema.ColorAcento);
             var degradado = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
             var colores = tema.ColoresDegradado;
             for (var i = 0; i < colores.Count; i++)
                 degradado.GradientStops.Add(new GradientStop { Color = Color(colores[i]), Offset = colores.Count == 1 ? 0 : i / (double)(colores.Count - 1) });
             CapaDegradado.Background = degradado;
             CapaDegradado.Opacity = _preferencias.Intensidad;
-
             Raiz.RequestedTheme = tema.Oscuro ? ElementTheme.Dark : ElementTheme.Light;
         }
 
-        // Los {ThemeResource} solo se vuelven a leer al cambiar de tema: se alterna un instante para refrescarlos.
+        // Los {ThemeResource} de colores (SystemAccentColor…) solo se releen al cambiar de tema: se alterna un instante.
         var actual = Raiz.RequestedTheme;
         Raiz.RequestedTheme = Raiz.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
         Raiz.RequestedTheme = actual;

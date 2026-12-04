@@ -42,7 +42,7 @@ internal sealed class TarjetaEdicion : StackPanel
     {
         Children.Add(new TextBlock { Text = "Pasar de Windows Home a Pro", Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
         Children.Add(Ui.Parrafo("Tu Windows es Home. Pro añade: " +
-            string.Join("; ", CambioEdicion.FuncionesPro.Select(f => $"{f.Nombre} ({f.Para.TrimEnd('.').ToLowerInvariant()})")) + ". " +
+            string.Join("; ", CambioEdicion.FuncionesPro.Select(f => $"{f.Nombre} ({char.ToLowerInvariant(f.Para[0])}{f.Para[1..].TrimEnd('.')})")) + ". " +
             "El cambio se hace sin reinstalar y conserva tus archivos y programas."));
 
         var aviso = new InfoBar
