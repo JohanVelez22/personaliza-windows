@@ -21,8 +21,9 @@ public sealed partial class ResumenPagina : Page
         var claves = a.HerramientasElegidas();
         var terminal = PasoActivo(TipoPaso.Terminal);
         var windows = PasoActivo(TipoPaso.WindowsYDetalles);
+        var avanzado = PasoActivo(TipoPaso.Avanzado) && (Servicios.OpcionesAvanzadas.Sandbox || Servicios.OpcionesAvanzadas.Wsl);
         var skins = Servicios.SkinsElegidas.Select(CatalogoSkins.Buscar).ToList();
-        var hayAlgo = claves.Count > 0 || terminal || windows || skins.Count > 0;
+        var hayAlgo = claves.Count > 0 || terminal || windows || avanzado || skins.Count > 0;
 
         Cuerpo.Children.Add(Ui.Parrafo(hayAlgo
             ? $"Estilo: {Servicios.EstiloElegido ?? "ninguno"}. Esto es lo que se va a aplicar. Windows puede pedir permiso de administrador para algunos programas."
@@ -34,7 +35,7 @@ public sealed partial class ResumenPagina : Page
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
             IsEnabled = hayAlgo,
         };
-        _aplicar.Click += async (_, _) => await AplicarAsync(claves, skins, terminal, windows);
+        _aplicar.Click += async (_, _) => await AplicarAsync(claves, skins, terminal, windows, avanzado);
         Cuerpo.Children.Add(_aplicar);
         Cuerpo.Children.Add(_registro);
 
@@ -42,6 +43,7 @@ public sealed partial class ResumenPagina : Page
         if (skins.Count > 0) lista.Children.Add(Ui.Parrafo("• Skins de Rainmeter: " + string.Join(", ", skins.Select(s => s.Nombre))));
         if (terminal) lista.Children.Add(Ui.Parrafo("• Terminal: " + DescribirTerminal()));
         if (windows) lista.Children.Add(Ui.Parrafo("• Windows: " + DescribirWindows()));
+        if (avanzado) lista.Children.Add(Ui.Parrafo("• Sandbox y Linux: " + DescribirAvanzado()));
         if (lista.Children.Count > 0) Cuerpo.Children.Add(Ui.Tarjeta(lista));
 
         foreach (var clave in claves)
@@ -76,7 +78,16 @@ public sealed partial class ResumenPagina : Page
         return string.Join(", ", partes);
     }
 
-    private async Task AplicarAsync(IReadOnlyList<string> claves, List<SkinRainmeter> skins, bool terminal, bool windows)
+    private static string DescribirAvanzado()
+    {
+        var o = Servicios.OpcionesAvanzadas;
+        var partes = new List<string>();
+        if (o.Sandbox) partes.Add("Windows Sandbox");
+        if (o.Wsl) partes.Add($"WSL con Ubuntu y {o.HerramientasLinux.Count} herramientas de terminal");
+        return string.Join(", ", partes);
+    }
+
+    private async Task AplicarAsync(IReadOnlyList<string> claves, List<SkinRainmeter> skins, bool terminal, bool windows, bool avanzado)
     {
         _aplicar.IsEnabled = false;
         _registro.Children.Clear();
@@ -101,6 +112,27 @@ public sealed partial class ResumenPagina : Page
         }
 
         if (windows) Anotar(await WindowsPagina.AplicarAsync());
+
+        if (avanzado)
+        {
+            var o = Servicios.OpcionesAvanzadas;
+            var estado = await Servicios.Avanzado.RevisarAsync(Servicios.Edicion);
+            var sandbox = o.Sandbox && estado.EdicionPermiteSandbox && !estado.SandboxActivo;
+            var wsl = o.Wsl && !estado.UbuntuInstalado;
+            if (sandbox || wsl)
+                foreach (var t in await Servicios.Avanzado.ActivarAsync(sandbox, wsl))
+                    Anotar($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}");
+            if (o.Sandbox && !estado.EdicionPermiteSandbox)
+                Anotar("⚠ Windows Sandbox: tu edición de Windows no lo incluye (hace falta Pro, Enterprise o Education).");
+            if (o.Wsl && estado.UbuntuInstalado)
+            {
+                var tareas = new StackPanel { Spacing = 4 };
+                _registro.Children.Add(tareas);
+                await AvanzadoPagina.InstalarHerramientasAsync(tareas);
+            }
+            else if (o.Wsl)
+                Anotar("Herramientas de Linux: reinicia, abre Ubuntu una vez para crear tu usuario y vuelve al paso \"Sandbox y Linux\".");
+        }
 
         _aplicar.Content = "¡Listo! Aplicar otra vez";
         _aplicar.IsEnabled = true;

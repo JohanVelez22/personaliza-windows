@@ -55,6 +55,7 @@ public sealed partial class MainWindow : Window
             TipoPaso.Fondos or TipoPaso.BarraYVentanas => typeof(HerramientaPagina),
             TipoPaso.Widgets => typeof(WidgetsPagina),
             TipoPaso.Terminal => typeof(TerminalPagina),
+            TipoPaso.Avanzado => typeof(AvanzadoPagina),
             TipoPaso.WindowsYDetalles => typeof(WindowsPagina),
             _ => typeof(ResumenPagina),
         };

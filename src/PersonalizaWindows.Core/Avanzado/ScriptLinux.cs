@@ -35,6 +35,10 @@ public static class ScriptLinux
         b.Append("  curl -fsSL -o \"$deb\" \"https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$arq.deb\" && apt-get install -y \"$deb\" >/dev/null 2>&1\n");
         b.Append("  local r=$?; rm -f \"$deb\"; return $r\n");
         b.Append("}\n");
+        // asciiquarium no está en apt: es un único script Perl; se instalan sus módulos desde apt.
+        b.Append("instalar_asciiquarium() {\n");
+        b.Append("  apt-get install -y libcurses-perl libterm-animation-perl >/dev/null 2>&1 && curl -fsSL -o /usr/local/bin/asciiquarium \"https://raw.githubusercontent.com/cmatrix/asciiquarium/master/asciiquarium\" && chmod 755 /usr/local/bin/asciiquarium\n");
+        b.Append("}\n");
         b.Append("existe() { command -v \"$1\" >/dev/null 2>&1 || [ -x \"/usr/games/$1\" ]; }\n");
 
         foreach (var h in lista)
@@ -42,6 +46,9 @@ public static class ScriptLinux
             var binario = h.Comando.Split(' ')[0];
             var instalar = h.Origen == OrigenLinux.Apt ? $"instalar_apt {h.Paquete}" : $"instalar_git {h.Paquete}";
             if (h.Id == "fastfetch") instalar += " || instalar_fastfetch_deb";
+            // neofetch se retiró de apt en Ubuntu 26.04: se instala desde su repositorio (es un script).
+            if (h.Id == "neofetch") instalar += " || instalar_git https://github.com/dylanaraps/neofetch";
+            if (h.Id == "asciiquarium") instalar += " || instalar_asciiquarium";
             b.Append($"echo \"Instalando {h.Nombre}...\"\n");
             b.Append($"if existe {binario} || {instalar}; then echo \"RESULTADO {h.Id} ok\"; else echo \"RESULTADO {h.Id} falta\"; fi\n");
         }

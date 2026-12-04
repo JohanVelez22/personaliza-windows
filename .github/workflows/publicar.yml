@@ -1,0 +1,57 @@
+name: Publicar versión
+
+# Al subir una etiqueta v* (p. ej. v0.3.0) compila, prueba y publica el .zip en GitHub Releases.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Pruebas de la lógica
+        run: dotnet test tests/PersonalizaWindows.Core.Tests -c Release --filter "Category!=Red&Category!=Integracion&Category!=Linux"
+
+      - name: Publicar ejecutable (x64)
+        run: dotnet publish src/PersonalizaWindows/PersonalizaWindows.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained -o publish/PersonalizaWindows
+
+      - name: Comprobar que abre
+        shell: pwsh
+        run: |
+          $p = Start-Process publish/PersonalizaWindows/PersonalizaWindows.exe -PassThru
+          Start-Sleep -Seconds 15
+          if ($p.HasExited) { Get-Content "$env:TEMP\PersonalizaWindows-error.txt" -ErrorAction SilentlyContinue; throw "La app se cerró al abrir (código $($p.ExitCode))." }
+          Stop-Process -Id $p.Id -Force
+
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          Compress-Archive -Path publish/PersonalizaWindows/* -DestinationPath PersonalizaWindows-win-x64.zip
+          (Get-FileHash PersonalizaWindows-win-x64.zip -Algorithm SHA256).Hash | Out-File -Encoding ascii PersonalizaWindows-win-x64.zip.sha256
+          "{0:N1} MB" -f ((Get-Item PersonalizaWindows-win-x64.zip).Length / 1MB)
+
+      - name: Crear la versión en GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v0.0.0-prueba-$env:GITHUB_RUN_NUMBER" }
+          $notas = @"
+          ## Cómo usarlo
+          1. Descarga **PersonalizaWindows-win-x64.zip** y descomprímelo en una carpeta (por ejemplo Documentos\PersonalizaWindows).
+          2. Abre **PersonalizaWindows.exe**. No necesita instalarse.
+          3. Si Windows SmartScreen avisa ("Windows protegió su PC"), pulsa *Más información* → *Ejecutar de todas formas*: la app aún no está firmada.
+
+          Requiere Windows 10 (19041) o Windows 11, 64 bits.
+          "@
+          gh release create $tag PersonalizaWindows-win-x64.zip PersonalizaWindows-win-x64.zip.sha256 --title "Personaliza Windows $tag" --notes $notas --latest

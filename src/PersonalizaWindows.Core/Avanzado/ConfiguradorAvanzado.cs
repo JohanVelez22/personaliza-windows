@@ -23,6 +23,7 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
     public const string Distro = "Ubuntu";
     public const string CaracteristicaSandbox = "Containers-DisposableClientVM";
     internal const string EjecutableSandbox = @"%windir%\System32\WindowsSandbox.exe";
+    public const string EjecutableSandboxPublico = EjecutableSandbox;
 
     /// <summary>Windows Sandbox existe en Pro, Enterprise y Education; no en Home.</summary>
     public static bool EdicionPermiteSandbox(string? edicion) => edicion is not null &&

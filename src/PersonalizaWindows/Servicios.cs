@@ -1,4 +1,5 @@
 using PersonalizaWindows.Core.Asistente;
+using PersonalizaWindows.Core.Avanzado;
 using PersonalizaWindows.Core.Instalacion;
 using PersonalizaWindows.Core.Modelos;
 using PersonalizaWindows.Core.Rainmeter;
@@ -27,7 +28,21 @@ internal static class Servicios
     public static AjustesWindows Windows { get; } = new(new RegistroWindows(), Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "respaldo-windows.json"));
 
+    public static ConfiguradorAvanzado Avanzado { get; } = new(Procesos, Archivos);
+
+    /// <summary>EditionID de Windows (Professional, Core…), para saber si hay Sandbox.</summary>
+    public static string? Edicion { get; } = LeerEdicion();
+
+    private static string? LeerEdicion()
+    {
+        using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+        return k?.GetValue("EditionID") as string;
+    }
+
+    public static void Abrir(string programa, string argumentos = "") => Procesos.Iniciar(programa, argumentos);
+
     /// <summary>Lo elegido en cada paso; el Resumen lo aplica todo junto.</summary>
+    public static OpcionesAvanzadas OpcionesAvanzadas { get; } = new();
     public static OpcionesTerminal OpcionesTerminal { get; } = new();
     public static OpcionesWindows OpcionesWindows { get; } = new();
     public static HashSet<string> SkinsElegidas { get; } = [];
