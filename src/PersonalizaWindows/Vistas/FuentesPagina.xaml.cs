@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml.Controls;
+using PersonalizaWindows.Core.Modelos;
 
 namespace PersonalizaWindows.Vistas;
 
@@ -13,7 +14,7 @@ public sealed partial class FuentesPagina : Page
             "Próximamente: fuentes libres con vista previa (Inter, Poppins, JetBrains Mono Nerd Font, Montserrat, Fira Code), " +
             "tema oscuro o claro y color de acento. Se instalarán solo para tu usuario, sin pedir permisos de administrador."));
         Cuerpo.Children.Add(Ui.Sitios(
-        [
+        (SitioRecomendado[])[
             new("Google Fonts", "Fuentes libres", "https://fonts.google.com/"),
             new("Nerd Fonts", "Fuentes con iconos para la terminal", "https://www.nerdfonts.com/"),
         ]));
