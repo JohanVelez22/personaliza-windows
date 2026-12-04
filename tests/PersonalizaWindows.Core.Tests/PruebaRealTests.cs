@@ -1,0 +1,85 @@
+using PersonalizaWindows.Core.Instalacion;
+using PersonalizaWindows.Core.Modelos;
+using PersonalizaWindows.Core.Rainmeter;
+using PersonalizaWindows.Core.Sistema;
+using PersonalizaWindows.Core.Terminal;
+using Xunit.Abstractions;
+
+namespace PersonalizaWindows.Core.Tests;
+
+/// <summary>
+/// Prueba de punta a punta en un Windows real: instala de verdad con winget, descarga una skin y
+/// configura la terminal. Cambia el equipo, por eso solo corre en GitHub Actions (Category=Integracion).
+/// </summary>
+[Trait("Category", "Integracion")]
+public class PruebaRealTests(ITestOutputHelper salida)
+{
+    private static readonly HttpClient Http = new();
+    private static readonly EjecutorProcesos Procesos = new();
+    private static readonly SistemaArchivos Archivos = new();
+    private static readonly BuscadorInstaladorGitHub Descargador = new(Http);
+    private static readonly InstaladorHerramientas Instalador = new(new WingetCliente(Procesos), Descargador, Procesos, Archivos);
+
+    private void Anotar(EstadoInstalacion e) => salida.WriteLine($"[{e.Clave}] {e.Fase}: {e.Mensaje}");
+
+    [Theory]
+    [InlineData("rainmeter")]
+    [InlineData("lively")]
+    [InlineData("windhawk")]
+    public async Task Instala_cada_programa_principal(string clave)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var h = CatalogoHerramientas.Buscar(clave);
+
+        var estado = await Instalador.InstalarAsync(h, new ProgresoInmediato(Anotar));
+
+        Assert.True(estado.Fase is FaseInstalacion.Completada or FaseInstalacion.YaInstalada, estado.Mensaje);
+        Assert.True(await Instalador.EstaInstaladaAsync(h), $"{h.Nombre} no aparece instalado después de instalar.");
+    }
+
+    [Fact]
+    public async Task Descarga_instala_y_activa_una_skin_de_Rainmeter()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        await Instalador.InstalarAsync(CatalogoHerramientas.Rainmeter, new ProgresoInmediato(Anotar));
+        var skins = new InstaladorSkins(Descargador, Procesos, Archivos);
+
+        var r = await skins.InstalarDelCatalogoAsync(CatalogoSkins.Buscar("elementary"));
+
+        salida.WriteLine($"Instalada {r.Info.Nombre} {r.Info.Version} en {skins.Rutas().Skins}: {string.Join(", ", r.Carpetas)}");
+        Assert.NotEmpty(r.Carpetas);
+        Assert.All(r.Carpetas, c => Assert.True(Directory.Exists(Path.Combine(skins.Rutas().Skins, c)), c));
+    }
+
+    [Fact]
+    public async Task Configura_PowerShell_7_con_Oh_My_Posh_iconos_y_autocompletado()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var terminal = new ConfiguradorTerminal(Instalador, Procesos, Archivos);
+        var opciones = new OpcionesTerminal { InstalarWindowsTerminal = false, Wsl = false };
+
+        var tareas = await terminal.AplicarAsync(opciones);
+        foreach (var t in tareas) salida.WriteLine($"{(t.Exito ? "OK " : "ERR")} {t.Nombre}: {t.Detalle}");
+
+        Assert.Contains(tareas, t => t.Nombre == "PowerShell 7" && t.Exito);
+        Assert.Contains(tareas, t => t.Nombre == "Oh My Posh" && t.Exito);
+        Assert.Contains(tareas, t => t.Nombre.StartsWith("Iconos") && t.Exito);
+        Assert.Contains(tareas, t => t.Nombre == "Perfil de PowerShell" && t.Exito);
+
+        // El perfil debe cargar sin errores en un PowerShell 7 nuevo.
+        var pwsh = Environment.ExpandEnvironmentVariables(CatalogoHerramientas.PowerShell.RutasEjecutable[0]);
+        var r = await Procesos.EjecutarAsync(pwsh,
+            "-NonInteractive -Command \"Get-Module Terminal-Icons | Select-Object -Expand Name; (Get-PSReadLineOption).PredictionViewStyle\"",
+            TimeSpan.FromMinutes(2));
+        salida.WriteLine(r.Salida);
+        salida.WriteLine(r.Errores);
+        Assert.True(r.Exito, r.Errores);
+        Assert.Contains("Terminal-Icons", r.Salida);
+        Assert.Contains("ListView", r.Salida);
+    }
+
+    private sealed class ProgresoInmediato(Action<EstadoInstalacion> accion) : IProgress<EstadoInstalacion>
+    {
+        public void Report(EstadoInstalacion value) => accion(value);
+    }
+}

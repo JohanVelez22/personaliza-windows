@@ -33,12 +33,20 @@ internal static class Ui
         Style = (Style)Application.Current.Resources["EstiloTarjeta"],
     };
 
-    /// <summary>Interruptor con título y explicación debajo.</summary>
-    public static ToggleSwitch Interruptor(string titulo, bool activo, Action<bool> alCambiar)
+    /// <summary>Fila compacta al estilo de Configuración de Windows: texto a la izquierda, interruptor a la derecha.</summary>
+    public static Grid Interruptor(string titulo, bool activo, Action<bool> alCambiar)
     {
-        var interruptor = new ToggleSwitch { Header = titulo, IsOn = activo, OnContent = "Sí", OffContent = "No" };
+        var interruptor = new ToggleSwitch { IsOn = activo, OnContent = string.Empty, OffContent = string.Empty, MinWidth = 0 };
         interruptor.Toggled += (_, _) => alCambiar(interruptor.IsOn);
-        return interruptor;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(interruptor, titulo);
+
+        var fila = new Grid { MinHeight = 40 };
+        fila.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        fila.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        fila.Children.Add(new TextBlock { Text = titulo, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap });
+        Grid.SetColumn(interruptor, 1);
+        fila.Children.Add(interruptor);
+        return fila;
     }
 
     /// <summary>Casilla con texto que se ajusta en varias líneas.</summary>

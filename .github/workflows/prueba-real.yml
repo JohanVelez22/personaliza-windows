@@ -1,0 +1,26 @@
+name: Prueba real en Windows
+
+# Instala de verdad Rainmeter, Lively, Windhawk, una skin y la terminal en una máquina Windows limpia.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/PersonalizaWindows.Core/**', 'tests/**', '.github/workflows/prueba-real.yml']
+
+jobs:
+  prueba:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: winget disponible
+        shell: pwsh
+        run: winget --version
+
+      - name: Pruebas de integración
+        run: dotnet test tests/PersonalizaWindows.Core.Tests -c Release --filter "Category=Integracion" --logger "console;verbosity=detailed"

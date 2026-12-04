@@ -45,7 +45,7 @@ public sealed class ConfiguradorTerminal(
         {
             if (o.FuenteNerd)
             {
-                var r = await procesos.EjecutarAsync(omp, "font install meslo --user", Limite, cancelacion).ConfigureAwait(false);
+                var r = await procesos.EjecutarAsync(omp, "font install meslo", Limite, cancelacion).ConfigureAwait(false);
                 Anotar(new("Fuente con iconos (Meslo Nerd Font)", r.Exito, r.Exito ? "Instalada para tu usuario." : Error(r)));
             }
 

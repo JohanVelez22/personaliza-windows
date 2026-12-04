@@ -28,15 +28,6 @@ public sealed partial class ResumenPagina : Page
             ? $"Estilo: {Servicios.EstiloElegido ?? "ninguno"}. Esto es lo que se va a aplicar. Windows puede pedir permiso de administrador para algunos programas."
             : "Saltaste todos los pasos. Vuelve atrás si quieres aplicar algo."));
 
-        foreach (var clave in claves)
-            Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Buscar(clave)));
-
-        var lista = new StackPanel { Spacing = 4 };
-        if (skins.Count > 0) lista.Children.Add(Ui.Parrafo("• Skins de Rainmeter: " + string.Join(", ", skins.Select(s => s.Nombre))));
-        if (terminal) lista.Children.Add(Ui.Parrafo("• Terminal: " + DescribirTerminal()));
-        if (windows) lista.Children.Add(Ui.Parrafo("• Windows: " + DescribirWindows()));
-        if (lista.Children.Count > 0) Cuerpo.Children.Add(Ui.Tarjeta(lista));
-
         _aplicar = new Button
         {
             Content = "Aplicar todo",
@@ -46,6 +37,15 @@ public sealed partial class ResumenPagina : Page
         _aplicar.Click += async (_, _) => await AplicarAsync(claves, skins, terminal, windows);
         Cuerpo.Children.Add(_aplicar);
         Cuerpo.Children.Add(_registro);
+
+        var lista = new StackPanel { Spacing = 4 };
+        if (skins.Count > 0) lista.Children.Add(Ui.Parrafo("• Skins de Rainmeter: " + string.Join(", ", skins.Select(s => s.Nombre))));
+        if (terminal) lista.Children.Add(Ui.Parrafo("• Terminal: " + DescribirTerminal()));
+        if (windows) lista.Children.Add(Ui.Parrafo("• Windows: " + DescribirWindows()));
+        if (lista.Children.Count > 0) Cuerpo.Children.Add(Ui.Tarjeta(lista));
+
+        foreach (var clave in claves)
+            Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Buscar(clave)));
     }
 
     private static bool PasoActivo(TipoPaso tipo)

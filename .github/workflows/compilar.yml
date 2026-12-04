@@ -16,7 +16,7 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Pruebas de la lógica
-        run: dotnet test tests/PersonalizaWindows.Core.Tests -c Release --filter "Category!=Red"
+        run: dotnet test tests/PersonalizaWindows.Core.Tests -c Release --filter "Category!=Red&Category!=Integracion"
 
       - name: Enlaces del catálogo siguen vivos
         # Depende de internet y de los límites de la API de GitHub: si falla se ve en rojo, pero no frena la compilación.

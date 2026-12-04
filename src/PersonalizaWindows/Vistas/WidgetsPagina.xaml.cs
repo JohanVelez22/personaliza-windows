@@ -24,7 +24,7 @@ public sealed partial class WidgetsPagina : Page
         Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Rainmeter));
 
         Cuerpo.Children.Add(Ui.Subtitulo("Skins famosas"));
-        var galeria = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 280, ItemHeight = 250 };
+        var galeria = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 290, ItemHeight = 300 };
         foreach (var skin in CatalogoSkins.Todas)
             galeria.Children.Add(CrearTarjeta(skin));
         Cuerpo.Children.Add(galeria);
