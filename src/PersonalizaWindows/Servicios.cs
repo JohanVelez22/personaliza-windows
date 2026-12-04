@@ -97,6 +97,13 @@ internal static class Servicios
 
     public static void Avisar(string texto) => Aviso?.Invoke(null, texto);
 
+    /// <summary>Anota un error inesperado en %TEMP%\PersonalizaWindows-error.txt (el mismo archivo que usa App).</summary>
+    public static void Registrar(string texto)
+    {
+        try { File.AppendAllText(Path.Combine(Path.GetTempPath(), "PersonalizaWindows-error.txt"), $"{DateTime.Now:O} {texto}{Environment.NewLine}"); }
+        catch (IOException) { }
+    }
+
     /// <summary>Plantilla elegida en el paso 2 (del catálogo o propia, por su nombre).</summary>
     public static string? EstiloElegido { get; set; }
 

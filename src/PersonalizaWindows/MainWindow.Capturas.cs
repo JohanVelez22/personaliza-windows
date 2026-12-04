@@ -16,13 +16,17 @@ public sealed partial class MainWindow
         try
         {
             Directory.CreateDirectory(carpeta);
-            await File.AppendAllTextAsync(Path.Combine(carpeta, "registro.txt"), $"Inicio {DateTime.Now:O}{Environment.NewLine}");
+            var registro = Path.Combine(carpeta, "registro.txt");
+            void Anotar(string texto) => File.AppendAllText(registro, $"{DateTime.Now:HH:mm:ss.fff} {(oscuro ? "oscuro" : "claro")} {texto}{Environment.NewLine}");
+            Anotar("Inicio");
             // La captura no incluye el efecto Mica: se usa el fondo sólido del tema.
             AplicarTema(oscuro ? TemaApp.Oscuro : TemaApp.Claro);
             Raiz.Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
             var tema = oscuro ? "oscuro" : "claro";
 
+            Anotar("Tema aplicado");
             await Task.Delay(4000);
+            Anotar("Plantilla");
             // Con una plantilla elegida, las capturas muestran todos los pasos rellenados y el tema de ese tipo de usuario.
             var plantilla = Core.Plantillas.CatalogoPlantillas.Buscar(oscuro ? "Gamer / Neón" : "Estilo macOS");
             Servicios.EstiloElegido = plantilla.Nombre;
@@ -31,6 +35,7 @@ public sealed partial class MainWindow
             AplicarTemaVisual(Core.Apariencia.CatalogoTemas.ParaPlantilla(plantilla.Nombre)?.Clave, guardar: false);
             for (var i = 0; i < _asistente.Pasos.Count; i++)
             {
+                Anotar($"Paso {i + 1}");
                 _asistente.Ir(i);
                 await Task.Delay(i == 0 ? 6000 : 3000); // deja que winget termine de comprobar
                 await GuardarAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}.png"));
@@ -38,6 +43,7 @@ public sealed partial class MainWindow
             MostrarProgramas();
             await Task.Delay(15000); // winget tarda en responder por cada programa
             await GuardarAsync(Path.Combine(carpeta, $"{tema}-mis-programas.png"));
+            Anotar("Apariencia");
             MostrarApariencia();
             await Task.Delay(3000);
             await GuardarAsync(Path.Combine(carpeta, $"{tema}-apariencia.png"));

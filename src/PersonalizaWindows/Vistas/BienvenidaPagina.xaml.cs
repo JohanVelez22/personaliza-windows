@@ -35,6 +35,20 @@ public sealed partial class BienvenidaPagina : Page
 
     private async Task MostrarEquipoAsync()
     {
+        try
+        {
+            await MostrarEquipoSinProtegerAsync();
+        }
+        catch (Exception ex)
+        {
+            _equipo.Children.Clear();
+            _equipo.Children.Add(Ui.Parrafo("No se pudo mostrar el análisis del equipo: " + ex.Message));
+            Servicios.Registrar(ex.ToString());
+        }
+    }
+
+    private async Task MostrarEquipoSinProtegerAsync()
+    {
         var info = await Servicios.InfoEquipoAsync();
         _equipo.Children.Clear();
         if (info is null)
@@ -71,22 +85,29 @@ public sealed partial class BienvenidaPagina : Page
         // Veredicto y plantilla sugerida.
         var tema = CatalogoTemas.ParaPlantilla(d.Plantilla);
         var veredicto = new Grid { ColumnSpacing = 16, Padding = new Thickness(16), CornerRadius = new CornerRadius(10) };
+        // Fondo con el degradado del tema sugerido; el texto se colorea a mano según sea claro u oscuro
+        // (cambiar RequestedTheme solo en una parte de la ventana cerraba la app en modo oscuro).
+        Brush? textoVeredicto = null;
         if (tema is not null)
         {
             veredicto.Background = Ui.Degradado(tema.Degradado[0], tema.Degradado[^1]);
-            veredicto.RequestedTheme = tema.Oscuro ? ElementTheme.Dark : ElementTheme.Light;
+            textoVeredicto = new SolidColorBrush(tema.Oscuro ? Microsoft.UI.Colors.White : Windows.UI.Color.FromArgb(255, 0x1A, 0x1A, 0x1A));
         }
         veredicto.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         veredicto.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var textos = new StackPanel { Spacing = 4 };
-        textos.Children.Add(new TextBlock { Text = d.Resumen, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        textos.Children.Add(new TextBlock
+        var resumen = new TextBlock { Text = d.Resumen, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        if (textoVeredicto is not null) resumen.Foreground = textoVeredicto;
+        textos.Children.Add(resumen);
+        var sugerencia = new TextBlock
         {
             TextWrapping = TextWrapping.Wrap, Opacity = 0.9,
             Text = $"Te sugerimos la plantilla «{d.Plantilla}» con el fondo {Core.Fondos.CatalogoFondos.Buscar(d.Fondo).Nombre}" +
                    (d.Videos4K ? ", y puedes usar videos 4K." : ", con fondos ligeros en vez de videos 4K.") +
                    (d.WslViable ? " Linux (WSL) funcionará bien." : string.Empty),
-        });
+        };
+        if (textoVeredicto is not null) sugerencia.Foreground = textoVeredicto;
+        textos.Children.Add(sugerencia);
         veredicto.Children.Add(textos);
         var usar = Ui.BotonAcento("Usar lo recomendado");
         usar.VerticalAlignment = VerticalAlignment.Center;
