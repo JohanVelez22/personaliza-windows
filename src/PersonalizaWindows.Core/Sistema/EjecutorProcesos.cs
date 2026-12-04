@@ -48,7 +48,9 @@ public sealed class EjecutorProcesos : IEjecutorProcesos
         using var proceso = new Process { StartInfo = inicio };
         try
         {
-            proceso.Start();
+            // Se arranca fuera del hilo de la interfaz: Process.Start usa un bloqueo interno y, si otro hilo lo tiene,
+            // el hilo de la interfaz espera bombeando mensajes y WinUI se cierra por reentrada (8000FFFF, visto en un volcado).
+            await Task.Run(proceso.Start, CancellationToken.None).ConfigureAwait(false);
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
