@@ -29,7 +29,7 @@ jobs:
           Get-ChildItem publish -Recurse -Include *.pri,*.xbf | Select-Object -ExpandProperty Name
           New-Item -ItemType Directory -Force capturas | Out-Null
           $salida = (Resolve-Path capturas).Path
-          foreach ($tema in 'claro', 'oscuro') {
+          foreach ($tema in 'oscuro', 'claro', 'oscuro') {
             $p = Start-Process -FilePath publish\WolfCoreEngine.exe -ArgumentList '--capturas', "`"$salida`"", '--tema', $tema -PassThru
             if (-not $p.WaitForExit(300000)) { $p.Kill(); Write-Output "La app no terminó ($tema)" }
             Write-Output "$tema -> código de salida $($p.ExitCode)"

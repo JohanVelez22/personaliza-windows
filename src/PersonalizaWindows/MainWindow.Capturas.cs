@@ -18,7 +18,7 @@ public sealed partial class MainWindow
             Directory.CreateDirectory(carpeta);
             var registro = Path.Combine(carpeta, "registro.txt");
             void Anotar(string texto) => File.AppendAllText(registro, $"{DateTime.Now:HH:mm:ss.fff} {(oscuro ? "oscuro" : "claro")} {texto}{Environment.NewLine}");
-            Anotar("Inicio");
+            Anotar("Inicio · preferencias: " + System.Text.Json.JsonSerializer.Serialize(_preferencias));
             // La captura no incluye el efecto Mica: se usa el fondo sólido del tema.
             AplicarTema(oscuro ? TemaApp.Oscuro : TemaApp.Claro);
             Raiz.Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
