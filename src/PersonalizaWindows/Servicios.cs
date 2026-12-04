@@ -1,5 +1,7 @@
 using PersonalizaWindows.Core.Asistente;
 using PersonalizaWindows.Core.Avanzado;
+using PersonalizaWindows.Core.Fondos;
+using PersonalizaWindows.Core.Gestion;
 using PersonalizaWindows.Core.Instalacion;
 using PersonalizaWindows.Core.Modelos;
 using PersonalizaWindows.Core.Rainmeter;
@@ -29,6 +31,25 @@ internal static class Servicios
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "respaldo-windows.json"));
 
     public static ConfiguradorAvanzado Avanzado { get; } = new(Procesos, Archivos);
+
+    public static ControlLively Lively { get; } = new(Procesos, Archivos);
+
+    public static DescargadorFondos Fondos { get; } = new(Http);
+
+    public static GestorProgramas Gestor { get; } = new(new WingetCliente(Procesos), Procesos, Archivos);
+
+    /// <summary>Carpeta Assets junto al .exe (fondos propios y vistas previas).</summary>
+    public static string CarpetaAssets { get; } = Path.Combine(AppContext.BaseDirectory, "Assets");
+
+    /// <summary>Dónde se guardan los videos descargados: Videos\Personaliza Windows.</summary>
+    public static string CarpetaVideos { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Personaliza Windows");
+
+    /// <summary>La app se abrió con --capturas (las vistas en vivo no salen en las imágenes).</summary>
+    public static bool ModoCaptura { get; } = Environment.GetCommandLineArgs().Contains("--capturas");
+
+    /// <summary>Fondo elegido en el paso Fondos o por una plantilla; el Resumen lo aplica.</summary>
+    public static string? FondoElegido { get; set; }
 
     /// <summary>EditionID de Windows (Professional, Core…), para saber si hay Sandbox.</summary>
     public static string? Edicion { get; } = LeerEdicion();
@@ -60,7 +81,7 @@ internal static class Servicios
 
     public static void Avisar(string texto) => Aviso?.Invoke(null, texto);
 
-    /// <summary>Estilo elegido en el paso 2 (aún no preselecciona nada: llega en v1).</summary>
+    /// <summary>Plantilla elegida en el paso 2.</summary>
     public static string? EstiloElegido { get; set; }
 
     public static void Anotar(EstadoInstalacion estado)

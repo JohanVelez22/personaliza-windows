@@ -97,41 +97,21 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Pone un video como fondo con la utilidad de línea de comandos de Lively (Livelycu.exe).</summary>
+    /// <summary>Pone un video descargado a mano como fondo con Lively (instalándolo si falta).</summary>
     private async Task AplicarFondoAsync(string ruta)
     {
-        var lively = CatalogoHerramientas.Lively.RutasEjecutable
-            .Select(Environment.ExpandEnvironmentVariables).FirstOrDefault(File.Exists);
-        if (lively is null)
+        MostrarAviso("Poniendo el fondo…", Path.GetFileName(ruta), InfoBarSeverity.Informational);
+        if (Servicios.Lively.RutaLively() is null)
         {
             var estado = await Servicios.InstalarAsync(CatalogoHerramientas.Lively);
-            lively = CatalogoHerramientas.Lively.RutasEjecutable.Select(Environment.ExpandEnvironmentVariables).FirstOrDefault(File.Exists);
-            if (lively is null)
+            if (Servicios.Lively.RutaLively() is null)
             {
                 MostrarAviso("Falta Lively Wallpaper", estado.Mensaje, InfoBarSeverity.Error);
                 return;
             }
         }
-
-        var cu = Directory.EnumerateFiles(Path.GetDirectoryName(lively)!, "Livelycu.exe", SearchOption.AllDirectories).FirstOrDefault();
-        if (cu is null)
-        {
-            MostrarAviso("No encontré Livelycu.exe", "Abre Lively y arrastra el video a su ventana.", InfoBarSeverity.Warning);
-            return;
-        }
-
-        if (!System.Diagnostics.Process.GetProcessesByName("Lively").Any())
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(lively) { UseShellExecute = false });
-            await Task.Delay(TimeSpan.FromSeconds(5));
-        }
-
-        var inicio = new System.Diagnostics.ProcessStartInfo(cu) { UseShellExecute = false, CreateNoWindow = true };
-        inicio.ArgumentList.Add("setwp");
-        inicio.ArgumentList.Add("--file");
-        inicio.ArgumentList.Add(ruta);
-        using var p = System.Diagnostics.Process.Start(inicio);
-        if (p is not null) await p.WaitForExitAsync();
-        MostrarAviso("Fondo aplicado", Path.GetFileName(ruta), p?.ExitCode == 0 ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        var r = await Servicios.Lively.PonerAsync(ruta);
+        MostrarAviso(r.Exito ? "Fondo aplicado" : "Lively no pudo ponerlo", Path.GetFileName(ruta),
+            r.Exito ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
     }
 }

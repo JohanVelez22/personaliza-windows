@@ -1,5 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 using PersonalizaWindows.Core.Modelos;
 
 namespace PersonalizaWindows.Vistas;
@@ -64,11 +66,11 @@ internal static class Ui
         var panel = new StackPanel { Spacing = 4 };
         foreach (var sitio in sitios)
         {
-            panel.Children.Add(new HyperlinkButton
-            {
-                Content = $"{sitio.Nombre} · {sitio.ParaQue}",
-                NavigateUri = new Uri(sitio.Url),
-            });
+            // Se abren dentro de la app: lo que se descargue lo detecta la carpeta Descargas.
+            var enlace = new HyperlinkButton { Content = $"{sitio.Nombre} · {sitio.ParaQue}" };
+            var (nombre, url) = (sitio.Nombre, sitio.Url);
+            enlace.Click += (_, _) => VentanaNavegador.Abrir(nombre, url);
+            panel.Children.Add(enlace);
         }
         return panel;
     }
@@ -80,4 +82,90 @@ internal static class Ui
         FaseInstalacion.Pendiente => "Sin instalar",
         _ => "Trabajando…",
     };
+
+    /// <summary>Imagen de una carpeta local (Assets). Se carga desde archivo porque la app no va empaquetada.</summary>
+    public static Image ImagenLocal(string ruta, int anchoDecodificado = 640)
+    {
+        var imagen = new Image { Stretch = Stretch.UniformToFill };
+        if (File.Exists(ruta)) _ = CargarAsync(imagen, ruta, anchoDecodificado);
+        return imagen;
+    }
+
+    private static async Task CargarAsync(Image imagen, string ruta, int ancho)
+    {
+        try
+        {
+            var bmp = new BitmapImage { DecodePixelWidth = ancho };
+            await using var archivo = File.OpenRead(ruta);
+            await bmp.SetSourceAsync(archivo.AsRandomAccessStream());
+            imagen.Source = bmp;
+        }
+        catch (Exception)
+        {
+            // Sin vista previa: se queda el fondo de la tarjeta.
+        }
+    }
+
+    /// <summary>Imagen de internet (vista previa publicada por el autor o la fuente oficial).</summary>
+    public static Image ImagenWeb(Uri url, int anchoDecodificado = 640) => new()
+    {
+        Stretch = Stretch.UniformToFill,
+        Source = new BitmapImage(url) { DecodePixelWidth = anchoDecodificado },
+    };
+
+    /// <summary>Marco con esquinas redondeadas para una vista previa.</summary>
+    public static Border Marco(UIElement contenido, double alto, Brush? fondo = null) => new()
+    {
+        Height = alto,
+        CornerRadius = new CornerRadius(8),
+        Background = fondo ?? (Brush)Application.Current.Resources["CardBackgroundFillColorSecondaryBrush"],
+        Child = contenido,
+    };
+
+    /// <summary>Degradado de dos colores #RRGGBB.</summary>
+    public static LinearGradientBrush Degradado(string desde, string hasta)
+    {
+        var d = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
+        d.GradientStops.Add(new GradientStop { Color = Color(desde), Offset = 0 });
+        d.GradientStops.Add(new GradientStop { Color = Color(hasta), Offset = 1 });
+        return d;
+    }
+
+    public static Windows.UI.Color Color(string hex) => Windows.UI.Color.FromArgb(255,
+        Convert.ToByte(hex.Substring(1, 2), 16), Convert.ToByte(hex.Substring(3, 2), 16), Convert.ToByte(hex.Substring(5, 2), 16));
+
+    /// <summary>Etiqueta pequeña (p. ej. "4K").</summary>
+    public static Border Etiqueta(string texto) => new()
+    {
+        CornerRadius = new CornerRadius(4),
+        Padding = new Thickness(6, 2, 6, 2),
+        Background = (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"],
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Child = new TextBlock
+        {
+            Text = texto, FontSize = 11,
+            Foreground = (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"],
+        },
+    };
+
+    public static Button BotonAcento(string texto) => new()
+    {
+        Content = texto,
+        Style = (Style)Application.Current.Resources["AccentButtonStyle"],
+    };
+
+    /// <summary>Pide confirmación con un diálogo. Devuelve true si el usuario acepta.</summary>
+    public static async Task<bool> ConfirmarAsync(XamlRoot raiz, string titulo, string mensaje, string aceptar)
+    {
+        var dialogo = new ContentDialog
+        {
+            Title = titulo,
+            Content = mensaje,
+            PrimaryButtonText = aceptar,
+            CloseButtonText = "Cancelar",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = raiz,
+        };
+        return await dialogo.ShowAsync() == ContentDialogResult.Primary;
+    }
 }

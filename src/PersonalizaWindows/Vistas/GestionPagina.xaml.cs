@@ -1,0 +1,265 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using PersonalizaWindows.Core.Avanzado;
+using PersonalizaWindows.Core.Gestion;
+using PersonalizaWindows.Core.Modelos;
+using PersonalizaWindows.Core.Rainmeter;
+using PersonalizaWindows.Core.Sistema;
+
+namespace PersonalizaWindows.Vistas;
+
+/// <summary>
+/// "Mis programas": todo lo que instaló la app, con su versión, y botones para abrirlo, actualizarlo o quitarlo.
+/// También controla el fondo animado, las skins de Rainmeter y deshace los cambios de Windows sin salir de aquí.
+/// </summary>
+public sealed partial class GestionPagina : Page
+{
+    private readonly StackPanel _programas = new() { Spacing = 8 };
+    private readonly StackPanel _skins = new() { Spacing = 6 };
+    private readonly TextBlock _estado = Ui.Parrafo(string.Empty);
+
+    public GestionPagina()
+    {
+        InitializeComponent();
+        Cuerpo.Children.Add(Ui.Titulo("Mis programas"));
+        Cuerpo.Children.Add(Ui.Parrafo("Lo que instalaste con Personaliza Windows. Ábrelo, actualízalo o quítalo desde aquí; " +
+            "las actualizaciones y desinstalaciones se hacen con winget, sin ventanas extra."));
+        Cuerpo.Children.Add(_estado);
+
+        var refrescar = new Button { Content = "Buscar actualizaciones" };
+        refrescar.Click += async (_, _) => await CargarProgramasAsync();
+        Cuerpo.Children.Add(refrescar);
+        Cuerpo.Children.Add(_programas);
+
+        Cuerpo.Children.Add(Ui.Subtitulo("Fondo animado"));
+        Cuerpo.Children.Add(Ui.Tarjeta(CrearFondo()));
+
+        Cuerpo.Children.Add(Ui.Subtitulo("Skins de Rainmeter"));
+        Cuerpo.Children.Add(Ui.Parrafo("Enciende o apaga cada widget. Los cambios se ven al momento en tu escritorio."));
+        Cuerpo.Children.Add(Ui.Tarjeta(_skins));
+
+        Cuerpo.Children.Add(Ui.Subtitulo("Atajos"));
+        Cuerpo.Children.Add(Ui.Tarjeta(CrearAtajos()));
+
+        Loaded += async (_, _) =>
+        {
+            CargarSkins();
+            await CargarProgramasAsync();
+        };
+    }
+
+    // ---------- Programas ----------
+
+    private async Task CargarProgramasAsync()
+    {
+        _programas.Children.Clear();
+        _estado.Text = "Comprobando qué tienes instalado…";
+        var filas = CatalogoHerramientas.Catalogo.Select(h => (Herramienta: h, Fila: new StackPanel())).ToList();
+        foreach (var (_, fila) in filas) _programas.Children.Add(fila);
+
+        var pendientes = filas.Select(async f =>
+        {
+            Rellenar(f.Fila, f.Herramienta, null);
+            try
+            {
+                Rellenar(f.Fila, f.Herramienta, await Servicios.Gestor.EstadoAsync(f.Herramienta));
+            }
+            catch (Exception ex)
+            {
+                f.Fila.Children.Add(Ui.Parrafo($"⚠ {ex.Message}"));
+            }
+        });
+        await Task.WhenAll(pendientes);
+        var actualizaciones = _programas.Children.OfType<StackPanel>().Count(p => p.Tag is EstadoPrograma { Actualizacion: not null });
+        _estado.Text = actualizaciones == 0 ? "Todo está al día." : $"Hay {actualizaciones} actualización(es) disponible(s).";
+    }
+
+    private void Rellenar(StackPanel fila, Herramienta h, EstadoPrograma? e)
+    {
+        fila.Tag = e;
+        fila.Children.Clear();
+        var rejilla = new Grid { ColumnSpacing = 12 };
+        rejilla.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        rejilla.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var texto = new StackPanel { Spacing = 2 };
+        var nombre = new TextBlock { Text = h.Nombre, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        texto.Children.Add(nombre);
+        texto.Children.Add(Ui.Parrafo(e switch
+        {
+            null => "Comprobando…",
+            { Instalado: false } => "No instalado.",
+            { Actualizacion: { } nueva } => $"Versión {e.Version} · hay una nueva: {nueva}",
+            { Version: { } v } => $"Versión {v} · al día" + (e.EnEjecucion ? " · abierto" : string.Empty),
+            _ => "Instalado" + (e.EnEjecucion ? " · abierto" : string.Empty),
+        }));
+        rejilla.Children.Add(texto);
+
+        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center };
+        if (e is { Instalado: true })
+        {
+            if (Servicios.Gestor.PuedeAbrirse(h))
+            {
+                var abrir = new Button { Content = "Abrir" };
+                abrir.Click += (_, _) => Servicios.Gestor.Abrir(h);
+                botones.Children.Add(abrir);
+            }
+            if (e.Actualizacion is not null)
+            {
+                var actualizar = Ui.BotonAcento("Actualizar");
+                actualizar.Click += async (_, _) => await EjecutarAsync(fila, h, "Actualizando", () => Servicios.Gestor.ActualizarAsync(h));
+                botones.Children.Add(actualizar);
+            }
+            var quitar = new Button { Content = "Desinstalar" };
+            quitar.Click += async (_, _) =>
+            {
+                if (!await Ui.ConfirmarAsync(XamlRoot, $"¿Desinstalar {h.Nombre}?",
+                        "Se quitará con winget. Tus skins, fondos y ajustes guardados no se borran.", "Desinstalar")) return;
+                await EjecutarAsync(fila, h, "Desinstalando", () => Servicios.Gestor.DesinstalarAsync(h));
+            };
+            botones.Children.Add(quitar);
+        }
+        else if (e is { Instalado: false })
+        {
+            var instalar = Ui.BotonAcento("Instalar");
+            instalar.Click += async (_, _) =>
+            {
+                instalar.IsEnabled = false;
+                var final = await Servicios.InstalarAsync(h);
+                _estado.Text = final.Mensaje;
+                Rellenar(fila, h, await Servicios.Gestor.EstadoAsync(h));
+            };
+            botones.Children.Add(instalar);
+        }
+        Grid.SetColumn(botones, 1);
+        rejilla.Children.Add(botones);
+        fila.Children.Add(Ui.Tarjeta(rejilla));
+    }
+
+    private async Task EjecutarAsync(StackPanel fila, Herramienta h, string accion, Func<Task<ResultadoProceso>> tarea)
+    {
+        fila.Children.Add(new ProgressBar { IsIndeterminate = true });
+        _estado.Text = $"{accion} {h.Nombre}…";
+        var r = await tarea();
+        _estado.Text = r.Exito ? $"✓ {h.Nombre}: listo." : $"⚠ {h.Nombre}: winget terminó con código {r.CodigoSalida}.";
+        Rellenar(fila, h, await Servicios.Gestor.EstadoAsync(h));
+    }
+
+    // ---------- Fondo ----------
+
+    private StackPanel CrearFondo()
+    {
+        var p = new StackPanel { Spacing = 8 };
+        p.Children.Add(Ui.Parrafo("Controla el fondo de Lively Wallpaper sin abrir su ventana."));
+        var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        fila.Children.Add(Accion("Pausar", () => Servicios.Lively.ReproducirAsync(false)));
+        fila.Children.Add(Accion("Reanudar", () => Servicios.Lively.ReproducirAsync(true)));
+        fila.Children.Add(Accion("Quitar fondo", () => Servicios.Lively.QuitarAsync()));
+        var cambiar = Ui.BotonAcento("Elegir otro fondo");
+        cambiar.Click += (_, _) => Servicios.Asistente.Ir(Servicios.Asistente.Pasos.ToList().FindIndex(x => x.Tipo == Core.Asistente.TipoPaso.Fondos));
+        fila.Children.Add(cambiar);
+        p.Children.Add(fila);
+        return p;
+    }
+
+    private Button Accion(string texto, Func<Task<ResultadoProceso>> accion)
+    {
+        var b = new Button { Content = texto };
+        b.Click += async (_, _) =>
+        {
+            b.IsEnabled = false;
+            var r = await accion();
+            _estado.Text = r.Exito ? $"✓ {texto}: hecho."
+                : r.CodigoSalida == ResultadoProceso.NoEncontrado ? "⚠ Lively Wallpaper no está instalado." : $"⚠ {texto}: código {r.CodigoSalida}.";
+            b.IsEnabled = true;
+        };
+        return b;
+    }
+
+    // ---------- Skins ----------
+
+    private void CargarSkins()
+    {
+        _skins.Children.Clear();
+        IReadOnlyList<SkinLocal> lista;
+        try
+        {
+            lista = Servicios.Skins.Instaladas();
+        }
+        catch (Exception ex)
+        {
+            _skins.Children.Add(Ui.Parrafo($"⚠ No se pudo leer la carpeta de Rainmeter: {ex.Message}"));
+            return;
+        }
+        if (lista.Count == 0)
+        {
+            _skins.Children.Add(Ui.Parrafo("Aún no hay skins. Instálalas en el paso Widgets."));
+            return;
+        }
+
+        foreach (var skin in lista)
+        {
+            var expansor = new Expander
+            {
+                Header = $"{skin.Nombre}{(skin.Activa ? " · activa" : string.Empty)}",
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            };
+            var variantes = new StackPanel { Spacing = 2 };
+            foreach (var v in skin.Variantes)
+            {
+                var interruptor = new ToggleSwitch { Header = $"{v.Config} · {Path.GetFileNameWithoutExtension(v.Archivo)}", IsOn = v.Activa };
+                interruptor.Toggled += async (_, _) =>
+                {
+                    try
+                    {
+                        if (interruptor.IsOn) await Servicios.Skins.ActivarVarianteAsync(v);
+                        else await Servicios.Skins.DesactivarAsync(v.Config);
+                    }
+                    catch (Exception ex)
+                    {
+                        _estado.Text = $"⚠ {ex.Message}";
+                    }
+                };
+                variantes.Children.Add(interruptor);
+            }
+            var carpeta = new HyperlinkButton { Content = "Abrir su carpeta" };
+            carpeta.Click += (_, _) => Servicios.Abrir("explorer.exe", $"\"{skin.Carpeta}\"");
+            variantes.Children.Add(carpeta);
+            expansor.Content = variantes;
+            _skins.Children.Add(expansor);
+        }
+    }
+
+    // ---------- Atajos ----------
+
+    private StackPanel CrearAtajos()
+    {
+        var p = new StackPanel { Spacing = 8 };
+        var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+
+        var terminal = new Button { Content = "Abrir la terminal" };
+        terminal.Click += (_, _) => Servicios.Abrir("wt.exe");
+        fila.Children.Add(terminal);
+
+        var ubuntu = new Button { Content = "Abrir Ubuntu" };
+        ubuntu.Click += (_, _) => Servicios.Abrir("wsl.exe", $"-d {ConfiguradorAvanzado.Distro}");
+        fila.Children.Add(ubuntu);
+
+        var sandbox = new Button { Content = "Abrir Windows Sandbox" };
+        sandbox.Click += (_, _) => Servicios.Abrir(Environment.ExpandEnvironmentVariables(ConfiguradorAvanzado.EjecutableSandboxPublico));
+        fila.Children.Add(sandbox);
+        p.Children.Add(fila);
+
+        var deshacer = new Button { Content = "Deshacer los cambios de Windows (tema, transparencias, acento)" };
+        deshacer.IsEnabled = Servicios.Windows.HayRespaldo;
+        deshacer.Click += async (_, _) =>
+        {
+            if (!await Ui.ConfirmarAsync(XamlRoot, "¿Deshacer los cambios de Windows?",
+                    "Se vuelven a poner el tema, las transparencias y el color de acento que tenías antes de usar la app.", "Deshacer")) return;
+            _estado.Text = Servicios.Windows.Restaurar() ? "✓ Ajustes de Windows restaurados." : "No había cambios que deshacer.";
+        };
+        p.Children.Add(deshacer);
+        return p;
+    }
+}

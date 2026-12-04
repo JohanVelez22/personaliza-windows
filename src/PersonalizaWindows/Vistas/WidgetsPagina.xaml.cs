@@ -24,7 +24,7 @@ public sealed partial class WidgetsPagina : Page
         Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Rainmeter));
 
         Cuerpo.Children.Add(Ui.Subtitulo("Skins famosas"));
-        var galeria = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 290, ItemHeight = 300 };
+        var galeria = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 290, ItemHeight = 470 };
         foreach (var skin in CatalogoSkins.Todas)
             galeria.Children.Add(CrearTarjeta(skin));
         Cuerpo.Children.Add(galeria);
@@ -41,6 +41,7 @@ public sealed partial class WidgetsPagina : Page
     private static UIElement CrearTarjeta(SkinRainmeter skin)
     {
         var panel = new StackPanel { Spacing = 4 };
+        panel.Children.Add(VistaPrevia(skin));
         var titulo = Ui.Subtitulo(skin.Nombre);
         titulo.Margin = new Thickness(0);
         panel.Children.Add(titulo);
@@ -82,7 +83,8 @@ public sealed partial class WidgetsPagina : Page
         }
         else
         {
-            var abrir = new HyperlinkButton { Content = "Abrir su página para descargar", NavigateUri = new Uri(skin.Pagina) };
+            var abrir = new HyperlinkButton { Content = "Abrir su página para descargar" };
+            abrir.Click += (_, _) => VentanaNavegador.Abrir(skin.Nombre, skin.Pagina);
             botones.Children.Add(abrir);
             panel.Children.Add(botones);
         }
@@ -92,6 +94,23 @@ public sealed partial class WidgetsPagina : Page
         var tarjeta = Ui.Tarjeta(panel);
         tarjeta.Margin = new Thickness(0, 0, 12, 12);
         return tarjeta;
+    }
+
+    /// <summary>Captura del autor; si no publicó una, botón para ver su página aquí dentro.</summary>
+    private static FrameworkElement VistaPrevia(SkinRainmeter skin)
+    {
+        if (skin.VistaPrevia is { } url)
+        {
+            var marco = Ui.Marco(Ui.ImagenWeb(url, 560), 150);
+            marco.Margin = new Thickness(0, 0, 0, 6);
+            ToolTipService.SetToolTip(marco, new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(url), MaxWidth = 900 });
+            return marco;
+        }
+        var ver = new Button { Content = "Ver capturas en su página", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        ver.Click += (_, _) => VentanaNavegador.Abrir(skin.Nombre, skin.Pagina);
+        var vacio = Ui.Marco(ver, 150);
+        vacio.Margin = new Thickness(0, 0, 0, 6);
+        return vacio;
     }
 
     /// <summary>Instala Rainmeter si falta y luego la skin. Devuelve el texto para mostrar.</summary>

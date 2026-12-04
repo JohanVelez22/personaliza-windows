@@ -53,8 +53,21 @@ public sealed partial class TerminalPagina : Page
         var temas = new ComboBox { Header = "Tema de Oh My Posh", MinWidth = 280 };
         foreach (var t in TemasOhMyPosh.Todos) temas.Items.Add($"{t.Nombre} · {t.Descripcion}");
         temas.SelectedIndex = Math.Max(0, TemasOhMyPosh.Todos.ToList().FindIndex(t => t.Id == _o.TemaOhMyPosh));
-        temas.SelectionChanged += (_, _) => { _o.TemaOhMyPosh = TemasOhMyPosh.Todos[temas.SelectedIndex].Id; Actualizar(); };
+        var vistaTema = Ui.Marco(new Grid(), 150);
+        vistaTema.MaxWidth = 720;
+        vistaTema.HorizontalAlignment = HorizontalAlignment.Left;
+        void MostrarTema()
+        {
+            var imagen = Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "VistasPrevias", "omp", _o.TemaOhMyPosh + ".png"), 1100);
+            imagen.Stretch = Stretch.Uniform;
+            imagen.HorizontalAlignment = HorizontalAlignment.Left;
+            vistaTema.Child = imagen;
+        }
+        temas.SelectionChanged += (_, _) => { _o.TemaOhMyPosh = TemasOhMyPosh.Todos[temas.SelectedIndex].Id; Actualizar(); MostrarTema(); };
         opciones.Children.Add(temas);
+        opciones.Children.Add(Ui.Parrafo("Así se ve el tema (vista previa oficial de ohmyposh.dev):"));
+        opciones.Children.Add(vistaTema);
+        MostrarTema();
 
         opciones.Children.Add(Ui.Interruptor("Fuente con iconos (Meslo Nerd Font)", _o.FuenteNerd, v => _o.FuenteNerd = v));
         opciones.Children.Add(Ui.Interruptor("Iconos de carpetas y archivos al listar (Terminal-Icons)", _o.Iconos, v => { _o.Iconos = v; Actualizar(); }));

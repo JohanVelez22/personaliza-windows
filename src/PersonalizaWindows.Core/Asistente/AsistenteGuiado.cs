@@ -22,7 +22,7 @@ public sealed class AsistenteGuiado
     public static IReadOnlyList<PasoAsistente> PasosPredeterminados { get; } =
     [
         new(1, TipoPaso.Bienvenida, "Bienvenida", "Revisamos tu PC y lo que ya tienes instalado."),
-        new(2, TipoPaso.Estilo, "Estilo", "Elige cómo quieres que se vea tu escritorio."),
+        new(2, TipoPaso.Estilo, "Plantilla", "Elige una plantilla según tu estilo: gamer, programador, macOS, estudiante…"),
         new(3, TipoPaso.Fondos, "Fondo animado", "Lively Wallpaper pone videos y escenas animadas de fondo.", "lively"),
         new(4, TipoPaso.Widgets, "Widgets", "Rainmeter agrega relojes, clima y más al escritorio.", "rainmeter"),
         new(5, TipoPaso.BarraYVentanas, "Barra y ventanas", "Windhawk cambia la barra de tareas y el menú Inicio.", "windhawk"),

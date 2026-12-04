@@ -13,6 +13,9 @@ public sealed record SkinRainmeter
     public required string Estilo { get; init; }
     public required string Pagina { get; init; }
 
+    /// <summary>Captura publicada por el autor (se muestra desde su página, la app no guarda copia). Null si no hay.</summary>
+    public Uri? VistaPrevia { get; init; }
+
     /// <summary>Si es null, la skin no tiene descarga directa: se abre la página y la app detecta el archivo descargado.</summary>
     public InstaladorOficial? Descarga { get; init; }
 
@@ -35,6 +38,7 @@ public static class CatalogoSkins
             Descripcion = "Visualizador de música en barras que reacciona a lo que suena.",
             Licencia = "MIT", Estilo = "Gamer / Neón",
             Pagina = "https://github.com/marcopixel/Monstercat-Visualizer",
+            VistaPrevia = new("https://i.imgur.com/cu1R235.png"),
             Descarga = GitHub("marcopixel/Monstercat-Visualizer", @"^Monstercat.*\.rmskin$"),
         },
         new()
@@ -43,6 +47,7 @@ public static class CatalogoSkins
             Descripcion = "Suite completa: reloj, clima, música, sistema y accesos.",
             Licencia = "No declarada (uso personal)", Estilo = "Productivo",
             Pagina = "https://github.com/mpurses/Sonder",
+            VistaPrevia = new("https://raw.githubusercontent.com/mpurses/Sonder/master/Plugins/Screenshots/Sonder-v21.11.png"),
             Descarga = GitHub("mpurses/Sonder", @"^Sonder.*\.rmskin$"),
         },
         new()
@@ -51,6 +56,7 @@ public static class CatalogoSkins
             Descripcion = "Widgets al estilo macOS: reloj, calendario, clima y batería.",
             Licencia = "No declarada (uso personal)", Estilo = "Estilo macOS",
             Pagina = "https://github.com/creewick/MontereyRainmeter",
+            VistaPrevia = new("https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/header.png"),
             Descarga = GitHub("creewick/MontereyRainmeter", @"^Monterey.*\.rmskin$"),
         },
         new()
@@ -91,6 +97,7 @@ public static class CatalogoSkins
             Descripcion = "Widgets minimalistas de texto: hora, clima y sistema.",
             Licencia = "No declarada (uso personal)", Estilo = "Minimalista",
             Pagina = "https://github.com/stenakis/Meenimal-for-Rainmeter",
+            VistaPrevia = new("https://user-images.githubusercontent.com/73079704/144843045-093ccbb3-ab63-4f38-a7a1-96dda8e10d7b.png"),
             Descarga = GitHub("stenakis/Meenimal-for-Rainmeter", @"^Meenimal.*\.rmskin$"),
         },
         new()

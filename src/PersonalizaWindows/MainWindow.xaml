@@ -22,6 +22,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="140" />
             </Grid.ColumnDefinitions>
             <Grid x:Name="BarraTitulo" Padding="16,0" Background="Transparent">
@@ -30,7 +31,15 @@
                     <TextBlock Text="Personaliza Windows" Style="{StaticResource CaptionTextBlockStyle}" />
                 </StackPanel>
             </Grid>
-            <DropDownButton x:Name="BotonApariencia" Grid.Column="1" VerticalAlignment="Center"
+            <Button x:Name="BotonProgramas" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0"
+                    Click="BotonProgramas_Click" ToolTipService.ToolTip="Ver, abrir, actualizar o quitar lo que instalaste"
+                    AutomationProperties.Name="Mis programas">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE74C;" FontSize="14" />
+                    <TextBlock Text="Mis programas" />
+                </StackPanel>
+            </Button>
+            <DropDownButton x:Name="BotonApariencia" Grid.Column="2" VerticalAlignment="Center"
                             ToolTipService.ToolTip="Apariencia de la app" AutomationProperties.Name="Apariencia de la app">
                 <FontIcon Glyph="&#xE790;" FontSize="14" />
                 <DropDownButton.Flyout>

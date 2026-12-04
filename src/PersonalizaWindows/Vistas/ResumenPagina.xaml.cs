@@ -21,12 +21,14 @@ public sealed partial class ResumenPagina : Page
         var claves = a.HerramientasElegidas();
         var terminal = PasoActivo(TipoPaso.Terminal);
         var windows = PasoActivo(TipoPaso.WindowsYDetalles);
+        var fondo = PasoActivo(TipoPaso.Fondos) && Servicios.FondoElegido is not null
+            ? PersonalizaWindows.Core.Fondos.CatalogoFondos.Buscar(Servicios.FondoElegido) : null;
         var avanzado = PasoActivo(TipoPaso.Avanzado) && (Servicios.OpcionesAvanzadas.Sandbox || Servicios.OpcionesAvanzadas.Wsl);
         var skins = Servicios.SkinsElegidas.Select(CatalogoSkins.Buscar).ToList();
-        var hayAlgo = claves.Count > 0 || terminal || windows || avanzado || skins.Count > 0;
+        var hayAlgo = claves.Count > 0 || terminal || windows || avanzado || skins.Count > 0 || fondo is not null;
 
         Cuerpo.Children.Add(Ui.Parrafo(hayAlgo
-            ? $"Estilo: {Servicios.EstiloElegido ?? "ninguno"}. Esto es lo que se va a aplicar. Windows puede pedir permiso de administrador para algunos programas."
+            ? $"Plantilla: {Servicios.EstiloElegido ?? "ninguna"}. Esto es lo que se va a aplicar. Windows puede pedir permiso de administrador para algunos programas."
             : "Saltaste todos los pasos. Vuelve atrás si quieres aplicar algo."));
 
         _aplicar = new Button
@@ -35,11 +37,12 @@ public sealed partial class ResumenPagina : Page
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
             IsEnabled = hayAlgo,
         };
-        _aplicar.Click += async (_, _) => await AplicarAsync(claves, skins, terminal, windows, avanzado);
+        _aplicar.Click += async (_, _) => await AplicarAsync(claves, skins, terminal, windows, avanzado, fondo);
         Cuerpo.Children.Add(_aplicar);
         Cuerpo.Children.Add(_registro);
 
         var lista = new StackPanel { Spacing = 4 };
+        if (fondo is not null) lista.Children.Add(Ui.Parrafo($"• Fondo animado: {fondo.Nombre} ({fondo.Calidad})"));
         if (skins.Count > 0) lista.Children.Add(Ui.Parrafo("• Skins de Rainmeter: " + string.Join(", ", skins.Select(s => s.Nombre))));
         if (terminal) lista.Children.Add(Ui.Parrafo("• Terminal: " + DescribirTerminal()));
         if (windows) lista.Children.Add(Ui.Parrafo("• Windows: " + DescribirWindows()));
@@ -87,7 +90,8 @@ public sealed partial class ResumenPagina : Page
         return string.Join(", ", partes);
     }
 
-    private async Task AplicarAsync(IReadOnlyList<string> claves, List<SkinRainmeter> skins, bool terminal, bool windows, bool avanzado)
+    private async Task AplicarAsync(IReadOnlyList<string> claves, List<SkinRainmeter> skins, bool terminal, bool windows, bool avanzado,
+        PersonalizaWindows.Core.Fondos.FondoAnimado? fondo)
     {
         _aplicar.IsEnabled = false;
         _registro.Children.Clear();
@@ -100,6 +104,8 @@ public sealed partial class ResumenPagina : Page
             var final = await Servicios.InstalarAsync(CatalogoHerramientas.Buscar(clave));
             Anotar($"{(final.Fase == FaseInstalacion.Error ? "⚠" : "✓")} {final.Mensaje}");
         }
+
+        if (fondo is not null) Anotar($"Fondo: {await FondosPagina.AplicarAsync(fondo, null)}");
 
         foreach (var skin in skins)
             Anotar($"{skin.Nombre}: {await WidgetsPagina.InstalarSkinAsync(skin, null)}");

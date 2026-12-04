@@ -13,6 +13,11 @@ public partial class App : Application
         if (argumentos.Contains("--capturas"))
             RequestedTheme = argumentos.Contains("oscuro") ? ApplicationTheme.Dark : ApplicationTheme.Light;
 
+        // WebView2 (vistas previas y navegador integrado) guarda sus datos aquí y no junto al .exe,
+        // que puede estar en una carpeta sin permiso de escritura.
+        Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "WebView2"));
+
         InitializeComponent();
         var registro = Path.Combine(Path.GetTempPath(), "PersonalizaWindows-error.txt");
         UnhandledException += (_, e) => File.AppendAllText(registro, e.Exception + Environment.NewLine);

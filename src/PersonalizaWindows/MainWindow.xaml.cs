@@ -52,7 +52,8 @@ public sealed partial class MainWindow : Window
         {
             TipoPaso.Bienvenida => typeof(BienvenidaPagina),
             TipoPaso.Estilo => typeof(EstiloPagina),
-            TipoPaso.Fondos or TipoPaso.BarraYVentanas => typeof(HerramientaPagina),
+            TipoPaso.Fondos => typeof(FondosPagina),
+            TipoPaso.BarraYVentanas => typeof(HerramientaPagina),
             TipoPaso.Widgets => typeof(WidgetsPagina),
             TipoPaso.Terminal => typeof(TerminalPagina),
             TipoPaso.Avanzado => typeof(AvanzadoPagina),
@@ -72,8 +73,21 @@ public sealed partial class MainWindow : Window
 
     private void ListaPasos_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is FrameworkElement { Tag: PasoAsistente paso })
-            _asistente.Ir(paso.Numero - 1);
+        if (e.ClickedItem is not FrameworkElement { Tag: PasoAsistente paso }) return;
+        if (_asistente.Indice == paso.Numero - 1) MostrarPasoActual(); // volver desde "Mis programas"
+        else _asistente.Ir(paso.Numero - 1);
+    }
+
+    /// <summary>"Mis programas": gestiona lo instalado sin salir de la app. Se puede abrir desde cualquier paso.</summary>
+    private void BotonProgramas_Click(object sender, RoutedEventArgs e) => MostrarProgramas();
+
+    internal void MostrarProgramas()
+    {
+        ListaPasos.SelectedIndex = -1;
+        Contenido.Navigate(typeof(GestionPagina));
+        BotonAtras.IsEnabled = false;
+        BotonSaltar.IsEnabled = false;
+        BotonSiguiente.IsEnabled = false;
     }
 
     // ---------- Apariencia ----------
