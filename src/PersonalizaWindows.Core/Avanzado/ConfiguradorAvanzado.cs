@@ -11,16 +11,22 @@ public sealed class OpcionesAvanzadas
     public bool Wsl { get; set; } = true;
     public HashSet<string> HerramientasLinux { get; } = [.. CatalogoLinux.Recomendadas];
     public bool LogoAlAbrirLinux { get; set; } = true;
+
+    /// <summary>Distribución de WSL elegida (nombre de wsl.exe).</summary>
+    public string Distro { get; set; } = CatalogoDistros.PorDefecto;
 }
 
-public sealed record EstadoAvanzado(bool EdicionPermiteSandbox, bool SandboxActivo, bool WslInstalado, bool UbuntuInstalado);
+public sealed record EstadoAvanzado(bool EdicionPermiteSandbox, bool SandboxActivo, bool WslInstalado, IReadOnlyList<string> Instaladas)
+{
+    public bool Tiene(string distro) => Instaladas.Any(d => string.Equals(d, distro, StringComparison.OrdinalIgnoreCase));
+}
 
 /// <summary>
 /// Activa Windows Sandbox y WSL con un solo aviso de administrador, e instala herramientas de Linux dentro de Ubuntu.
 /// </summary>
 public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArchivos archivos)
 {
-    public const string Distro = "Ubuntu";
+    public const string Distro = CatalogoDistros.PorDefecto;
     public const string CaracteristicaSandbox = "Containers-DisposableClientVM";
     internal const string EjecutableSandbox = @"%windir%\System32\WindowsSandbox.exe";
     public const string EjecutableSandboxPublico = EjecutableSandbox;
@@ -38,18 +44,27 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
         var sandbox = archivos.ExisteArchivo(archivos.ExpandirVariables(EjecutableSandbox));
         var estado = await procesos.EjecutarAsync("wsl.exe", "--status", TimeSpan.FromSeconds(30), cancelacion).ConfigureAwait(false);
         var lista = await procesos.EjecutarAsync("wsl.exe", "--list --quiet", TimeSpan.FromSeconds(30), cancelacion).ConfigureAwait(false);
-        return new EstadoAvanzado(EdicionPermiteSandbox(edicion), sandbox, estado.Exito, lista.Exito && TieneDistro(lista.Salida));
+        return new EstadoAvanzado(EdicionPermiteSandbox(edicion), sandbox, estado.Exito,
+            lista.Exito ? CatalogoDistros.LeerInstaladas(lista.Salida) : []);
+    }
+
+    /// <summary>Distribuciones que ofrece Microsoft ahora mismo; si no hay internet, la lista de respaldo.</summary>
+    public async Task<IReadOnlyList<DistroLinux>> DistrosDisponiblesAsync(CancellationToken cancelacion = default)
+    {
+        var r = await procesos.EjecutarAsync("wsl.exe", "--list --online", TimeSpan.FromSeconds(45), cancelacion).ConfigureAwait(false);
+        var lista = r.Exito ? CatalogoDistros.LeerEnLinea(r.Salida) : [];
+        return lista.Count > 0 ? lista : CatalogoDistros.Respaldo;
     }
 
     /// <summary>wsl.exe escribe en UTF-16: se quitan los caracteres nulos antes de buscar la distro.</summary>
-    internal static bool TieneDistro(string salida) =>
-        salida.Replace("\0", string.Empty).Split('\n').Any(l => l.Trim().StartsWith(Distro, StringComparison.OrdinalIgnoreCase));
+    internal static bool TieneDistro(string salida, string distro = Distro) =>
+        CatalogoDistros.LeerInstaladas(salida).Any(l => l.StartsWith(distro, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// Script de PowerShell que se ejecuta como administrador. Va codificado en la línea de comandos
     /// (no en un archivo) para que nadie pueda cambiarlo entre que se escribe y se ejecuta.
     /// </summary>
-    internal static string ScriptAdministrador(bool sandbox, bool wsl, string rutaResultado)
+    internal static string ScriptAdministrador(bool sandbox, bool wsl, string rutaResultado, string distro = Distro)
     {
         var b = new StringBuilder();
         b.AppendLine("$ErrorActionPreference = 'Continue'");
@@ -64,7 +79,7 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
         }
         if (wsl)
         {
-            b.AppendLine($"wsl.exe --install -d {Distro} --no-launch | Out-Null");
+            b.AppendLine($"wsl.exe --install -d {CatalogoDistros.Validar(distro)} --no-launch | Out-Null");
             b.AppendLine("Anotar \"wsl $LASTEXITCODE\"");
         }
         b.AppendLine("Anotar 'fin'");
@@ -74,7 +89,8 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
     internal static string Codificar(string script) => Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
 
     /// <summary>Activa Sandbox y/o WSL. Devuelve una tarea por cada cosa pedida.</summary>
-    public async Task<IReadOnlyList<TareaTerminal>> ActivarAsync(bool sandbox, bool wsl, CancellationToken cancelacion = default)
+    public async Task<IReadOnlyList<TareaTerminal>> ActivarAsync(bool sandbox, bool wsl, string distro = Distro,
+        CancellationToken cancelacion = default)
     {
         var tareas = new List<TareaTerminal>();
         if (!sandbox && !wsl) return tareas;
@@ -83,7 +99,7 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
         archivos.CrearCarpeta(carpeta);
         var resultado = Path.Combine(carpeta, "resultado.txt");
         var codigo = await procesos.EjecutarComoAdminAsync("powershell.exe",
-            $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {Codificar(ScriptAdministrador(sandbox, wsl, resultado))}",
+            $"-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand {Codificar(ScriptAdministrador(sandbox, wsl, resultado, distro))}",
             cancelacion).ConfigureAwait(false);
 
         var texto = archivos.LeerTexto(resultado);
@@ -92,11 +108,11 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
             tareas.Add(new("Permiso de administrador", false, "No se dio el permiso, así que no se activó nada."));
             return tareas;
         }
-        tareas.AddRange(InterpretarResultado(texto, sandbox, wsl));
+        tareas.AddRange(InterpretarResultado(texto, sandbox, wsl, distro));
         return tareas;
     }
 
-    internal static IEnumerable<TareaTerminal> InterpretarResultado(string texto, bool sandbox, bool wsl)
+    internal static IEnumerable<TareaTerminal> InterpretarResultado(string texto, bool sandbox, bool wsl, string distro = Distro)
     {
         var lineas = texto.Split('\n').Select(l => l.Trim().TrimStart('\uFEFF')).ToList();
         if (sandbox)
@@ -110,13 +126,13 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
         {
             var l = lineas.FirstOrDefault(x => x.StartsWith("wsl ")) ?? "wsl -1";
             var ok = int.TryParse(l[4..], out var c) && c == 0;
-            yield return new("WSL con Ubuntu", ok, ok
-                ? "Instalado. Reinicia, abre Ubuntu una vez desde Inicio para crear tu usuario y vuelve aquí para las herramientas."
+            yield return new($"WSL con {distro}", ok, ok
+                ? $"Instalado. Reinicia, abre {distro} una vez desde Inicio para crear tu usuario y vuelve aquí para las herramientas."
                 : $"wsl --install terminó con código {l[4..]}.");
         }
     }
 
-    /// <summary>Instala las herramientas elegidas dentro de Ubuntu como root.</summary>
+    /// <summary>Instala las herramientas elegidas dentro de la distribución elegida, como root.</summary>
     public async Task<IReadOnlyList<TareaTerminal>> InstalarHerramientasAsync(OpcionesAvanzadas o,
         IProgress<TareaTerminal>? progreso = null, CancellationToken cancelacion = default)
     {
@@ -129,21 +145,21 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
         var script = Path.Combine(carpeta, "instalar.sh");
         archivos.EscribirConRespaldo(script, ScriptLinux.Generar(elegidas, o.LogoAlAbrirLinux));
 
-        var r = await procesos.EjecutarAsync("wsl.exe", $"-d {Distro} -u root -- bash \"{RutaWsl(script)}\"",
+        var r = await procesos.EjecutarAsync("wsl.exe", $"-d {CatalogoDistros.Validar(o.Distro)} -u root -- bash \"{RutaWsl(script)}\"",
             TimeSpan.FromMinutes(30), cancelacion).ConfigureAwait(false);
 
         var resultados = ScriptLinux.LeerResultados(r.Salida.Replace("\0", string.Empty));
         if (!resultados.ContainsKey("fin"))
         {
             var t = new TareaTerminal("Herramientas de Linux", false,
-                "Ubuntu no respondió. Si es la primera vez, ábrelo desde Inicio para crear tu usuario y vuelve a intentarlo.");
+                $"{o.Distro} no respondió. Si es la primera vez, ábrelo desde Inicio para crear tu usuario y vuelve a intentarlo.");
             tareas.Add(t); progreso?.Report(t);
             return tareas;
         }
         foreach (var h in elegidas)
         {
             var ok = resultados.GetValueOrDefault(h.Id);
-            var t = new TareaTerminal(h.Nombre, ok, ok ? $"Listo. Pruébalo con: {h.Comando}" : "No está disponible en esta versión de Ubuntu.");
+            var t = new TareaTerminal(h.Nombre, ok, ok ? $"Listo. Pruébalo con: {h.Comando}" : $"No está disponible en {o.Distro}.");
             tareas.Add(t); progreso?.Report(t);
         }
         return tareas;

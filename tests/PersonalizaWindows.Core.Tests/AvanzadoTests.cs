@@ -79,7 +79,10 @@ public class AvanzadoTests
         var script = ScriptLinux.Generar(CatalogoLinux.Todas, fastfetchAlAbrir: true);
         foreach (var h in CatalogoLinux.Todas)
             Assert.Contains($"RESULTADO {h.Id} ok", script);
-        Assert.Contains("instalar_git https://github.com/AngelJumbo/lavat", script);
+        Assert.Contains("compilar https://github.com/AngelJumbo/lavat", script);
+        Assert.Contains("alguno fortune-mod fortune", script);
+        foreach (var gestor in new[] { "apt-get install", "dnf install", "pacman -S", "zypper --non-interactive install" })
+            Assert.Contains(gestor, script);
         Assert.Contains("alias matrix=", script);
         Assert.DoesNotContain("\r", script);
     }
@@ -106,7 +109,7 @@ public class AvanzadoTests
 public class ScriptLinuxRealTests(Xunit.Abstractions.ITestOutputHelper salida)
 {
     [Fact]
-    public async Task Instala_las_herramientas_en_Ubuntu()
+    public async Task Instala_las_herramientas_en_la_distro()
     {
         if (!OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("PW_PRUEBA_LINUX") != "1") return;
 
@@ -120,7 +123,84 @@ public class ScriptLinuxRealTests(Xunit.Abstractions.ITestOutputHelper salida)
         Assert.True(resultados.ContainsKey("fin"), "El script no terminó.");
         var faltan = CatalogoLinux.Todas.Where(h => !resultados.GetValueOrDefault(h.Id)).Select(h => h.Id).ToList();
         salida.WriteLine("Faltan: " + string.Join(", ", faltan));
-        Assert.Empty(faltan);
+        // En Ubuntu, Debian y Kali deben estar todas; en las demás, todas menos hollywood (solo existe en apt).
+        var esperadas = File.Exists("/usr/bin/apt-get") ? faltan : faltan.Where(id => id != "hollywood").ToList();
+        Assert.Empty(esperadas);
         Assert.True(File.Exists("/etc/profile.d/personaliza-windows.sh"));
+    }
+
+    [Fact]
+    public void Lee_la_lista_de_distros_de_wsl_en_UTF16()
+    {
+        const string texto = "The following is a list of valid distributions that can be installed.\r\n" +
+                             "Install using 'wsl.exe --install <Distro>'.\r\n\r\n" +
+                             "NAME                            FRIENDLY NAME\r\n" +
+                             "* Ubuntu                        Ubuntu\r\n" +
+                             "Debian                          Debian GNU/Linux\r\n" +
+                             "kali-linux                      Kali Linux Rolling\r\n" +
+                             "archlinux                       Arch Linux\r\n" +
+                             "FedoraLinux-43                  Fedora Linux 43\r\n" +
+                             "openSUSE-Tumbleweed             openSUSE Tumbleweed\r\n";
+        var utf16 = string.Join("\0", texto.ToCharArray());
+        var lista = CatalogoDistros.LeerEnLinea(utf16);
+        Assert.Equal(new[] { "Ubuntu", "Debian", "kali-linux", "archlinux", "FedoraLinux-43", "openSUSE-Tumbleweed" }, lista.Select(d => d.Id));
+        Assert.Equal("Kali Linux Rolling", lista[2].Nombre);
+        Assert.Equal(new[] { FamiliaLinux.Debian, FamiliaLinux.Debian, FamiliaLinux.Debian, FamiliaLinux.Arch, FamiliaLinux.Fedora, FamiliaLinux.Suse },
+            lista.Select(d => d.Familia));
+    }
+
+    [Fact]
+    public void La_cabecera_traducida_tambien_se_reconoce()
+    {
+        var lista = CatalogoDistros.LeerEnLinea("Lista de distribuciones válidas.\nNOMBRE      NOMBRE DESCRIPTIVO\nUbuntu      Ubuntu\n");
+        Assert.Equal("Ubuntu", Assert.Single(lista).Id);
+    }
+
+    [Fact]
+    public void Lee_las_distros_instaladas_sin_docker()
+    {
+        var lista = CatalogoDistros.LeerInstaladas("Ubuntu\r\ndocker-desktop\r\nkali-linux\r\n");
+        Assert.Equal(new[] { "Ubuntu", "kali-linux" }, lista);
+    }
+
+    [Theory]
+    [InlineData("Ubuntu-24.04")]
+    [InlineData("openSUSE-Tumbleweed")]
+    [InlineData("kali_linux")]
+    public void Acepta_nombres_de_distro_validos(string id) => Assert.Equal(id, CatalogoDistros.Validar(id));
+
+    [Theory]
+    [InlineData("Ubuntu; rm -rf /")]
+    [InlineData("Ubuntu --exec calc")]
+    [InlineData("")]
+    public void Rechaza_nombres_de_distro_peligrosos(string id) =>
+        Assert.Throws<ArgumentException>(() => CatalogoDistros.Validar(id));
+
+    [Fact]
+    public void Instala_la_distro_elegida()
+    {
+        var s = ConfiguradorAvanzado.ScriptAdministrador(false, true, "r", "kali-linux");
+        Assert.Contains("wsl.exe --install -d kali-linux --no-launch", s);
+        Assert.Throws<ArgumentException>(() => ConfiguradorAvanzado.ScriptAdministrador(false, true, "r", "x & calc"));
+    }
+
+    [Fact]
+    public async Task Sin_internet_usa_la_lista_de_respaldo()
+    {
+        var procesos = new ProcesosFalsos { Responder = (_, _) => new ResultadoProceso(1, "", "sin red") };
+        var lista = await new ConfiguradorAvanzado(procesos, new ArchivosFalsos()).DistrosDisponiblesAsync();
+        Assert.Equal(CatalogoDistros.Respaldo, lista);
+    }
+
+    [Fact]
+    public async Task Las_herramientas_van_a_la_distro_elegida()
+    {
+        var procesos = new ProcesosFalsos { Responder = (_, _) => new ResultadoProceso(0, "RESULTADO cmatrix ok\nRESULTADO fin ok\n", "") };
+        var o = new OpcionesAvanzadas { Distro = "Debian" };
+        o.HerramientasLinux.Clear();
+        o.HerramientasLinux.Add("cmatrix");
+        var tareas = await new ConfiguradorAvanzado(procesos, new ArchivosFalsos()).InstalarHerramientasAsync(o);
+        Assert.True(Assert.Single(tareas).Exito);
+        Assert.StartsWith("-d Debian -u root -- bash ", Assert.Single(procesos.Llamadas).Argumentos);
     }
 }

@@ -1,6 +1,6 @@
 name: Prueba de herramientas de Linux
 
-# Ejecuta el script que la app manda a WSL en Ubuntu limpios, como root.
+# Ejecuta el script que la app manda a WSL, como root, en contenedores limpios de cada distribución.
 on:
   workflow_dispatch:
   push:
@@ -8,16 +8,30 @@ on:
     paths: ['src/PersonalizaWindows.Core/Avanzado/**', 'tests/**', '.github/workflows/prueba-linux.yml']
 
 jobs:
-  ubuntu:
+  distro:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        version: ['24.04', '26.04']
-    container: ubuntu:${{ matrix.version }}
+        include:
+          - imagen: ubuntu:24.04
+            preparar: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu-dev
+          - imagen: ubuntu:26.04
+            preparar: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu-dev
+          - imagen: debian:13
+            preparar: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu-dev
+          - imagen: kalilinux/kali-rolling
+            preparar: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu-dev
+          - imagen: fedora:latest
+            preparar: dnf install -y ca-certificates curl git libicu tar gzip findutils
+          - imagen: archlinux:latest
+            preparar: pacman -Syu --noconfirm ca-certificates curl git icu tar gzip
+          - imagen: opensuse/tumbleweed
+            preparar: zypper --non-interactive install ca-certificates curl git libicu tar gzip findutils
+    container: ${{ matrix.imagen }}
     steps:
       - name: Requisitos del contenedor
-        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu-dev
+        run: ${{ matrix.preparar }}
 
       - uses: actions/checkout@v5
 
