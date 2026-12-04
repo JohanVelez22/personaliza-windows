@@ -15,7 +15,7 @@ public static class CatalogoHerramientas
         SitioWeb = "https://www.rocksdanister.com/lively/",
         Licencia = "GPL-3.0",
         Respaldo = new InstaladorOficial(
-            "rocksdanister/lively",
+            "lively-community/lively",
             @"^lively_setup.*full.*\.exe$",
             "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART"),
         RutasEjecutable =

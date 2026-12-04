@@ -46,7 +46,7 @@ Además:
 
 | Programa | ID de winget | Respaldo (GitHub) | Argumentos silenciosos |
 |---|---|---|---|
-| Lively Wallpaper | `rocksdanister.LivelyWallpaper` | `rocksdanister/lively` | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` |
+| Lively Wallpaper | `rocksdanister.LivelyWallpaper` | `lively-community/lively` | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` |
 | Rainmeter | `Rainmeter.Rainmeter` | `rainmeter/rainmeter` | `/S /AUTOSTARTUP=1` |
 | Windhawk | `RamenSoftware.Windhawk` | `ramensoftware/windhawk` | `/S /STANDARD` |
 

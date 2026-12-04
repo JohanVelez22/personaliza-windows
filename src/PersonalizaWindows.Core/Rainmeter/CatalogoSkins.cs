@@ -87,11 +87,11 @@ public static class CatalogoSkins
         },
         new()
         {
-            Clave = "meenimal", Nombre = "Meenimal", Autor = "SafehouseCT",
+            Clave = "meenimal", Nombre = "Meenimal", Autor = "stenakis",
             Descripcion = "Widgets minimalistas de texto: hora, clima y sistema.",
             Licencia = "No declarada (uso personal)", Estilo = "Minimalista",
-            Pagina = "https://github.com/SafehouseCT/Meenimal-for-Rainmeter",
-            Descarga = GitHub("SafehouseCT/Meenimal-for-Rainmeter", @"^Meenimal.*\.rmskin$"),
+            Pagina = "https://github.com/stenakis/Meenimal-for-Rainmeter",
+            Descarga = GitHub("stenakis/Meenimal-for-Rainmeter", @"^Meenimal.*\.rmskin$"),
         },
         new()
         {
