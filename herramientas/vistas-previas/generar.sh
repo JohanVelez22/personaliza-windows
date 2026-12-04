@@ -29,8 +29,9 @@ done
 while read -r clave repo; do
   gh api "repos/$repo/readme" -H "Accept: application/vnd.github.raw" > /tmp/readme.md || continue
   rama=$(gh api "repos/$repo" --jq .default_branch)
-  grep -oE '(\]\([^) ]+\.(png|jpe?g|gif|webp)[^) ]*\))|(src="[^"]+\.(png|jpe?g|gif|webp)[^"]*")|(https?://[^ )"]+\.(png|jpe?g|gif|webp))' /tmp/readme.md \
-    | sed -E 's/^\]\(//; s/\)$//; s/^src="//; s/"$//' | grep -viE 'shields\.io|badge' | awk '!v[$0]++' | head -4 \
+  ({ grep -oiE '<img[^>]+src="[^"]+"' /tmp/readme.md | sed -E 's/.*src="([^"]+)"/\1/I' || true
+    grep -oE '!\[[^]]*\]\([^) ]+' /tmp/readme.md | sed -E 's/.*\(//' || true; } \
+    | grep -viE 'shields\.io|badge|\.svg' | awk '!v[$0]++' | head -6 || true) \
     | while read -r url; do
         case "$url" in http*) ;; /*) url="https://raw.githubusercontent.com/$repo/$rama$url" ;; *) url="https://raw.githubusercontent.com/$repo/$rama/${url#./}" ;; esac
         echo "skin $clave $url"

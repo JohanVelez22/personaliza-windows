@@ -21,7 +21,7 @@ jobs:
         run: |
           grep '^skin ' salida/lista.txt | while read -r _ clave url; do
             n=$(ls salida/skins | grep -c "^$clave-" || true)
-            ext=$(echo "$url" | grep -oE '\.(png|jpe?g|gif|webp)' | head -1)
+            ext=$(echo "$url" | grep -oE '\.(png|jpe?g|gif|webp)' | head -1 || true); ext=${ext:-.png}
             curl -fsSL -o "salida/skins/$clave-$n$ext" "$url" && echo "ok $clave $url $(stat -c %s "salida/skins/$clave-$n$ext")" || echo "falla $clave $url"
           done | tee -a salida/lista.txt
       - name: Subir a la rama vistas-previas

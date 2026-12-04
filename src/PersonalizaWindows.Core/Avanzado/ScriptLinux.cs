@@ -37,7 +37,7 @@ public static class ScriptLinux
         b.Append("}\n");
         // asciiquarium no está en apt: es un único script Perl; se instalan sus módulos desde apt.
         b.Append("instalar_asciiquarium() {\n");
-        b.Append("  apt-get install -y libcurses-perl libterm-animation-perl >/dev/null 2>&1 && curl -fsSL -o /usr/local/bin/asciiquarium \"https://raw.githubusercontent.com/cmatrix/asciiquarium/master/asciiquarium\" && chmod 755 /usr/local/bin/asciiquarium\n");
+        b.Append("  apt-get install -y libcurses-perl libterm-animation-perl 2>&1 | tail -n 3; curl -fsSL -o /usr/local/bin/asciiquarium \"https://raw.githubusercontent.com/cmatrix/asciiquarium/master/asciiquarium\" && chmod 755 /usr/local/bin/asciiquarium\n");
         b.Append("}\n");
         b.Append("existe() { command -v \"$1\" >/dev/null 2>&1 || [ -x \"/usr/games/$1\" ]; }\n");
 
