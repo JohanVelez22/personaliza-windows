@@ -13,13 +13,13 @@ public sealed partial class AvanzadoPagina : Page
     private readonly TextBlock _estadoWsl = Ui.Parrafo("Comprobando…");
     private readonly StackPanel _resultados = new() { Spacing = 4 };
     private readonly Button _abrirSandbox = new() { Content = "Abrir Windows Sandbox", Visibility = Visibility.Collapsed };
-    private readonly Button _instalarLinux = new() { Content = "Instalar herramientas en Ubuntu", IsEnabled = false };
+    private readonly Button _instalarLinux = new() { Content = "Instalar herramientas", IsEnabled = false };
 
     public AvanzadoPagina()
     {
         InitializeComponent();
         Cuerpo.Children.Add(Ui.Titulo("Sandbox y Linux"));
-        Cuerpo.Children.Add(Ui.Parrafo("Herramientas para probar programas sin riesgo y para usar Linux dentro de Windows. " +
+        Cuerpo.Children.Add(Ui.Parrafo("Herramientas para probar programas sin riesgo y para usar Linux (Ubuntu, Debian, Kali, Fedora, Arch…) dentro de Windows. " +
             "Ambas necesitan un permiso de administrador y reiniciar una vez."));
 
         Cuerpo.Children.Add(Ui.Tarjeta(CrearSandbox()));
@@ -54,29 +54,71 @@ public sealed partial class AvanzadoPagina : Page
         return p;
     }
 
+    private readonly ComboBox _distros = new() { Header = "Distribución", MinWidth = 320 };
+    private readonly TextBlock _notaDistro = Ui.Parrafo(string.Empty);
+    private readonly Button _instalarWsl = Ui.BotonAcento("Instalar WSL y Ubuntu");
+    private readonly Button _abrirDistro = new() { Content = "Abrir Ubuntu" };
+    private List<DistroLinux> _lista = [.. CatalogoDistros.Respaldo];
+    private EstadoAvanzado? _estado;
+
     private StackPanel CrearWsl()
     {
         var p = new StackPanel { Spacing = 8 };
-        p.Children.Add(Ui.Interruptor("WSL con Ubuntu: Linux de verdad dentro de Windows", _o.Wsl, v => _o.Wsl = v));
-        p.Children.Add(Ui.Parrafo("Instala el Subsistema de Windows para Linux con Ubuntu usando \"wsl --install\". " +
-            "Después de reiniciar, abre Ubuntu una vez desde Inicio para crear tu usuario y contraseña."));
+        p.Children.Add(Ui.Interruptor("WSL: Linux de verdad dentro de Windows", _o.Wsl, v => _o.Wsl = v));
+        p.Children.Add(Ui.Parrafo("Elige la distribución. La lista es la oficial de Microsoft (wsl --list --online). " +
+            "Después de reiniciar, ábrela una vez desde Inicio para crear tu usuario y contraseña."));
+        LlenarDistros();
+        _distros.SelectionChanged += (_, _) =>
+        {
+            if (_distros.SelectedIndex < 0) return;
+            _o.Distro = _lista[_distros.SelectedIndex].Id;
+            ActualizarDistro();
+        };
+        p.Children.Add(_distros);
+        p.Children.Add(_notaDistro);
         p.Children.Add(_estadoWsl);
-        var instalar = new Button { Content = "Instalar WSL y Ubuntu", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
-        instalar.Click += async (_, _) => { instalar.IsEnabled = false; await ActivarAsync(sandbox: false, wsl: true); instalar.IsEnabled = true; };
-        var abrir = new Button { Content = "Abrir Ubuntu" };
-        abrir.Click += (_, _) => Servicios.Abrir("wsl.exe", $"-d {ConfiguradorAvanzado.Distro}");
+        _instalarWsl.Click += async (_, _) => { _instalarWsl.IsEnabled = false; await ActivarAsync(sandbox: false, wsl: true); _instalarWsl.IsEnabled = true; };
+        _abrirDistro.Click += (_, _) => Servicios.Abrir("wsl.exe", $"-d {CatalogoDistros.Validar(_o.Distro)}");
         var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        botones.Children.Add(instalar);
-        botones.Children.Add(abrir);
+        botones.Children.Add(_instalarWsl);
+        botones.Children.Add(_abrirDistro);
         p.Children.Add(botones);
         return p;
+    }
+
+    private void LlenarDistros()
+    {
+        _distros.Items.Clear();
+        foreach (var d in _lista)
+        {
+            var instalada = _estado?.Tiene(d.Id) == true ? "  ✓ instalada" : string.Empty;
+            _distros.Items.Add($"{d.Nombre}{instalada}");
+        }
+        var i = _lista.FindIndex(d => d.Id == _o.Distro);
+        _distros.SelectedIndex = i >= 0 ? i : 0;
+    }
+
+    private void ActualizarDistro()
+    {
+        var d = _lista.FirstOrDefault(x => x.Id == _o.Distro) ?? CatalogoDistros.Crear(_o.Distro, _o.Distro);
+        _notaDistro.Text = $"{d.Descripcion} {d.NotaHerramientas}";
+        _instalarWsl.Content = $"Instalar WSL y {d.Nombre}";
+        _abrirDistro.Content = $"Abrir {d.Nombre}";
+        var instalada = _estado?.Tiene(d.Id) == true;
+        _abrirDistro.IsEnabled = instalada;
+        if (_estado is not null)
+            _estadoWsl.Text = instalada ? $"✓ {d.Nombre} ya está instalada."
+                : _estado.WslInstalado ? $"WSL está instalado, pero falta {d.Nombre}." : "WSL sin instalar.";
+        _instalarLinux.IsEnabled = instalada && d.AdmiteHerramientas;
+        _instalarLinux.Content = $"Instalar herramientas en {d.Nombre}";
+        ToolTipService.SetToolTip(_instalarLinux, instalada ? null : $"Primero instala {d.Nombre}, reinicia y ábrela una vez.");
     }
 
     private StackPanel CrearHerramientas()
     {
         var p = new StackPanel { Spacing = 6 };
-        p.Children.Add(Ui.Subtitulo("Herramientas de terminal para Ubuntu"));
-        p.Children.Add(Ui.Parrafo("Las más populares para presumir la terminal. Se instalan dentro de Ubuntu y quedan con atajos: " +
+        p.Children.Add(Ui.Subtitulo("Herramientas de terminal para Linux"));
+        p.Children.Add(Ui.Parrafo("Las más populares para presumir la terminal. Se instalan dentro de la distribución elegida y quedan con atajos: " +
             "matrix, reloj, lava, bonsai, acuario y tuberias."));
 
         var rejilla = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 300 };
@@ -91,7 +133,7 @@ public sealed partial class AvanzadoPagina : Page
             rejilla.Children.Add(casilla);
         }
         p.Children.Add(rejilla);
-        p.Children.Add(Ui.Casilla("Mostrar el logo (fastfetch) al abrir Ubuntu", _o.LogoAlAbrirLinux, v => _o.LogoAlAbrirLinux = v));
+        p.Children.Add(Ui.Casilla("Mostrar el logo (fastfetch) al abrir Linux", _o.LogoAlAbrirLinux, v => _o.LogoAlAbrirLinux = v));
 
         _instalarLinux.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         _instalarLinux.Click += async (_, _) =>
@@ -111,18 +153,23 @@ public sealed partial class AvanzadoPagina : Page
             ? $"⚠ Tu Windows es {Servicios.Edicion ?? "desconocido"}: Sandbox solo existe en Pro, Enterprise y Education."
             : e.SandboxActivo ? "✓ Windows Sandbox ya está activado." : "Sin activar.";
         _abrirSandbox.Visibility = e.SandboxActivo ? Visibility.Visible : Visibility.Collapsed;
-        _estadoWsl.Text = e.UbuntuInstalado ? "✓ WSL y Ubuntu ya están instalados."
-            : e.WslInstalado ? "WSL está instalado, pero falta Ubuntu." : "Sin instalar.";
-        _instalarLinux.IsEnabled = e.UbuntuInstalado;
-        if (!e.UbuntuInstalado)
-            ToolTipService.SetToolTip(_instalarLinux, "Primero instala WSL y Ubuntu, reinicia y abre Ubuntu una vez.");
+        _estado = e;
+        if (!Servicios.ModoCaptura)
+        {
+            var enLinea = await Servicios.Avanzado.DistrosDisponiblesAsync();
+            // Las instaladas que no salen en la lista (p. ej. importadas a mano) también se pueden elegir.
+            _lista = [.. enLinea, .. e.Instaladas.Where(x => enLinea.All(d => !string.Equals(d.Id, x, StringComparison.OrdinalIgnoreCase)))
+                .Select(x => CatalogoDistros.Crear(x, x))];
+        }
+        LlenarDistros();
+        ActualizarDistro();
     }
 
     private async Task ActivarAsync(bool sandbox, bool wsl)
     {
         _resultados.Children.Clear();
         _resultados.Children.Add(Ui.Parrafo("Windows te pedirá permiso de administrador…"));
-        var tareas = await Servicios.Avanzado.ActivarAsync(sandbox, wsl);
+        var tareas = await Servicios.Avanzado.ActivarAsync(sandbox, wsl, _o.Distro);
         _resultados.Children.Clear();
         foreach (var t in tareas) _resultados.Children.Add(Ui.Parrafo($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}"));
         await RevisarAsync();
@@ -132,14 +179,14 @@ public sealed partial class AvanzadoPagina : Page
     {
         lista.Children.Clear();
         var anillo = new ProgressRing { IsActive = true, Width = 24, Height = 24, HorizontalAlignment = HorizontalAlignment.Left };
-        lista.Children.Add(Ui.Parrafo("Instalando dentro de Ubuntu (puede tardar unos minutos)…"));
+        lista.Children.Add(Ui.Parrafo($"Instalando dentro de {Servicios.OpcionesAvanzadas.Distro} (puede tardar unos minutos)…"));
         lista.Children.Add(anillo);
         var progreso = new Progress<TareaTerminal>(t =>
             lista.Children.Insert(lista.Children.Count - 1, Ui.Parrafo($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}")));
         try
         {
             await Servicios.Avanzado.InstalarHerramientasAsync(Servicios.OpcionesAvanzadas, progreso);
-            Servicios.Avisar("Herramientas de Linux listas. Abre Ubuntu y escribe: matrix, reloj, lava o bonsai.");
+            Servicios.Avisar($"Herramientas de Linux listas. Abre {Servicios.OpcionesAvanzadas.Distro} y escribe: matrix, reloj, lava o bonsai.");
         }
         catch (Exception ex)
         {

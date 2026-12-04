@@ -75,7 +75,8 @@ public static class ScriptLinux
 
         foreach (var h in lista)
         {
-            var binario = h.Comando.Split(' ')[0];
+            // En "fortune | cowsay | lolcat" el programa que se comprueba es el último.
+            var binario = h.Comando.Split('|')[^1].Trim().Split(' ')[0];
             var pasos = new List<string>();
             if (h.Paquetes.Count > 0) pasos.Add("alguno " + string.Join(' ', h.Paquetes));
             if (h.Id == "fastfetch") pasos.Add("fastfetch_deb");

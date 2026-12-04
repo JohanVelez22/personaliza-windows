@@ -199,7 +199,7 @@ public class ScriptLinuxRealTests(Xunit.Abstractions.ITestOutputHelper salida)
         var o = new OpcionesAvanzadas { Distro = "Debian" };
         o.HerramientasLinux.Clear();
         o.HerramientasLinux.Add("cmatrix");
-        var tareas = await new ConfiguradorAvanzado(procesos, new ArchivosFalsos()).InstalarHerramientasAsync(o);
+        var tareas = await new ConfiguradorAvanzado(procesos, new ArchivosFalsos { Temporal = @"C:\Temp" }).InstalarHerramientasAsync(o);
         Assert.True(Assert.Single(tareas).Exito);
         Assert.StartsWith("-d Debian -u root -- bash ", Assert.Single(procesos.Llamadas).Argumentos);
     }

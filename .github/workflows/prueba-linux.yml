@@ -27,7 +27,7 @@ jobs:
           - imagen: archlinux:latest
             preparar: pacman -Syu --noconfirm ca-certificates curl git icu tar gzip
           - imagen: opensuse/tumbleweed
-            preparar: zypper --non-interactive install ca-certificates curl git libicu tar gzip findutils
+            preparar: zypper --non-interactive install ca-certificates curl git libicu tar gzip findutils bash bash-sh
     container: ${{ matrix.imagen }}
     steps:
       - name: Requisitos del contenedor

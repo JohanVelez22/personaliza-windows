@@ -242,8 +242,8 @@ public sealed partial class GestionPagina : Page
         terminal.Click += (_, _) => Servicios.Abrir("wt.exe");
         fila.Children.Add(terminal);
 
-        var ubuntu = new Button { Content = "Abrir Ubuntu" };
-        ubuntu.Click += (_, _) => Servicios.Abrir("wsl.exe", $"-d {ConfiguradorAvanzado.Distro}");
+        var ubuntu = new Button { Content = $"Abrir {Servicios.OpcionesAvanzadas.Distro}" };
+        ubuntu.Click += (_, _) => Servicios.Abrir("wsl.exe", $"-d {CatalogoDistros.Validar(Servicios.OpcionesAvanzadas.Distro)}");
         fila.Children.Add(ubuntu);
 
         var sandbox = new Button { Content = "Abrir Windows Sandbox" };

@@ -86,7 +86,7 @@ public sealed partial class ResumenPagina : Page
         var o = Servicios.OpcionesAvanzadas;
         var partes = new List<string>();
         if (o.Sandbox) partes.Add("Windows Sandbox");
-        if (o.Wsl) partes.Add($"WSL con Ubuntu y {o.HerramientasLinux.Count} herramientas de terminal");
+        if (o.Wsl) partes.Add($"WSL con {o.Distro} y {o.HerramientasLinux.Count} herramientas de terminal");
         return string.Join(", ", partes);
     }
 
@@ -124,20 +124,20 @@ public sealed partial class ResumenPagina : Page
             var o = Servicios.OpcionesAvanzadas;
             var estado = await Servicios.Avanzado.RevisarAsync(Servicios.Edicion);
             var sandbox = o.Sandbox && estado.EdicionPermiteSandbox && !estado.SandboxActivo;
-            var wsl = o.Wsl && !estado.UbuntuInstalado;
+            var wsl = o.Wsl && !estado.Tiene(o.Distro);
             if (sandbox || wsl)
-                foreach (var t in await Servicios.Avanzado.ActivarAsync(sandbox, wsl))
+                foreach (var t in await Servicios.Avanzado.ActivarAsync(sandbox, wsl, o.Distro))
                     Anotar($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}");
             if (o.Sandbox && !estado.EdicionPermiteSandbox)
                 Anotar("⚠ Windows Sandbox: tu edición de Windows no lo incluye (hace falta Pro, Enterprise o Education).");
-            if (o.Wsl && estado.UbuntuInstalado)
+            if (o.Wsl && estado.Tiene(o.Distro))
             {
                 var tareas = new StackPanel { Spacing = 4 };
                 _registro.Children.Add(tareas);
                 await AvanzadoPagina.InstalarHerramientasAsync(tareas);
             }
             else if (o.Wsl)
-                Anotar("Herramientas de Linux: reinicia, abre Ubuntu una vez para crear tu usuario y vuelve al paso \"Sandbox y Linux\".");
+                Anotar($"Herramientas de Linux: reinicia, abre {o.Distro} una vez para crear tu usuario y vuelve al paso \"Sandbox y Linux\".");
         }
 
         _aplicar.Content = "¡Listo! Aplicar otra vez";

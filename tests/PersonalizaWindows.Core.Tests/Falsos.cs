@@ -43,7 +43,8 @@ internal sealed class ArchivosFalsos : ISistemaArchivos
     public bool ExisteArchivo(string ruta) => Existentes.Contains(ruta) || Contenidos.ContainsKey(ruta);
     public bool ExisteCarpeta(string ruta) => Carpetas.Contains(ruta);
     public string ExpandirVariables(string ruta) => ruta;
-    public string CarpetaTemporal() => "TEMP";
+    public string Temporal { get; set; } = "TEMP";
+    public string CarpetaTemporal() => Temporal;
     public void CrearCarpeta(string ruta) => Carpetas.Add(ruta);
     public string? LeerTexto(string ruta) => Contenidos.GetValueOrDefault(ruta);
 
