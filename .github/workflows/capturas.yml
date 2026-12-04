@@ -1,0 +1,46 @@
+name: Capturas
+
+# Abre la app en Windows, guarda una imagen de cada paso y las sube a la rama "capturas".
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', '.github/workflows/capturas.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  capturas:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publicar
+        run: dotnet publish src/PersonalizaWindows/PersonalizaWindows.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained -o publish
+
+      - name: Tomar capturas
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force capturas | Out-Null
+          $salida = (Resolve-Path capturas).Path
+          foreach ($tema in 'claro', 'oscuro') {
+            $p = Start-Process -FilePath publish\PersonalizaWindows.exe -ArgumentList '--capturas', "`"$salida`"", '--tema', $tema -PassThru
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "La app no terminó ($tema)" }
+          }
+          Get-ChildItem capturas
+
+      - name: Subir a la rama capturas
+        shell: pwsh
+        run: |
+          cd capturas
+          git init -q -b capturas
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Capturas de $env:GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas

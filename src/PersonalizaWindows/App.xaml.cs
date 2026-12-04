@@ -13,7 +13,17 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        _ventana = new MainWindow();
-        _ventana.Activate();
+        var ventana = new MainWindow();
+        _ventana = ventana;
+        ventana.Activate();
+
+        // Modo para documentación: PersonalizaWindows.exe --capturas <carpeta> [--tema oscuro]
+        var argumentos = Environment.GetCommandLineArgs();
+        var i = Array.IndexOf(argumentos, "--capturas");
+        if (i >= 0 && i + 1 < argumentos.Length)
+        {
+            var oscuro = argumentos.Contains("oscuro");
+            _ = ventana.CapturarPasosAsync(argumentos[i + 1], oscuro);
+        }
     }
 }
