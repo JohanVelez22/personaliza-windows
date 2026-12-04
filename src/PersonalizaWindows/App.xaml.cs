@@ -9,11 +9,11 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
-        UnhandledException += (_, e) =>
-        {
-            var registro = Path.Combine(Path.GetTempPath(), "PersonalizaWindows-error.txt");
-            File.AppendAllText(registro, e.Exception + Environment.NewLine);
-        };
+        var registro = Path.Combine(Path.GetTempPath(), "PersonalizaWindows-error.txt");
+        UnhandledException += (_, e) => File.AppendAllText(registro, e.Exception + Environment.NewLine);
+        DebugSettings.IsXamlResourceReferenceTracingEnabled = true;
+        DebugSettings.XamlResourceReferenceFailed += (_, e) => File.AppendAllText(registro, "Recurso: " + e.Message + Environment.NewLine);
+        DebugSettings.BindingFailed += (_, e) => File.AppendAllText(registro, "Binding: " + e.Message + Environment.NewLine);
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
