@@ -26,7 +26,7 @@ public sealed partial class MainWindow : Window
         Servicios.Ventana = this;
         AplicarTema(_preferencias.Tema);
         AplicarFondo(_preferencias.Fondo);
-        AplicarTemaVisual(_preferencias.TemaVisual, guardar: false);
+        if (!Servicios.Opcion("--sin-tema")) AplicarTemaVisual(_preferencias.TemaVisual, guardar: false);
         var logo = Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "logo.png"), 64);
         logo.Stretch = Stretch.Uniform;
         MarcoLogo.Child = logo;

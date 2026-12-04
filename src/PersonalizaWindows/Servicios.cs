@@ -64,6 +64,9 @@ internal static class Servicios
     /// <summary>La app se abrió con --capturas (las vistas en vivo no salen en las imágenes).</summary>
     public static bool ModoCaptura { get; } = Environment.GetCommandLineArgs().Contains("--capturas");
 
+    /// <summary>Opciones de diagnóstico para las capturas (p. ej. --sin-equipo, --sin-tema, --rapido).</summary>
+    public static bool Opcion(string nombre) => Environment.GetCommandLineArgs().Contains(nombre);
+
     /// <summary>Fondo elegido en el paso Fondos o por una plantilla; el Resumen lo aplica.</summary>
     public static string? FondoElegido { get; set; }
 

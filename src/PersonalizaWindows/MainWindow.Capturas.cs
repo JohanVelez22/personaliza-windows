@@ -27,6 +27,7 @@ public sealed partial class MainWindow
             Anotar("Tema aplicado");
             await Task.Delay(4000);
             Anotar("Plantilla");
+            if (Servicios.Opcion("--rapido")) { await GuardarAsync(Path.Combine(carpeta, "diag.png")); Anotar("Fin rápido"); return; }
             // Con una plantilla elegida, las capturas muestran todos los pasos rellenados y el tema de ese tipo de usuario.
             var plantilla = Core.Plantillas.CatalogoPlantillas.Buscar(oscuro ? "Gamer / Neón" : "Estilo macOS");
             Servicios.EstiloElegido = plantilla.Nombre;
