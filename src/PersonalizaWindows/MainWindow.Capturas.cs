@@ -17,7 +17,6 @@ public sealed partial class MainWindow
         {
             Directory.CreateDirectory(carpeta);
             await File.AppendAllTextAsync(Path.Combine(carpeta, "registro.txt"), $"Inicio {DateTime.Now:O}{Environment.NewLine}");
-            Raiz.RequestedTheme = oscuro ? ElementTheme.Dark : ElementTheme.Light;
             // La captura no incluye el efecto Mica: se usa el fondo sólido del tema.
             Raiz.Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
             var tema = oscuro ? "oscuro" : "claro";
