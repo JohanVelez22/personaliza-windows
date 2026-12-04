@@ -93,7 +93,10 @@ public static class ScriptLinux
             if (h.Git is { } git) pasos.Add($"compilar {git}");
             // Tras instalar se comprueba que el comando exista de verdad (un paquete puede instalarse con otro nombre).
             b.Append($"echo \"Instalando {h.Nombre}...\"\n");
-            b.Append($"if existe {binario} || {{ {string.Join(" || ", pasos)}; }} && existe {binario}; then echo \"RESULTADO {h.Id} ok\"; else echo \"RESULTADO {h.Id} falta\"; fi\n");
+            // Cada vía se da por buena solo si deja el comando instalado; si no, se prueba la siguiente
+            // (p. ej. en openSUSE el paquete de lolcat instala "lolcat.ruby3.x" y hay que ir a RubyGems).
+            var vias = string.Join(" || ", pasos.Select(p => $"{{ {p} && existe {binario}; }}"));
+            b.Append($"if existe {binario} || {vias}; then echo \"RESULTADO {h.Id} ok\"; else echo \"RESULTADO {h.Id} falta\"; fi\n");
         }
 
         // /usr/games (cowsay, sl, fortune, lolcat) no está en el PATH de todos los usuarios; y alias fáciles de recordar.
