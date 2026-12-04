@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Lógica sin interfaz: catálogo, instalación y asistente. Compila y se prueba en cualquier sistema. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>PersonalizaWindows.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="PersonalizaWindows.Core.Tests" />
+  </ItemGroup>
+</Project>
