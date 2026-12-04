@@ -37,11 +37,11 @@ public static class ScriptLinux
         b.Append("}\n");
         b.Append("instalar_asciiquarium() {\n");
         // Term::Animation ya no está en apt (Ubuntu 24.04+): se compila desde CPAN, su fuente oficial.
-        b.Append("  apt-get install -y libcurses-perl perl make >/dev/null 2>&1 || return 1\n");
+        b.Append("  apt-get install -y libcurses-perl perl make >/dev/null 2>&1 || { echo \"apt: faltan libcurses-perl o make\"; return 1; }\n");
         b.Append("  if ! perl -MTerm::Animation -e 1 2>/dev/null; then\n");
         b.Append("    local dir; dir=$(mktemp -d)\n");
         b.Append("    curl -fsSL https://cpan.metacpan.org/authors/id/K/KB/KBAUCOM/Term-Animation-2.6.tar.gz | tar -xz -C \"$dir\" --strip-components=1 \\\n");
-        b.Append("      && (cd \"$dir\" && perl Makefile.PL >/dev/null && make >/dev/null && make install >/dev/null)\n");
+        b.Append("      && (cd \"$dir\" && perl Makefile.PL && make && make install) 2>&1 | tail -n 5\n");
         b.Append("    rm -rf \"$dir\"\n");
         b.Append("  fi\n");
         b.Append("  perl -MTerm::Animation -e 1 || return 1\n");
