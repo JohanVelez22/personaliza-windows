@@ -27,17 +27,28 @@ jobs:
         shell: pwsh
         continue-on-error: true
         run: |
+          # Volcado de memoria si la app se cierra, y análisis con cdb para ver la excepción guardada (stowed).
+          $dumps = Join-Path $env:RUNNER_TEMP 'dumps'
+          New-Item -ItemType Directory -Force $dumps | Out-Null
+          $k = 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting\LocalDumps\WolfCoreEngine.exe'
+          New-Item -Force $k | Out-Null
+          Set-ItemProperty $k DumpFolder $dumps
+          Set-ItemProperty $k DumpType 2 -Type DWord
           New-Item -ItemType Directory -Force diag | Out-Null
           $salida = (Resolve-Path diag).Path
-          foreach ($extra in @('', '--sin-tema', '--sin-equipo', '--sin-anillo', '--sin-equipo --sin-tema')) {
-            $args2 = @('--capturas', "`"$salida`"", '--tema', 'oscuro', '--rapido') + ($extra -split ' ' | Where-Object { $_ })
-            $p = Start-Process -FilePath publish\WolfCoreEngine.exe -ArgumentList $args2 -PassThru
-            if (-not $p.WaitForExit(60000)) { $p.Kill() }
-            Write-Output "oscuro [$extra] -> $($p.ExitCode)"
-          }
+          $p = Start-Process -FilePath publish\WolfCoreEngine.exe -ArgumentList '--capturas', "`"$salida`"", '--tema', 'oscuro', '--rapido' -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill() }
+          Write-Output "oscuro -> $($p.ExitCode)"
+          Start-Sleep 10
           Get-Content diag\registro.txt
-          $err = Join-Path $env:TEMP 'PersonalizaWindows-error.txt'
-          if (Test-Path $err) { Get-Content $err }
+          $dump = Get-ChildItem $dumps -Filter *.dmp | Select-Object -First 1
+          $cdb = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe' -ErrorAction SilentlyContinue
+          Write-Output "dump: $($dump.FullName) cdb: $($cdb.FullName)"
+          if ($dump -and $cdb) {
+            & $cdb.FullName -z $dump.FullName -y "srv*$env:RUNNER_TEMP\sym*https://msdl.microsoft.com/download/symbols" -c ".symfix+ $env:RUNNER_TEMP\sym; !analyze -v; .ecxr; kc 40; q" 2>&1 |
+              Select-String -Pattern 'STOWED|Stowed|ERROR_CODE|EXCEPTION_CODE_STR|EXCEPTION_MESSAGE|Message|Layout|XAML|0x8|FAILURE_BUCKET|SYMBOL_NAME|STACK_TEXT|Microsoft_UI_Xaml|WolfCore|coreclr|System_' |
+              Select-Object -First 120 | ForEach-Object { $_.Line }
+          }
 
       - name: Tomar capturas
         shell: pwsh
