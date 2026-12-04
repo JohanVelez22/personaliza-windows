@@ -22,7 +22,12 @@ public sealed partial class MainWindow : Window
         foreach (var paso in _asistente.Pasos)
             ListaPasos.Items.Add(CrearElementoPaso(paso));
         _asistente.Cambio += (_, _) => MostrarPasoActual();
-        Servicios.EstadoCambio += (_, estado) => TextoEstado.Text = estado.Mensaje;
+        // La barra inferior solo informa de lo que está pasando ahora (descargas, instalaciones, errores).
+        Servicios.EstadoCambio += (_, estado) =>
+        {
+            if (estado.Fase is not (FaseInstalacion.Pendiente or FaseInstalacion.Comprobando or FaseInstalacion.YaInstalada))
+                TextoEstado.Text = estado.Mensaje;
+        };
         MostrarPasoActual();
     }
 

@@ -33,11 +33,33 @@ internal static class Servicios
         EstadoCambio?.Invoke(null, estado);
     }
 
-    /// <summary>Instala una herramienta y reparte el progreso a todas las pantallas.</summary>
+    private static readonly Dictionary<string, Task<EstadoInstalacion>> EnCurso = new();
+
+    /// <summary>
+    /// Instala una herramienta y reparte el progreso a todas las pantallas.
+    /// Si ya se está instalando (p. ej. desde otra tarjeta), devuelve esa misma tarea en vez de lanzar otra.
+    /// Se llama siempre desde el hilo de la interfaz, así que el diccionario no necesita bloqueo.
+    /// </summary>
     public static Task<EstadoInstalacion> InstalarAsync(Herramienta herramienta)
     {
+        if (EnCurso.TryGetValue(herramienta.Clave, out var tarea)) return tarea;
+
         // Progress<T> se crea aquí, en el hilo de la interfaz, así los avisos llegan a ese hilo.
         var progreso = new Progress<EstadoInstalacion>(Anotar);
-        return Instalador.InstalarAsync(herramienta, progreso);
+        tarea = InstalarYLimpiarAsync(herramienta, progreso);
+        EnCurso[herramienta.Clave] = tarea;
+        return tarea;
+    }
+
+    private static async Task<EstadoInstalacion> InstalarYLimpiarAsync(Herramienta herramienta, IProgress<EstadoInstalacion> progreso)
+    {
+        try
+        {
+            return await Instalador.InstalarAsync(herramienta, progreso);
+        }
+        finally
+        {
+            EnCurso.Remove(herramienta.Clave);
+        }
     }
 }

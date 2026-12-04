@@ -44,7 +44,9 @@ public sealed class InstaladorHerramientas(
                 var r = await winget.InstalarAsync(herramienta.WingetId, cancelacion).ConfigureAwait(false);
                 if (r.Exito)
                     return Avisar(FaseInstalacion.Completada, $"{herramienta.Nombre} quedó instalado.", 100);
-                errorWinget = $"winget terminó con código {r.CodigoSalida}.";
+                errorWinget = r.CodigoSalida == ResultadoProceso.TiempoAgotado
+                    ? r.Errores
+                    : $"winget terminó con código 0x{r.CodigoSalida:X8}.";
             }
 
             if (herramienta.Respaldo is null)
@@ -57,11 +59,14 @@ public sealed class InstaladorHerramientas(
                 .ConfigureAwait(false);
 
             Avisar(FaseInstalacion.Instalando, $"Instalando {herramienta.Nombre}…");
-            var instalacion = await procesos.EjecutarAsync(ruta, herramienta.Respaldo.ArgumentosSilenciosos, cancelacion)
-                .ConfigureAwait(false);
+            var instalacion = await procesos.EjecutarAsync(ruta, herramienta.Respaldo.ArgumentosSilenciosos,
+                WingetCliente.LimiteInstalacion, cancelacion).ConfigureAwait(false);
+            BorrarSinError(ruta);
             return instalacion.Exito
                 ? Avisar(FaseInstalacion.Completada, $"{herramienta.Nombre} quedó instalado.", 100)
-                : Avisar(FaseInstalacion.Error, $"El instalador de {herramienta.Nombre} terminó con código {instalacion.CodigoSalida}.");
+                : Avisar(FaseInstalacion.Error, instalacion.CodigoSalida == ResultadoProceso.TiempoAgotado
+                    ? instalacion.Errores
+                    : $"El instalador de {herramienta.Nombre} terminó con código {instalacion.CodigoSalida}.");
         }
         catch (OperationCanceledException)
         {
@@ -71,5 +76,17 @@ public sealed class InstaladorHerramientas(
         {
             return Avisar(FaseInstalacion.Error, $"No se pudo instalar {herramienta.Nombre}: {ex.Message}");
         }
+    }
+
+    private static void BorrarSinError(string ruta)
+    {
+        try
+        {
+            File.Delete(ruta);
+            var carpeta = Path.GetDirectoryName(ruta);
+            if (carpeta is not null && !Directory.EnumerateFileSystemEntries(carpeta).Any()) Directory.Delete(carpeta);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }

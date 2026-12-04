@@ -5,18 +5,27 @@ namespace PersonalizaWindows.Core.Sistema;
 
 public sealed record ResultadoProceso(int CodigoSalida, string Salida, string Errores)
 {
+    /// <summary>Código propio cuando el programa no se pudo iniciar (no existe).</summary>
+    public const int NoEncontrado = -1;
+
+    /// <summary>Código propio cuando se agotó el tiempo y se cerró el proceso.</summary>
+    public const int TiempoAgotado = -2;
+
     public bool Exito => CodigoSalida == 0;
 }
 
 /// <summary>Ejecuta programas externos (winget, instaladores). Se abstrae para poder probarlo.</summary>
 public interface IEjecutorProcesos
 {
-    Task<ResultadoProceso> EjecutarAsync(string programa, string argumentos, CancellationToken cancelacion = default);
+    /// <param name="limite">Tiempo máximo; al agotarse se cierra el proceso y se devuelve <see cref="ResultadoProceso.TiempoAgotado"/>.</param>
+    Task<ResultadoProceso> EjecutarAsync(string programa, string argumentos, TimeSpan? limite = null,
+        CancellationToken cancelacion = default);
 }
 
 public sealed class EjecutorProcesos : IEjecutorProcesos
 {
-    public async Task<ResultadoProceso> EjecutarAsync(string programa, string argumentos, CancellationToken cancelacion = default)
+    public async Task<ResultadoProceso> EjecutarAsync(string programa, string argumentos, TimeSpan? limite = null,
+        CancellationToken cancelacion = default)
     {
         var inicio = new ProcessStartInfo(programa, argumentos)
         {
@@ -35,13 +44,28 @@ public sealed class EjecutorProcesos : IEjecutorProcesos
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
-            // El programa no existe (p. ej. winget no está instalado).
-            return new ResultadoProceso(-1, string.Empty, ex.Message);
+            return new ResultadoProceso(ResultadoProceso.NoEncontrado, string.Empty, ex.Message);
         }
 
-        var salida = proceso.StandardOutput.ReadToEndAsync(cancelacion);
-        var errores = proceso.StandardError.ReadToEndAsync(cancelacion);
-        await proceso.WaitForExitAsync(cancelacion).ConfigureAwait(false);
+        using var reloj = limite is { } l ? new CancellationTokenSource(l) : new CancellationTokenSource();
+        using var combinado = CancellationTokenSource.CreateLinkedTokenSource(cancelacion, reloj.Token);
+
+        // Se leen ambas salidas a la vez para que el proceso no se bloquee con el búfer lleno.
+        var salida = proceso.StandardOutput.ReadToEndAsync(CancellationToken.None);
+        var errores = proceso.StandardError.ReadToEndAsync(CancellationToken.None);
+        try
+        {
+            await proceso.WaitForExitAsync(combinado.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Nunca dejar procesos huérfanos: se cierra el proceso y sus hijos.
+            try { proceso.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            cancelacion.ThrowIfCancellationRequested();
+            return new ResultadoProceso(ResultadoProceso.TiempoAgotado, string.Empty,
+                $"{Path.GetFileName(programa)} no respondió en {limite?.TotalMinutes:0.#} min y se cerró.");
+        }
+
         return new ResultadoProceso(proceso.ExitCode, await salida.ConfigureAwait(false), await errores.ConfigureAwait(false));
     }
 }

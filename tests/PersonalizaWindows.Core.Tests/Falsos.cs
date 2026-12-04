@@ -7,11 +7,14 @@ namespace PersonalizaWindows.Core.Tests;
 internal sealed class ProcesosFalsos : IEjecutorProcesos
 {
     public List<(string Programa, string Argumentos)> Llamadas { get; } = [];
+    public List<TimeSpan?> Limites { get; } = [];
     public Func<string, string, ResultadoProceso> Responder { get; set; } = (_, _) => new(0, "", "");
 
-    public Task<ResultadoProceso> EjecutarAsync(string programa, string argumentos, CancellationToken cancelacion = default)
+    public Task<ResultadoProceso> EjecutarAsync(string programa, string argumentos, TimeSpan? limite = null,
+        CancellationToken cancelacion = default)
     {
         Llamadas.Add((programa, argumentos));
+        Limites.Add(limite);
         return Task.FromResult(Responder(programa, argumentos));
     }
 }
