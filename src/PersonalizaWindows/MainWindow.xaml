@@ -8,6 +8,7 @@
     <Grid x:Name="Raiz">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -16,33 +17,58 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- Barra de título propia -->
-        <Grid x:Name="BarraTitulo" Grid.ColumnSpan="2" Height="40" Padding="16,0">
-            <TextBlock Text="Personaliza Windows · prototipo" VerticalAlignment="Center"
-                       Style="{StaticResource CaptionTextBlockStyle}" />
+        <!-- Barra de título: zona para arrastrar + menú de apariencia (los botones de Windows quedan a la derecha) -->
+        <Grid Grid.ColumnSpan="2" Height="48">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="140" />
+            </Grid.ColumnDefinitions>
+            <Grid x:Name="BarraTitulo" Padding="16,0" Background="Transparent">
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <FontIcon Glyph="&#xE771;" FontSize="16" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                    <TextBlock Text="Personaliza Windows" Style="{StaticResource CaptionTextBlockStyle}" />
+                </StackPanel>
+            </Grid>
+            <DropDownButton x:Name="BotonApariencia" Grid.Column="1" VerticalAlignment="Center"
+                            ToolTipService.ToolTip="Apariencia de la app" AutomationProperties.Name="Apariencia de la app">
+                <FontIcon Glyph="&#xE790;" FontSize="14" />
+                <DropDownButton.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <RadioMenuFlyoutItem x:Name="TemaSistema" Text="Tema del sistema" GroupName="Tema" Click="Tema_Click" Tag="Sistema" />
+                        <RadioMenuFlyoutItem x:Name="TemaClaro" Text="Tema claro" GroupName="Tema" Click="Tema_Click" Tag="Claro" />
+                        <RadioMenuFlyoutItem x:Name="TemaOscuro" Text="Tema oscuro" GroupName="Tema" Click="Tema_Click" Tag="Oscuro" />
+                        <MenuFlyoutSeparator />
+                        <RadioMenuFlyoutItem x:Name="FondoMica" Text="Mica" GroupName="Fondo" Click="Fondo_Click" Tag="Mica" />
+                        <RadioMenuFlyoutItem x:Name="FondoMicaAlt" Text="Mica intensa" GroupName="Fondo" Click="Fondo_Click" Tag="MicaAlt" />
+                        <RadioMenuFlyoutItem x:Name="FondoAcrilico" Text="Acrílico (vidrio)" GroupName="Fondo" Click="Fondo_Click" Tag="Acrilico" />
+                    </MenuFlyout>
+                </DropDownButton.Flyout>
+            </DropDownButton>
         </Grid>
 
-        <!-- Barra lateral con los 7 pasos -->
-        <ListView x:Name="ListaPasos" Grid.Row="1" Margin="8,8,0,8"
+        <!-- Aviso cuando aparece en Descargas un archivo que la app sabe aplicar -->
+        <InfoBar x:Name="AvisoDescarga" Grid.Row="1" Grid.ColumnSpan="2" Margin="16,0,16,8"
+                 IsOpen="False" Severity="Informational" />
+
+        <!-- Barra lateral con los pasos -->
+        <ListView x:Name="ListaPasos" Grid.Row="2" Margin="8,8,0,8"
                   SelectionMode="Single" IsItemClickEnabled="True"
-                  ItemClick="ListaPasos_ItemClick">
-        </ListView>
+                  ItemClick="ListaPasos_ItemClick" />
 
         <!-- Contenido del paso actual -->
-        <Border Grid.Row="1" Grid.Column="1" Margin="8,8,16,8" CornerRadius="8" Padding="32,24"
-                Background="{ThemeResource LayerFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+        <Border Grid.Row="2" Grid.Column="1" Margin="8,8,16,8" Padding="32,24" Style="{StaticResource EstiloPanelVidrio}">
             <Frame x:Name="Contenido" />
         </Border>
 
         <!-- Barra inferior: Atrás, Saltar, Siguiente -->
-        <Grid Grid.Row="2" Grid.ColumnSpan="2" Padding="16,12">
+        <Grid Grid.Row="3" Grid.ColumnSpan="2" Padding="16,12">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="TextoEstado" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                       Style="{StaticResource EstiloTextoSecundario}" TextWrapping="NoWrap" />
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                 <Button x:Name="BotonAtras" Content="Atrás" Click="BotonAtras_Click" />
                 <Button x:Name="BotonSaltar" Content="Saltar" Click="BotonSaltar_Click" />

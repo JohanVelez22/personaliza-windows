@@ -1,7 +1,10 @@
 using PersonalizaWindows.Core.Asistente;
 using PersonalizaWindows.Core.Instalacion;
 using PersonalizaWindows.Core.Modelos;
+using PersonalizaWindows.Core.Rainmeter;
 using PersonalizaWindows.Core.Sistema;
+using PersonalizaWindows.Core.Terminal;
+using PersonalizaWindows.Core.Windows;
 
 namespace PersonalizaWindows;
 
@@ -10,19 +13,37 @@ internal static class Servicios
 {
     private static readonly HttpClient Http = new();
     private static readonly EjecutorProcesos Procesos = new();
+    private static readonly SistemaArchivos Archivos = new();
+    private static readonly BuscadorInstaladorGitHub Descargador = new(Http);
 
     public static AsistenteGuiado Asistente { get; } = new();
 
-    public static InstaladorHerramientas Instalador { get; } = new(
-        new WingetCliente(Procesos),
-        new BuscadorInstaladorGitHub(Http),
-        Procesos,
-        new SistemaArchivos());
+    public static InstaladorHerramientas Instalador { get; } = new(new WingetCliente(Procesos), Descargador, Procesos, Archivos);
+
+    public static InstaladorSkins Skins { get; } = new(Descargador, Procesos, Archivos);
+
+    public static ConfiguradorTerminal Terminal { get; } = new(Instalador, Procesos, Archivos);
+
+    public static AjustesWindows Windows { get; } = new(new RegistroWindows(), Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "respaldo-windows.json"));
+
+    /// <summary>Lo elegido en cada paso; el Resumen lo aplica todo junto.</summary>
+    public static OpcionesTerminal OpcionesTerminal { get; } = new();
+    public static OpcionesWindows OpcionesWindows { get; } = new();
+    public static HashSet<string> SkinsElegidas { get; } = [];
+
+    /// <summary>Ventana principal, necesaria para abrir el selector de archivos.</summary>
+    public static MainWindow? Ventana { get; set; }
 
     /// <summary>Último estado conocido de cada herramienta, para que se vea igual en todas las pantallas.</summary>
     public static Dictionary<string, EstadoInstalacion> Estados { get; } = new();
 
     public static event EventHandler<EstadoInstalacion>? EstadoCambio;
+
+    /// <summary>Mensaje corto para la barra inferior (p. ej. "Skin instalada").</summary>
+    public static event EventHandler<string>? Aviso;
+
+    public static void Avisar(string texto) => Aviso?.Invoke(null, texto);
 
     /// <summary>Estilo elegido en el paso 2 (aún no preselecciona nada: llega en v1).</summary>
     public static string? EstiloElegido { get; set; }

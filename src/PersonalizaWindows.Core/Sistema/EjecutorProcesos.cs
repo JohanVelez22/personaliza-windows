@@ -20,6 +20,14 @@ public interface IEjecutorProcesos
     /// <param name="limite">Tiempo máximo; al agotarse se cierra el proceso y se devuelve <see cref="ResultadoProceso.TiempoAgotado"/>.</param>
     Task<ResultadoProceso> EjecutarAsync(string programa, string argumentos, TimeSpan? limite = null,
         CancellationToken cancelacion = default);
+
+    /// <summary>Ejecuta con permisos de administrador (Windows muestra el aviso UAC). Devuelve el código de salida.</summary>
+    Task<int> EjecutarComoAdminAsync(string programa, string argumentos, CancellationToken cancelacion = default);
+
+    /// <summary>Abre un programa que se queda abierto (p. ej. Rainmeter) sin esperar a que termine.</summary>
+    bool Iniciar(string programa, string argumentos = "");
+
+    bool EstaEnEjecucion(string nombreProceso);
 }
 
 public sealed class EjecutorProcesos : IEjecutorProcesos
@@ -67,5 +75,42 @@ public sealed class EjecutorProcesos : IEjecutorProcesos
         }
 
         return new ResultadoProceso(proceso.ExitCode, await salida.ConfigureAwait(false), await errores.ConfigureAwait(false));
+    }
+
+    public bool Iniciar(string programa, string argumentos = "")
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo(programa, argumentos) { UseShellExecute = false });
+            return p is not null;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    public bool EstaEnEjecucion(string nombreProceso)
+    {
+        var procesos = Process.GetProcessesByName(nombreProceso);
+        foreach (var p in procesos) p.Dispose();
+        return procesos.Length > 0;
+    }
+
+    public async Task<int> EjecutarComoAdminAsync(string programa, string argumentos, CancellationToken cancelacion = default)
+    {
+        var inicio = new ProcessStartInfo(programa, argumentos) { UseShellExecute = true, Verb = "runas" };
+        try
+        {
+            using var proceso = Process.Start(inicio);
+            if (proceso is null) return ResultadoProceso.NoEncontrado;
+            await proceso.WaitForExitAsync(cancelacion).ConfigureAwait(false);
+            return proceso.ExitCode;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // El usuario dijo "No" en el aviso de permisos, o el programa no existe.
+            return ResultadoProceso.NoEncontrado;
+        }
     }
 }

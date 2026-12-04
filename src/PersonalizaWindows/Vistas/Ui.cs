@@ -1,6 +1,5 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 using PersonalizaWindows.Core.Modelos;
 
 namespace PersonalizaWindows.Vistas;
@@ -21,22 +20,35 @@ internal static class Ui
         Margin = new Thickness(0, 8, 0, 0),
     };
 
+    // Se usan estilos con ThemeResource (App.xaml) para que el cambio de tema se vea al instante.
     public static TextBlock Parrafo(string texto) => new()
     {
         Text = texto,
-        TextWrapping = TextWrapping.Wrap,
-        Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
+        Style = (Style)Application.Current.Resources["EstiloTextoSecundario"],
     };
 
     public static Border Tarjeta(UIElement contenido) => new()
     {
         Child = contenido,
-        Padding = new Thickness(20),
-        CornerRadius = new CornerRadius(8),
-        Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"],
-        BorderBrush = (Brush)Application.Current.Resources["CardStrokeColorDefaultBrush"],
-        BorderThickness = new Thickness(1),
+        Style = (Style)Application.Current.Resources["EstiloTarjeta"],
     };
+
+    /// <summary>Interruptor con título y explicación debajo.</summary>
+    public static ToggleSwitch Interruptor(string titulo, bool activo, Action<bool> alCambiar)
+    {
+        var interruptor = new ToggleSwitch { Header = titulo, IsOn = activo, OnContent = "Sí", OffContent = "No" };
+        interruptor.Toggled += (_, _) => alCambiar(interruptor.IsOn);
+        return interruptor;
+    }
+
+    /// <summary>Casilla con texto que se ajusta en varias líneas.</summary>
+    public static CheckBox Casilla(string texto, bool marcada, Action<bool> alCambiar)
+    {
+        var casilla = new CheckBox { Content = new TextBlock { Text = texto, TextWrapping = TextWrapping.Wrap }, IsChecked = marcada };
+        casilla.Checked += (_, _) => alCambiar(true);
+        casilla.Unchecked += (_, _) => alCambiar(false);
+        return casilla;
+    }
 
     /// <summary>Fila de enlaces a sitios para descargar a mano.</summary>
     public static UIElement Sitios(IEnumerable<SitioRecomendado> sitios)

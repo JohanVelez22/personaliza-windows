@@ -1,0 +1,128 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
+using PersonalizaWindows.Core.Modelos;
+using PersonalizaWindows.Core.Rainmeter;
+
+namespace PersonalizaWindows.Vistas;
+
+/// <summary>Paso 4: instala Rainmeter y deja elegir skins famosas que se descargan e instalan aquí mismo.</summary>
+public sealed partial class WidgetsPagina : Page
+{
+    public WidgetsPagina()
+    {
+        InitializeComponent();
+    }
+
+    protected override void OnNavigatedTo(NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        Cuerpo.Children.Clear();
+        Cuerpo.Children.Add(Ui.Titulo("Widgets"));
+        Cuerpo.Children.Add(Ui.Parrafo("Rainmeter pone relojes, clima, música y uso del sistema sobre tu escritorio. " +
+            "Elige skins: se descargan de la página de su autor y se activan solas."));
+        Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Rainmeter));
+
+        Cuerpo.Children.Add(Ui.Subtitulo("Skins famosas"));
+        var galeria = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 280, ItemHeight = 250 };
+        foreach (var skin in CatalogoSkins.Todas)
+            galeria.Children.Add(CrearTarjeta(skin));
+        Cuerpo.Children.Add(galeria);
+
+        Cuerpo.Children.Add(Ui.Subtitulo("¿Bajaste una skin de otro sitio?"));
+        Cuerpo.Children.Add(Ui.Parrafo("Descarga el archivo .rmskin desde la página que quieras. La app lo detecta en tu carpeta " +
+            "Descargas y te ofrece instalarlo, o puedes elegirlo tú:"));
+        var elegir = new Button { Content = "Elegir archivo .rmskin…" };
+        elegir.Click += async (_, _) => await ElegirArchivoAsync();
+        Cuerpo.Children.Add(elegir);
+        Cuerpo.Children.Add(Ui.Sitios(SitiosRecomendados.Widgets));
+    }
+
+    private static UIElement CrearTarjeta(SkinRainmeter skin)
+    {
+        var panel = new StackPanel { Spacing = 4 };
+        var titulo = Ui.Subtitulo(skin.Nombre);
+        titulo.Margin = new Thickness(0);
+        panel.Children.Add(titulo);
+        panel.Children.Add(Ui.Parrafo($"de {skin.Autor} · {skin.Estilo}"));
+        var descripcion = Ui.Parrafo(skin.Descripcion);
+        descripcion.Height = 44;
+        panel.Children.Add(descripcion);
+        panel.Children.Add(Ui.Parrafo($"Licencia: {skin.Licencia}"));
+
+        var estado = Ui.Parrafo(string.Empty);
+        var barra = new ProgressBar { Visibility = Visibility.Collapsed };
+        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
+
+        if (skin.DescargaDirecta)
+        {
+            var instalar = new Button { Content = "Instalar", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+            var elegida = Ui.Casilla("Incluir en Aplicar todo", Servicios.SkinsElegidas.Contains(skin.Clave), marcada =>
+            {
+                if (marcada) Servicios.SkinsElegidas.Add(skin.Clave); else Servicios.SkinsElegidas.Remove(skin.Clave);
+            });
+            instalar.Click += async (_, _) =>
+            {
+                instalar.IsEnabled = false;
+                barra.Visibility = Visibility.Visible;
+                barra.IsIndeterminate = true;
+                estado.Text = "Preparando…";
+                estado.Text = await InstalarSkinAsync(skin, new Progress<double>(p =>
+                {
+                    barra.IsIndeterminate = false;
+                    barra.Value = p;
+                    estado.Text = $"Descargando… {p:0}%";
+                }));
+                barra.Visibility = Visibility.Collapsed;
+                instalar.IsEnabled = true;
+            };
+            botones.Children.Add(instalar);
+            panel.Children.Add(botones);
+            panel.Children.Add(elegida);
+        }
+        else
+        {
+            var abrir = new HyperlinkButton { Content = "Abrir su página para descargar", NavigateUri = new Uri(skin.Pagina) };
+            botones.Children.Add(abrir);
+            panel.Children.Add(botones);
+        }
+
+        panel.Children.Add(barra);
+        panel.Children.Add(estado);
+        var tarjeta = Ui.Tarjeta(panel);
+        tarjeta.Margin = new Thickness(0, 0, 12, 12);
+        return tarjeta;
+    }
+
+    /// <summary>Instala Rainmeter si falta y luego la skin. Devuelve el texto para mostrar.</summary>
+    internal static async Task<string> InstalarSkinAsync(SkinRainmeter skin, IProgress<double>? progreso)
+    {
+        if (!await AsegurarRainmeterAsync()) return "Primero hay que instalar Rainmeter (falló, revisa arriba).";
+        try
+        {
+            var r = await Servicios.Skins.InstalarDelCatalogoAsync(skin, progreso);
+            Servicios.Avisar($"{skin.Nombre} instalada y activada.");
+            return $"✓ Instalada y activada ({string.Join(", ", r.Carpetas)}).";
+        }
+        catch (Exception ex)
+        {
+            return $"⚠ {ex.Message}";
+        }
+    }
+
+    internal static async Task<bool> AsegurarRainmeterAsync()
+    {
+        if (await Servicios.Instalador.EstaInstaladaAsync(CatalogoHerramientas.Rainmeter)) return true;
+        var estado = await Servicios.InstalarAsync(CatalogoHerramientas.Rainmeter);
+        return estado.Fase is FaseInstalacion.Completada or FaseInstalacion.YaInstalada;
+    }
+
+    private static async Task ElegirArchivoAsync()
+    {
+        if (Servicios.Ventana is not { } ventana) return;
+        var selector = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(ventana.AppWindow.Id);
+        selector.FileTypeFilter.Add(".rmskin");
+        var archivo = await selector.PickSingleFileAsync();
+        if (archivo is not null) await ventana.InstalarRmskinAsync(archivo.Path);
+    }
+}

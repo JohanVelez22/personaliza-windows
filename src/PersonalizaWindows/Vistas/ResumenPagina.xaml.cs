@@ -1,53 +1,110 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using PersonalizaWindows.Core.Asistente;
 using PersonalizaWindows.Core.Modelos;
+using PersonalizaWindows.Core.Rainmeter;
 
 namespace PersonalizaWindows.Vistas;
 
-/// <summary>Paso 7: lista lo elegido e instala todo con un botón.</summary>
+/// <summary>Último paso: lista lo elegido en cada paso y lo aplica todo con un botón.</summary>
 public sealed partial class ResumenPagina : Page
 {
     private readonly Button _aplicar;
+    private readonly StackPanel _registro = new() { Spacing = 6 };
 
     public ResumenPagina()
     {
         InitializeComponent();
         Cuerpo.Children.Add(Ui.Titulo("Resumen"));
 
-        var claves = Servicios.Asistente.HerramientasElegidas();
-        var estilo = Servicios.EstiloElegido ?? "ninguno";
-        Cuerpo.Children.Add(Ui.Parrafo(claves.Count == 0
-            ? "Saltaste todos los pasos de instalación. Vuelve atrás si quieres instalar algo."
-            : $"Estilo: {estilo}. Se instalará lo siguiente. Windows puede pedirte permiso de administrador una vez por programa."));
+        var a = Servicios.Asistente;
+        var claves = a.HerramientasElegidas();
+        var terminal = PasoActivo(TipoPaso.Terminal);
+        var windows = PasoActivo(TipoPaso.WindowsYDetalles);
+        var skins = Servicios.SkinsElegidas.Select(CatalogoSkins.Buscar).ToList();
+        var hayAlgo = claves.Count > 0 || terminal || windows || skins.Count > 0;
+
+        Cuerpo.Children.Add(Ui.Parrafo(hayAlgo
+            ? $"Estilo: {Servicios.EstiloElegido ?? "ninguno"}. Esto es lo que se va a aplicar. Windows puede pedir permiso de administrador para algunos programas."
+            : "Saltaste todos los pasos. Vuelve atrás si quieres aplicar algo."));
 
         foreach (var clave in claves)
-        {
             Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Buscar(clave)));
-        }
+
+        var lista = new StackPanel { Spacing = 4 };
+        if (skins.Count > 0) lista.Children.Add(Ui.Parrafo("• Skins de Rainmeter: " + string.Join(", ", skins.Select(s => s.Nombre))));
+        if (terminal) lista.Children.Add(Ui.Parrafo("• Terminal: " + DescribirTerminal()));
+        if (windows) lista.Children.Add(Ui.Parrafo("• Windows: " + DescribirWindows()));
+        if (lista.Children.Count > 0) Cuerpo.Children.Add(Ui.Tarjeta(lista));
 
         _aplicar = new Button
         {
             Content = "Aplicar todo",
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
-            IsEnabled = claves.Count > 0,
+            IsEnabled = hayAlgo,
         };
-        _aplicar.Click += async (_, _) => await AplicarAsync();
+        _aplicar.Click += async (_, _) => await AplicarAsync(claves, skins, terminal, windows);
         Cuerpo.Children.Add(_aplicar);
+        Cuerpo.Children.Add(_registro);
     }
 
-    private async Task AplicarAsync()
+    private static bool PasoActivo(TipoPaso tipo)
+    {
+        var paso = Servicios.Asistente.Pasos.First(p => p.Tipo == tipo);
+        return !Servicios.Asistente.Saltados.Contains(paso.Numero);
+    }
+
+    private static string DescribirTerminal()
+    {
+        var o = Servicios.OpcionesTerminal;
+        var partes = new List<string>();
+        if (o.Acrilico) partes.Add($"acrílico al {o.Opacidad}%");
+        if (o.OhMyPosh) partes.Add($"Oh My Posh ({o.TemaOhMyPosh})");
+        if (o.Iconos) partes.Add("iconos");
+        if (o.Autocompletado) partes.Add("autocompletado");
+        if (o.Fastfetch) partes.Add("fastfetch");
+        if (o.Wsl) partes.Add("WSL");
+        return partes.Count == 0 ? "sin cambios" : string.Join(", ", partes);
+    }
+
+    private static string DescribirWindows()
+    {
+        var o = Servicios.OpcionesWindows;
+        var partes = new List<string> { o.ModoOscuro ? "modo oscuro" : "modo claro" };
+        if (o.Transparencias) partes.Add("transparencias");
+        if (o.AcentoDesdeFondo) partes.Add("acento del fondo");
+        if (o.BarraTransparente) partes.Add("barra transparente");
+        return string.Join(", ", partes);
+    }
+
+    private async Task AplicarAsync(IReadOnlyList<string> claves, List<SkinRainmeter> skins, bool terminal, bool windows)
     {
         _aplicar.IsEnabled = false;
-        var errores = 0;
-        foreach (var clave in Servicios.Asistente.HerramientasElegidas())
+        _registro.Children.Clear();
+        void Anotar(string texto) => _registro.Children.Add(Ui.Parrafo(texto));
+
+        foreach (var clave in claves)
         {
-            if (Servicios.Estados.TryGetValue(clave, out var e) &&
-                e.Fase is FaseInstalacion.YaInstalada or FaseInstalacion.Completada)
+            if (Servicios.Estados.TryGetValue(clave, out var e) && e.Fase is FaseInstalacion.YaInstalada or FaseInstalacion.Completada)
                 continue;
             var final = await Servicios.InstalarAsync(CatalogoHerramientas.Buscar(clave));
-            if (final.Fase == FaseInstalacion.Error) errores++;
+            Anotar($"{(final.Fase == FaseInstalacion.Error ? "⚠" : "✓")} {final.Mensaje}");
         }
-        _aplicar.Content = errores == 0 ? "¡Listo!" : $"Terminado con {errores} error(es)";
-        _aplicar.IsEnabled = errores > 0;
+
+        foreach (var skin in skins)
+            Anotar($"{skin.Nombre}: {await WidgetsPagina.InstalarSkinAsync(skin, null)}");
+
+        if (terminal)
+        {
+            var tareas = new StackPanel { Spacing = 4 };
+            _registro.Children.Add(tareas);
+            await TerminalPagina.AplicarAsync(tareas);
+        }
+
+        if (windows) Anotar(await WindowsPagina.AplicarAsync());
+
+        _aplicar.Content = "¡Listo! Aplicar otra vez";
+        _aplicar.IsEnabled = true;
+        Servicios.Avisar("Personalización aplicada.");
     }
 }
