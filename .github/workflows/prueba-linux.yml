@@ -27,8 +27,12 @@ jobs:
           - imagen: archlinux:latest
             preparar: pacman -Syu --noconfirm ca-certificates curl git icu tar gzip
           - imagen: opensuse/tumbleweed
-            preparar: zypper --non-interactive install ca-certificates curl git libicu tar gzip findutils bash bash-sh
-    container: ${{ matrix.imagen }}
+            preparar: zypper --non-interactive install ca-certificates curl git libicu tar gzip findutils
+    container:
+      image: ${{ matrix.imagen }}
+      # La imagen de openSUSE no declara PATH: sin esto, al añadir .NET al PATH desaparece /bin y no hay "sh".
+      env:
+        PATH: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     steps:
       - name: Requisitos del contenedor
         run: ${{ matrix.preparar }}

@@ -1,33 +1,38 @@
-# Personaliza Windows
+<img src="src/PersonalizaWindows/Assets/logo.png" width="96" alt="Logo de WolfCore Engine" align="right">
+
+# WolfCore Engine
 
 App de Windows para dejar tu escritorio a tu gusto en pocos clics, con un asistente paso a paso y sin salir de la ventana: fondos animados con **Lively Wallpaper**, widgets con **Rainmeter** y mods de la barra de tareas con **Windhawk**.
 
-> **Estado: prototipo avanzado (v0.3).** El asistente de 9 pasos instala, previsualiza y configura todo desde la app. Faltan las fuentes del sistema y los mods de Windhawk con interruptores.
+> **Estado: prototipo avanzado (v0.4).** El asistente de 9 pasos analiza tu equipo, recomienda, instala, previsualiza y configura todo desde la app. Faltan las fuentes del sistema y los mods de Windhawk con interruptores.
 
-**Descargar:** [PersonalizaWindows-win-x64.zip](https://github.com/JohanVelez22/personaliza-windows/releases/latest/download/PersonalizaWindows-win-x64.zip) (descomprimir y abrir `PersonalizaWindows.exe`; no necesita instalarse).
+**Descargar:** [WolfCoreEngine-win-x64.zip](https://github.com/JohanVelez22/personaliza-windows/releases/latest/download/WolfCoreEngine-win-x64.zip) (descomprimir y abrir `WolfCoreEngine.exe`; no necesita instalarse).
 
 ## Qué hace
 
 | Paso | Pantalla | Qué hace |
 |---|---|---|
-| 1 | Bienvenida | Revisa tu Windows y qué programas ya tienes. |
-| 2 | Plantilla | **9 plantillas** por tipo de usuario (Minimalista, Gamer/Neón, Programador, Estilo macOS, Productivo, Estudiante, Creativo/Lo-fi, Anime, Hacker/Cyberpunk). Muestra qué incluye cada una con vistas previas y rellena los demás pasos. |
+| 1 | Bienvenida | **Analiza tu equipo** (Windows, procesador, RAM, gráfica, pantalla, disco y virtualización), da consejos y sugiere la plantilla y el fondo que mejor le van, con un botón **Usar lo recomendado**. También muestra qué programas ya tienes. |
+| 2 | Plantilla | **9 plantillas** por tipo de usuario (Minimalista, Gamer/Neón, Programador, Estilo macOS, Productivo, Estudiante, Creativo/Lo-fi, Anime, Hacker/Cyberpunk). Muestra qué incluye cada una con vistas previas, marca la recomendada para tu equipo y rellena los demás pasos. **Mis plantillas**: guarda tu combinación, edítala (nombre, descripción, colores, tema), actualízala, duplícala, elimínala, y **expórtala o impórtala** como `.wolfcore.json`. |
 | 3 | Fondo animado | Galería con **vista previa en vivo**: 6 animaciones propias (Vidrio líquido, Aurora, Synthwave, Galaxia, Ondas, Lluvia digital; se adaptan a 4K) y videos **4K de la NASA**. Se aplican con **Lively Wallpaper** sin abrir su ventana. Pausar, reanudar o quitar el fondo. DesktopHut, MoeWalls y otros se abren en un navegador dentro de la app. |
 | 4 | Widgets | Instala **Rainmeter** y una galería de 11 skins famosas con su captura: las de GitHub se descargan, instalan y activan sin salir de la app. |
 | 5 | Barra y ventanas | Instala **Windhawk**. Enlace al catálogo de mods. |
 | 6 | Terminal | Windows Terminal con **acrílico** y opacidad, **PowerShell 7**, **Oh My Posh** (7 temas, **con imagen de cada tema**) con Meslo Nerd Font, **Terminal-Icons**, **autocompletado con el historial** en lista, **fastfetch** y comandos al estilo Linux. Vista previa en vivo. |
-| 7 | Sandbox y Linux | Activa **Windows Sandbox** (por PowerShell o abriendo Características de Windows, con instrucciones) e instala **WSL con Ubuntu**. Luego instala dentro de Ubuntu 17 herramientas de terminal: fastfetch, neofetch, cmatrix, btop, htop, tty-clock, cbonsai, lavat, pipes.sh, asciiquarium, cowsay, figlet, toilet, lolcat, fortune, sl y hollywood, con atajos (`matrix`, `reloj`, `lava`, `bonsai`, `acuario`, `tuberias`). |
+| 7 | Sandbox y Linux | Activa **Windows Sandbox** (por PowerShell o abriendo Características de Windows, con instrucciones). Si tienes Windows Home, **pasa a Pro** sin reinstalar (con tu clave de Pro o con la genérica de Microsoft), con todas las advertencias de licencia, y luego te dice si falta activar. Instala **WSL con la distribución que elijas** de la lista oficial (Ubuntu, Debian, Kali, Fedora, Arch, openSUSE…). Luego instala dentro de ella (con apt, dnf, pacman o zypper) 17 herramientas de terminal: fastfetch, neofetch, cmatrix, btop, htop, tty-clock, cbonsai, lavat, pipes.sh, asciiquarium, cowsay, figlet, toilet, lolcat, fortune, sl y hollywood, con atajos (`matrix`, `reloj`, `lava`, `bonsai`, `acuario`, `tuberias`). |
 | 8 | Windows y detalles | Modo oscuro, transparencias, acento tomado del fondo, acento en la barra, barra transparente (TranslucentTB) y **Volver a como estaba**. |
 | 9 | Resumen | **Aplicar todo** con un botón, con progreso de cada tarea. |
 
 Además:
 
 - **Mis programas** (botón arriba): versión instalada de cada programa, **Abrir**, **Actualizar** y **Desinstalar** con winget; encender o apagar cada skin de Rainmeter; pausar o quitar el fondo animado; abrir Ubuntu, la terminal o Windows Sandbox; deshacer los cambios de Windows.
-- **Tema claro, oscuro o del sistema** y fondo **Mica, Mica intensa o acrílico** (botón arriba a la derecha).
+- **Apariencia** (botón arriba): **19 temas** para la app, 10 populares (WolfCore, Catppuccin, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One Dark, Solarized, GitHub) y 9 degradados por tipo de usuario (Neón gamer, Código nocturno, Terminal verde, Enfoque, Oficina clara, Grafito, Aqua, Atardecer lo-fi, Sakura). El tema puede cambiar solo al elegir una plantilla. Todos cumplen el contraste AA. También modo claro/oscuro/sistema, **Mica, Mica intensa o acrílico** e intensidad del degradado.
 - **Detección de descargas:** si bajas un `.rmskin` o un video desde cualquier sitio, la app lo ve en tu carpeta Descargas y te ofrece instalar la skin o ponerlo de fondo con Lively.
 - Antes de tocar tu perfil de PowerShell o los ajustes de Windows Terminal se guarda una copia (`*.respaldo-personaliza-FECHA`). El bloque que añade la app va entre `# >>> PersonalizaWindows >>>` y `# <<< PersonalizaWindows <<<`.
 
 ## Seguridad
+
+- Las plantillas importadas se validan (tamaño, formato, que cada skin, fondo, tema y distribución exista); un archivo malo no se guarda.
+- El paso a Pro solo se ofrece en Windows Home, valida la clave y no hace nada sin tu confirmación y el permiso de administrador.
 
 - winget con IDs validados; límites de tiempo para que nada se quede colgado.
 - Instaladores de respaldo solo desde el repositorio oficial en GitHub, con tamaño y huella **SHA-256** comprobados.
@@ -41,8 +46,9 @@ Además:
 - **Pruebas de la lógica** (xUnit): instalación, seguridad, terminal, `.rmskin`, registro con deshacer.
 - **Enlaces del catálogo**: comprueban en internet que cada skin e instalador sigue disponible.
 - **Prueba real en Windows** (GitHub Actions): instala de verdad Rainmeter, Lively, Windhawk, una skin y la terminal en una máquina limpia, pone un fondo animado propio con Lively y lee las versiones como "Mis programas".
-- **Prueba en Ubuntu** (24.04 y 26.04): instala de verdad las 17 herramientas de terminal de Linux.
-- **Capturas**: la app se abre en Windows y fotografía cada paso en tema claro y oscuro (rama `capturas`).
+- **Prueba en 7 distribuciones** (Ubuntu 24.04 y 26.04, Debian 13, Kali, Fedora, Arch y openSUSE): instala de verdad las herramientas de terminal de Linux.
+- **Equipo, temas, plantillas y Home→Pro**: lectura del hardware (también en un Windows real), recomendaciones, contraste de los 19 temas, importación de archivos malos o peligrosos y el cambio de edición sin ejecutar nada si no se puede.
+- **Capturas**: la app se abre en Windows y fotografía cada paso en tema claro y oscuro, con varios temas y en ventanas de 1024×700 y 1600×1000 (rama `capturas`).
 
 ### Cómo instala
 
@@ -61,7 +67,7 @@ Windows puede pedir permiso de administrador (UAC) una vez por programa.
 
 ## Descargar y probar sin compilar
 
-Cada vez que se sube código, GitHub Actions compila la app en Windows. Entra en la pestaña **Actions**, abre la última ejecución verde de **Compilar** y descarga el artefacto `PersonalizaWindows-win-x64`. Descomprímelo y abre `PersonalizaWindows.exe` (no necesita instalar nada más).
+Cada vez que se sube código, GitHub Actions compila la app en Windows. Entra en la pestaña **Actions**, abre la última ejecución verde de **Compilar** y descarga el artefacto `WolfCoreEngine-win-x64`. Descomprímelo y abre `WolfCoreEngine.exe` (no necesita instalar nada más).
 
 ## Compilar en tu PC
 
@@ -88,7 +94,10 @@ Con Visual Studio: abre `PersonalizaWindows.slnx`, elige la plataforma **x64**, 
 src/PersonalizaWindows.Core/   Lógica sin interfaz (se prueba en cualquier sistema)
   Modelos/                     Catálogo de herramientas y sitios recomendados
   Instalacion/                 winget, instalador oficial y orquestador
-  Asistente/                   Los 7 pasos: Atrás, Saltar, Siguiente
+  Asistente/                   Los 9 pasos: Atrás, Saltar, Siguiente
+  Equipo/                      Lectura del hardware y recomendaciones
+  Apariencia/                  Temas de la app y contraste de colores
+  Plantillas/                  Plantillas del catálogo y propias
 src/PersonalizaWindows/        App WinUI 3 (.NET 10, Windows App SDK, sin MSIX)
   Vistas/                      Una pantalla por paso
 tests/PersonalizaWindows.Core.Tests/   Pruebas xUnit
