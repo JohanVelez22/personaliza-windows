@@ -78,7 +78,7 @@ public sealed partial class AparienciaPagina : Page
 
     private UIElement Galeria(IEnumerable<TemaVisual?> temas)
     {
-        var panel = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 214, ItemHeight = 150 };
+        var panel = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 214, ItemHeight = 172 };
         foreach (var t in temas) panel.Children.Add(CrearTarjeta(t));
         return panel;
     }
@@ -103,7 +103,7 @@ public sealed partial class AparienciaPagina : Page
             Child = new TextBlock
             {
                 Text = "Aceptar", FontSize = 12,
-                Foreground = t is null ? (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"] : new SolidColorBrush(Ui.Color(t.Relleno.TextoEncima.Hex)),
+                Foreground = t is null ? (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"] : new SolidColorBrush(Ui.Color(t.TextoRelleno.Hex)),
             },
         };
         muestra.Children.Add(boton);
@@ -113,7 +113,9 @@ public sealed partial class AparienciaPagina : Page
         var vidrio = new Border
         {
             Margin = new Thickness(12, 12, 12, 0), Padding = new Thickness(10), CornerRadius = new CornerRadius(6), Height = 52,
-            Background = new SolidColorBrush(t?.Oscuro == false ? Windows.UI.Color.FromArgb(150, 255, 255, 255) : Windows.UI.Color.FromArgb(90, 0, 0, 0)),
+            Background = t is null
+                ? (Brush)Application.Current.Resources["LayerFillColorDefaultBrush"]
+                : new SolidColorBrush(t.Oscuro ? Windows.UI.Color.FromArgb(90, 0, 0, 0) : Windows.UI.Color.FromArgb(150, 255, 255, 255)),
             Child = muestra,
         };
 

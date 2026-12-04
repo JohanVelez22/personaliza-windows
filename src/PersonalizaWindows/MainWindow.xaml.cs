@@ -173,8 +173,8 @@ public sealed partial class MainWindow : Window
             recursos["AccentTextFillColorTertiaryBrush"] = texto;
             recursos["HyperlinkButtonForeground"] = texto;
             recursos["HyperlinkButtonForegroundPointerOver"] = texto;
-            recursos["TextOnAccentFillColorPrimaryBrush"] = new SolidColorBrush(Color(tema.Relleno.TextoEncima));
-            recursos["TextOnAccentFillColorSecondaryBrush"] = new SolidColorBrush(Color(tema.Relleno.TextoEncima, 179));
+            recursos["TextOnAccentFillColorPrimaryBrush"] = new SolidColorBrush(Color(tema.TextoRelleno));
+            recursos["TextOnAccentFillColorSecondaryBrush"] = new SolidColorBrush(Color(tema.TextoRelleno, 179));
 
             var degradado = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
             var colores = tema.ColoresDegradado;

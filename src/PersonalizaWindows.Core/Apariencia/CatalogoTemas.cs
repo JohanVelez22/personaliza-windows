@@ -84,15 +84,20 @@ public sealed record TemaVisual
 
     public ColorRgb ColorAcento => ColorRgb.Desde(Acento);
 
-    /// <summary>Acento para rellenos (botones principales): con texto encima legible (4.5:1).</summary>
+    /// <summary>
+    /// Texto sobre los rellenos de acento: blanco como en Windows, salvo en acentos muy claros (verde fósforo, pastel), que llevan negro.
+    /// </summary>
+    public ColorRgb TextoRelleno => ColorAcento.Luminancia < 0.3 ? ColorRgb.Blanco : ColorRgb.Negro;
+
+    /// <summary>Acento para rellenos (botones principales), oscurecido o aclarado lo justo para que su texto se lea (4.5:1).</summary>
     public ColorRgb Relleno
     {
         get
         {
             var c = ColorAcento;
-            // Si ni blanco ni negro se leen bien encima, se ajusta el tono hacia el extremo que lo arregla.
-            for (var i = 0; i < 25 && ColorRgb.Contraste(c, c.TextoEncima) < 4.5; i++)
-                c = c.TextoEncima == ColorRgb.Blanco ? c.Oscurecer(0.06) : c.Aclarar(0.06);
+            var texto = TextoRelleno;
+            for (var i = 0; i < 40 && ColorRgb.Contraste(c, texto) < 4.5; i++)
+                c = texto == ColorRgb.Blanco ? c.Oscurecer(0.04) : c.Aclarar(0.04);
             return c;
         }
     }

@@ -27,7 +27,7 @@ public class TemasAppTests
         var t = CatalogoTemas.Buscar(clave)!;
         Assert.InRange(t.Degradado.Count, 2, 3);
         // Texto sobre botón de acento y acento sobre el fondo: WCAG AA (4.5:1).
-        Assert.True(ColorRgb.Contraste(t.Relleno, t.Relleno.TextoEncima) >= 4.5, $"{clave}: botón {t.Relleno.Hex}");
+        Assert.True(ColorRgb.Contraste(t.Relleno, t.TextoRelleno) >= 4.5, $"{clave}: botón {t.Relleno.Hex}");
         Assert.True(ColorRgb.Contraste(t.TextoAcento, t.FondoBase) >= 4.5, $"{clave}: texto {t.TextoAcento.Hex}");
         // El degradado debe ir con el modo: oscuro en temas oscuros y claro en los claros, para que el texto normal se lea.
         foreach (var c in t.ColoresDegradado)
