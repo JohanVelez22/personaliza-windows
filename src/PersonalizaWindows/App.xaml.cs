@@ -9,6 +9,11 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UnhandledException += (_, e) =>
+        {
+            var registro = Path.Combine(Path.GetTempPath(), "PersonalizaWindows-error.txt");
+            File.AppendAllText(registro, e.Exception + Environment.NewLine);
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)

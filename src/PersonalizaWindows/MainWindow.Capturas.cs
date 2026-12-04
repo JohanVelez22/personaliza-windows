@@ -12,9 +12,11 @@ public sealed partial class MainWindow
     /// <summary>Recorre los 7 pasos, guarda una imagen PNG de cada uno y cierra la app.</summary>
     public async Task CapturarPasosAsync(string carpeta, bool oscuro)
     {
+        Directory.CreateDirectory(carpeta);
         try
         {
             Directory.CreateDirectory(carpeta);
+            await File.AppendAllTextAsync(Path.Combine(carpeta, "registro.txt"), $"Inicio {DateTime.Now:O}{Environment.NewLine}");
             Raiz.RequestedTheme = oscuro ? ElementTheme.Dark : ElementTheme.Light;
             // La captura no incluye el efecto Mica: se usa el fondo sólido del tema.
             Raiz.Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
@@ -27,6 +29,10 @@ public sealed partial class MainWindow
                 await Task.Delay(i == 0 ? 6000 : 3000); // deja que winget termine de comprobar
                 await GuardarAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}.png"));
             }
+        }
+        catch (Exception ex)
+        {
+            await File.AppendAllTextAsync(Path.Combine(carpeta, "error.txt"), ex + Environment.NewLine);
         }
         finally
         {
