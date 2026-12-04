@@ -2,23 +2,27 @@
 
 App de Windows para dejar tu escritorio a tu gusto en pocos clics, con un asistente paso a paso y sin salir de la ventana: fondos animados con **Lively Wallpaper**, widgets con **Rainmeter** y mods de la barra de tareas con **Windhawk**.
 
-> **Estado: prototipo avanzado.** El asistente de 8 pasos instala y configura todo desde la app. Faltan la galería de fondos animados y las fuentes.
+> **Estado: prototipo avanzado (v0.3).** El asistente de 9 pasos instala, previsualiza y configura todo desde la app. Faltan las fuentes del sistema y los mods de Windhawk con interruptores.
+
+**Descargar:** [PersonalizaWindows-win-x64.zip](https://github.com/JohanVelez22/personaliza-windows/releases/latest/download/PersonalizaWindows-win-x64.zip) (descomprimir y abrir `PersonalizaWindows.exe`; no necesita instalarse).
 
 ## Qué hace
 
 | Paso | Pantalla | Qué hace |
 |---|---|---|
 | 1 | Bienvenida | Revisa tu Windows y qué programas ya tienes. |
-| 2 | Estilo | 5 estilos (Minimalista, Gamer/Neón, Anime, macOS, Productivo). Por ahora solo recuerda la elección. |
-| 3 | Fondo animado | Instala **Lively Wallpaper**. Enlaces a DesktopHut, MotionBGs, Moewalls y Wallhaven. |
-| 4 | Widgets | Instala **Rainmeter** y una galería de 11 skins famosas: las de GitHub se descargan, instalan y activan sin salir de la app. |
+| 2 | Plantilla | **9 plantillas** por tipo de usuario (Minimalista, Gamer/Neón, Programador, Estilo macOS, Productivo, Estudiante, Creativo/Lo-fi, Anime, Hacker/Cyberpunk). Muestra qué incluye cada una con vistas previas y rellena los demás pasos. |
+| 3 | Fondo animado | Galería con **vista previa en vivo**: 6 animaciones propias (Vidrio líquido, Aurora, Synthwave, Galaxia, Ondas, Lluvia digital; se adaptan a 4K) y videos **4K de la NASA**. Se aplican con **Lively Wallpaper** sin abrir su ventana. Pausar, reanudar o quitar el fondo. DesktopHut, MoeWalls y otros se abren en un navegador dentro de la app. |
+| 4 | Widgets | Instala **Rainmeter** y una galería de 11 skins famosas con su captura: las de GitHub se descargan, instalan y activan sin salir de la app. |
 | 5 | Barra y ventanas | Instala **Windhawk**. Enlace al catálogo de mods. |
-| 6 | Terminal | Windows Terminal con **acrílico** y opacidad, **PowerShell 7**, **Oh My Posh** (7 temas) con Meslo Nerd Font, **Terminal-Icons**, **autocompletado con el historial** en lista, **fastfetch** (logo ASCII), comandos al estilo Linux y **WSL** opcional. Vista previa en vivo. |
-| 7 | Windows y detalles | Modo oscuro, transparencias, acento tomado del fondo, acento en la barra, barra transparente (TranslucentTB) y **Volver a como estaba**. |
-| 8 | Resumen | **Aplicar todo** con un botón, con progreso de cada tarea. |
+| 6 | Terminal | Windows Terminal con **acrílico** y opacidad, **PowerShell 7**, **Oh My Posh** (7 temas, **con imagen de cada tema**) con Meslo Nerd Font, **Terminal-Icons**, **autocompletado con el historial** en lista, **fastfetch** y comandos al estilo Linux. Vista previa en vivo. |
+| 7 | Sandbox y Linux | Activa **Windows Sandbox** (por PowerShell o abriendo Características de Windows, con instrucciones) e instala **WSL con Ubuntu**. Luego instala dentro de Ubuntu 17 herramientas de terminal: fastfetch, neofetch, cmatrix, btop, htop, tty-clock, cbonsai, lavat, pipes.sh, asciiquarium, cowsay, figlet, toilet, lolcat, fortune, sl y hollywood, con atajos (`matrix`, `reloj`, `lava`, `bonsai`, `acuario`, `tuberias`). |
+| 8 | Windows y detalles | Modo oscuro, transparencias, acento tomado del fondo, acento en la barra, barra transparente (TranslucentTB) y **Volver a como estaba**. |
+| 9 | Resumen | **Aplicar todo** con un botón, con progreso de cada tarea. |
 
 Además:
 
+- **Mis programas** (botón arriba): versión instalada de cada programa, **Abrir**, **Actualizar** y **Desinstalar** con winget; encender o apagar cada skin de Rainmeter; pausar o quitar el fondo animado; abrir Ubuntu, la terminal o Windows Sandbox; deshacer los cambios de Windows.
 - **Tema claro, oscuro o del sistema** y fondo **Mica, Mica intensa o acrílico** (botón arriba a la derecha).
 - **Detección de descargas:** si bajas un `.rmskin` o un video desde cualquier sitio, la app lo ve en tu carpeta Descargas y te ofrece instalar la skin o ponerlo de fondo con Lively.
 - Antes de tocar tu perfil de PowerShell o los ajustes de Windows Terminal se guarda una copia (`*.respaldo-personaliza-FECHA`). El bloque que añade la app va entre `# >>> PersonalizaWindows >>>` y `# <<< PersonalizaWindows <<<`.
@@ -29,12 +33,15 @@ Además:
 - Instaladores de respaldo solo desde el repositorio oficial en GitHub, con tamaño y huella **SHA-256** comprobados.
 - Los `.rmskin` se instalan con un lector propio que impide escribir fuera de la carpeta de Rainmeter. Los plugins (DLL) de archivos sueltos solo se instalan si lo confirmas.
 - Los ajustes de Windows solo tocan `HKEY_CURRENT_USER` y se pueden deshacer.
+- Los videos de fondo solo se descargan por https desde la NASA, con límite de tamaño, y se comprueba que no haya redirecciones a otro sitio.
+- Sandbox y WSL se activan con un único permiso de administrador y un script codificado que no se puede cambiar antes de ejecutarse.
 
 ## Pruebas
 
 - **Pruebas de la lógica** (xUnit): instalación, seguridad, terminal, `.rmskin`, registro con deshacer.
 - **Enlaces del catálogo**: comprueban en internet que cada skin e instalador sigue disponible.
-- **Prueba real en Windows** (GitHub Actions): instala de verdad Rainmeter, Lively, Windhawk, una skin y la terminal en una máquina limpia.
+- **Prueba real en Windows** (GitHub Actions): instala de verdad Rainmeter, Lively, Windhawk, una skin y la terminal en una máquina limpia, pone un fondo animado propio con Lively y lee las versiones como "Mis programas".
+- **Prueba en Ubuntu** (24.04 y 26.04): instala de verdad las 17 herramientas de terminal de Linux.
 - **Capturas**: la app se abre en Windows y fotografía cada paso en tema claro y oscuro (rama `capturas`).
 
 ### Cómo instala
@@ -89,15 +96,18 @@ tests/PersonalizaWindows.Core.Tests/   Pruebas xUnit
 
 ## Próximos pasos
 
-- Galería de fondos (biblioteca de Lively, NASA, Wikimedia Commons, Openverse) con vista previa.
-- Navegador integrado (WebView2) para DesktopHut y compañía.
 - Mods de Windhawk con interruptores.
 - Fuentes por usuario con vista previa.
-- Que el estilo del paso 2 preseleccione todo; perfiles de un clic y botón "Sorpréndeme".
+- Más fondos (Wikimedia Commons, Openverse, películas abiertas de Blender) y botón "Sorpréndeme".
 
 ## Contenido de terceros
 
 La app no guarda copias de skins, fondos ni fuentes: los descarga desde su fuente oficial o abre el sitio para que tú descargues según sus reglas. Cada programa conserva su propia licencia.
+
+- Los 6 fondos animados de `Assets/Fondos` son obra de este proyecto (MIT).
+- Las imágenes de los temas de Oh My Posh salen de las vistas previas oficiales de ohmyposh.dev (MIT).
+- Los videos de la NASA son obras del gobierno de EE. UU. (dominio público); se cita a la NASA como fuente.
+- Las capturas de las skins se muestran desde la página de cada autor; la app no las copia.
 
 ## Licencia
 
