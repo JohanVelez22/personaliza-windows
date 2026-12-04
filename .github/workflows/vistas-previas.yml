@@ -1,0 +1,33 @@
+name: Vistas previas
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ['herramientas/vistas-previas/**']
+
+permissions:
+  contents: write
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir -p salida && herramientas/vistas-previas/generar.sh salida | tee salida/lista.txt
+      - name: Revisar imágenes de skins
+        run: |
+          grep '^skin ' salida/lista.txt | while read -r _ clave url; do
+            n=$(ls salida/skins | grep -c "^$clave-" || true)
+            ext=$(echo "$url" | grep -oE '\.(png|jpe?g|gif|webp)' | head -1)
+            curl -fsSL -o "salida/skins/$clave-$n$ext" "$url" && echo "ok $clave $url $(stat -c %s "salida/skins/$clave-$n$ext")" || echo "falla $clave $url"
+          done | tee -a salida/lista.txt
+      - name: Subir a la rama vistas-previas
+        run: |
+          cd salida
+          git init -q -b vistas-previas
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add -A; git commit -qm "Vistas previas $GITHUB_SHA"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" vistas-previas

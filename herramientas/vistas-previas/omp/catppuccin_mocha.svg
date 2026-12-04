@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1083.36" height="143.83" viewBox="0 0 1083.36 143.83" font-family="Victor Mono" font-size="16px">
+<rect class="omp-window-shadow" x="4" y="4" width="1079.36" height="139.83" rx="4" fill="#ffffff" fill-opacity="0.72"></rect>
+<path class="omp-window-header" fill="#2b2b2b" d="M 4,0 H 1075.36 A 4,4 0 0 1 1079.36,4 V 26.67 H 0 V 4 A 4,4 0 0 1 4,0 Z"></path>
+<path class="omp-window-content" fill="#151515" d="M 0,26.67 H 1079.36 V 135.83 A 4,4 0 0 1 1075.36,139.83 H 4 A 4,4 0 0 1 0,135.83 Z"></path>
+<line class="omp-window-divider" x1="0" y1="26.67" x2="1079.36" y2="26.67" stroke="#ffffff" stroke-width="1" stroke-opacity="0.8"></line>
+<rect class="omp-window" x="0.5" y="0.5" width="1078.36" height="138.83" rx="4" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.8"></rect>
+<text xml:space="preserve" class="omp-window-control" x="1002.03" y="18.47" font-size="14.67px" fill="#cfcfcf" text-anchor="middle">−</text>
+<text xml:space="preserve" class="omp-window-control" x="1032.69" y="18.47" font-size="14.67px" fill="#cfcfcf" text-anchor="middle">▢</text>
+<text xml:space="preserve" class="omp-window-control" x="1063.36" y="18.47" font-size="14.67px" fill="#cfcfcf" text-anchor="middle">×</text>
+<text xml:space="preserve" x="16" y="62.96" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#acb0be"> </text>
+<text xml:space="preserve" x="33.46" y="62.96" textLength="183.29" lengthAdjust="spacingAndGlyphs" fill="#89b4fa">alice@contoso-devbox </text>
+<text xml:space="preserve" x="216.74" y="62.96" textLength="148.38" lengthAdjust="spacingAndGlyphs" fill="#f5c2e7">~/dev/oh-my-posh </text>
+<text xml:space="preserve" x="365.12" y="62.96" textLength="52.37" lengthAdjust="spacingAndGlyphs" fill="#b4befe">main </text>
+<text xml:space="preserve" x="417.49" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#acb0be"></text>
+<text xml:space="preserve" x="426.22" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#acb0be"> </text>
+<text xml:space="preserve" x="434.94" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ffffff">_</text>
+<text xml:space="preserve" x="16" y="117.07" textLength="104.74" lengthAdjust="spacingAndGlyphs" fill="#ffffff" font-weight="bold">ohmyposh.dev</text>
+</svg>

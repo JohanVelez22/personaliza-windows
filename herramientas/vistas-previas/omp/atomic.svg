@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1083.36" height="224.99" viewBox="0 0 1083.36 224.99" font-family="Victor Mono" font-size="16px">
+<rect class="omp-window-shadow" x="4" y="4" width="1079.36" height="220.99" rx="4" fill="#ffffff" fill-opacity="0.72"></rect>
+<path class="omp-window-header" fill="#2b2b2b" d="M 4,0 H 1075.36 A 4,4 0 0 1 1079.36,4 V 26.67 H 0 V 4 A 4,4 0 0 1 4,0 Z"></path>
+<path class="omp-window-content" fill="#151515" d="M 0,26.67 H 1079.36 V 216.99 A 4,4 0 0 1 1075.36,220.99 H 4 A 4,4 0 0 1 0,216.99 Z"></path>
+<line class="omp-window-divider" x1="0" y1="26.67" x2="1079.36" y2="26.67" stroke="#ffffff" stroke-width="1" stroke-opacity="0.8"></line>
+<rect class="omp-window" x="0.5" y="0.5" width="1078.36" height="219.99" rx="4" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.8"></rect>
+<text xml:space="preserve" class="omp-window-control" x="1002.03" y="18.47" font-size="14.67px" fill="#cfcfcf" text-anchor="middle">−</text>
+<text xml:space="preserve" class="omp-window-control" x="1032.69" y="18.47" font-size="14.67px" fill="#cfcfcf" text-anchor="middle">▢</text>
+<text xml:space="preserve" class="omp-window-control" x="1063.36" y="18.47" font-size="14.67px" fill="#cfcfcf" text-anchor="middle">×</text>
+<text xml:space="preserve" x="16" y="62.96" textLength="26.18" lengthAdjust="spacingAndGlyphs" fill="#0077c2">╭─</text>
+<rect x="42.18" y="45.39" width="52.37" height="22.78" fill="#0077c2"></rect>
+<text xml:space="preserve" x="42.18" y="62.96" textLength="52.37" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> zsh </text>
+<rect x="94.55" y="45.39" width="8.73" height="22.78" fill="#ef5350"></rect>
+<text xml:space="preserve" x="94.55" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#0077c2"></text>
+<rect x="103.28" y="45.39" width="26.18" height="22.78" fill="#ef5350"></rect>
+<text xml:space="preserve" x="103.28" y="62.96" textLength="26.18" lengthAdjust="spacingAndGlyphs" fill="#fffb38">  </text>
+<rect x="129.46" y="45.39" width="8.73" height="22.78" fill="#ff9248"></rect>
+<text xml:space="preserve" x="129.46" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ef5350"></text>
+<rect x="138.19" y="45.39" width="157.1" height="22.78" fill="#ff9248"></rect>
+<text xml:space="preserve" x="138.19" y="62.96" textLength="157.1" lengthAdjust="spacingAndGlyphs" fill="#2d3436">​​~/dev/oh-my-posh</text>
+<rect x="295.3" y="45.39" width="8.73" height="22.78" fill="#ffeb95"></rect>
+<text xml:space="preserve" x="295.3" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ff9248"></text>
+<rect x="304.02" y="45.39" width="174.56" height="22.78" fill="#ffeb95"></rect>
+<text xml:space="preserve" x="304.02" y="62.96" textLength="174.56" lengthAdjust="spacingAndGlyphs" fill="#011627"> main ↑1  +2 ~1 |</text>
+<rect x="478.58" y="45.39" width="43.64" height="22.78" fill="#ffeb95"></rect>
+<text xml:space="preserve" x="478.58" y="62.96" textLength="43.64" lengthAdjust="spacingAndGlyphs" fill="#ef5350">  +1</text>
+<rect x="522.22" y="45.39" width="8.73" height="22.78" fill="#ffeb95"></rect>
+<text xml:space="preserve" x="522.22" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#011627"> </text>
+<rect x="530.95" y="45.39" width="8.73" height="22.78" fill="#83769c"></rect>
+<text xml:space="preserve" x="530.95" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ffeb95"></text>
+<rect x="539.68" y="45.39" width="69.82" height="22.78" fill="#83769c"></rect>
+<text xml:space="preserve" x="539.68" y="62.96" textLength="69.82" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> ​734ms⠀</text>
+<text xml:space="preserve" x="609.5" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#83769c"></text>
+<text xml:space="preserve" x="618.23" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#303030"></text>
+<rect x="626.96" y="45.39" width="78.55" height="22.78" fill="#303030"></rect>
+<text xml:space="preserve" x="626.96" y="62.96" textLength="78.55" lengthAdjust="spacingAndGlyphs" fill="#3c873a"> 24.12.0</text>
+<text xml:space="preserve" x="705.51" y="62.96" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#303030"> </text>
+<text xml:space="preserve" x="722.97" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#306998"></text>
+<rect x="731.7" y="45.39" width="122.19" height="22.78" fill="#306998"></rect>
+<text xml:space="preserve" x="731.7" y="62.96" textLength="122.19" lengthAdjust="spacingAndGlyphs" fill="#ffe873"> .venv 3.12.4</text>
+<text xml:space="preserve" x="853.89" y="62.96" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#306998"> </text>
+<text xml:space="preserve" x="871.34" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#0e8ac8"></text>
+<rect x="880.07" y="45.39" width="69.82" height="22.78" fill="#0e8ac8"></rect>
+<text xml:space="preserve" x="880.07" y="62.96" textLength="69.82" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> 21.0.5</text>
+<text xml:space="preserve" x="949.9" y="62.96" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#0e8ac8"> </text>
+<text xml:space="preserve" x="967.35" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#0e0e0e"></text>
+<rect x="976.08" y="45.39" width="78.55" height="22.78" fill="#0e0e0e"></rect>
+<text xml:space="preserve" x="976.08" y="62.96" textLength="78.55" lengthAdjust="spacingAndGlyphs" fill="#0d6da8"> 9.0.101</text>
+<text xml:space="preserve" x="1054.63" y="62.96" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#0e0e0e"></text>
+<text xml:space="preserve" x="16" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#0e0e0e"> </text>
+<text xml:space="preserve" x="24.73" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ffffff"></text>
+<rect x="33.46" y="72.44" width="69.82" height="22.78" fill="#ffffff"></rect>
+<text xml:space="preserve" x="33.46" y="90.01" textLength="69.82" lengthAdjust="spacingAndGlyphs" fill="#06aad5"> 1.23.4</text>
+<text xml:space="preserve" x="103.28" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> </text>
+<text xml:space="preserve" x="120.74" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#f3f0ec"></text>
+<rect x="129.46" y="72.44" width="69.82" height="22.78" fill="#f3f0ec"></rect>
+<text xml:space="preserve" x="129.46" y="90.01" textLength="69.82" lengthAdjust="spacingAndGlyphs" fill="#925837"> 1.83.0</text>
+<text xml:space="preserve" x="199.29" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#f3f0ec"> </text>
+<text xml:space="preserve" x="216.74" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#e1e8e9"> </text>
+<rect x="234.2" y="72.44" width="61.1" height="22.78" fill="#e1e8e9"></rect>
+<text xml:space="preserve" x="234.2" y="90.01" textLength="61.1" lengthAdjust="spacingAndGlyphs" fill="#055b9c"> 3.6.0</text>
+<text xml:space="preserve" x="295.3" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#e1e8e9"> </text>
+<text xml:space="preserve" x="312.75" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> </text>
+<rect x="330.21" y="72.44" width="69.82" height="22.78" fill="#ffffff"></rect>
+<text xml:space="preserve" x="330.21" y="90.01" textLength="69.82" lengthAdjust="spacingAndGlyphs" fill="#ce092f"> 18.2.7</text>
+<text xml:space="preserve" x="400.03" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> </text>
+<text xml:space="preserve" x="417.49" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#1e293b"> </text>
+<rect x="434.94" y="72.44" width="78.55" height="22.78" fill="#1e293b"></rect>
+<text xml:space="preserve" x="434.94" y="90.01" textLength="78.55" lengthAdjust="spacingAndGlyphs" fill="#ffffff">Nx 20.2.2</text>
+<text xml:space="preserve" x="513.5" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#1e293b"> </text>
+<text xml:space="preserve" x="530.95" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#945bb3"> </text>
+<rect x="548.41" y="72.44" width="8.73" height="22.78" fill="#945bb3"></rect>
+<text xml:space="preserve" x="548.41" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ca3c34"></text>
+<rect x="557.14" y="72.44" width="61.1" height="22.78" fill="#945bb3"></rect>
+<text xml:space="preserve" x="557.14" y="90.01" textLength="61.1" lengthAdjust="spacingAndGlyphs" fill="#359a25"> 1.11.2</text>
+<text xml:space="preserve" x="618.23" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#945bb3"> </text>
+<text xml:space="preserve" x="635.69" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ffffff"></text>
+<rect x="644.42" y="72.44" width="61.1" height="22.78" fill="#ffffff"></rect>
+<text xml:space="preserve" x="644.42" y="90.01" textLength="61.1" lengthAdjust="spacingAndGlyphs" fill="#9c1006"> 3.3.6</text>
+<text xml:space="preserve" x="705.51" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> </text>
+<text xml:space="preserve" x="722.97" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ffffff"></text>
+<rect x="731.7" y="72.44" width="8.73" height="22.78" fill="#ffffff"></rect>
+<text xml:space="preserve" x="731.7" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#5398c2"></text>
+<rect x="740.42" y="72.44" width="8.73" height="22.78" fill="#ffffff"></rect>
+<text xml:space="preserve" x="740.42" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#f5bf45"></text>
+<rect x="749.15" y="72.44" width="87.28" height="22.78" fill="#ffffff"></rect>
+<text xml:space="preserve" x="749.15" y="90.01" textLength="87.28" lengthAdjust="spacingAndGlyphs" fill="#5398c2"> 4.0.6280</text>
+<text xml:space="preserve" x="836.43" y="90.01" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> </text>
+<text xml:space="preserve" x="853.89" y="90.01" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#565656"></text>
+<rect x="862.62" y="72.44" width="200.74" height="22.78" fill="#565656"></rect>
+<text xml:space="preserve" x="862.62" y="90.01" textLength="200.74" lengthAdjust="spacingAndGlyphs" fill="#faa029"> anycompany-prod@us-ea</text>
+<rect x="16" y="99.5" width="34.91" height="22.78" fill="#565656"></rect>
+<text xml:space="preserve" x="16" y="117.07" textLength="34.91" lengthAdjust="spacingAndGlyphs" fill="#faa029">st-1</text>
+<text xml:space="preserve" x="50.91" y="117.07" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#565656"> </text>
+<text xml:space="preserve" x="68.37" y="117.07" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#316ce4"></text>
+<rect x="77.1" y="99.5" width="113.46" height="22.78" fill="#316ce4"></rect>
+<text xml:space="preserve" x="77.1" y="117.07" textLength="113.46" lengthAdjust="spacingAndGlyphs" fill="#ffffff"> kind-cymbal</text>
+<text xml:space="preserve" x="190.56" y="117.07" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#316ce4"></text>
+<text xml:space="preserve" x="199.29" y="117.07" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#b2bec3"></text>
+<rect x="208.02" y="99.5" width="26.18" height="22.78" fill="#b2bec3"></rect>
+<text xml:space="preserve" x="208.02" y="117.07" textLength="26.18" lengthAdjust="spacingAndGlyphs" fill="#222222">  </text>
+<rect x="234.2" y="99.5" width="8.73" height="22.78" fill="#b2bec3"></rect>
+<text xml:space="preserve" x="234.2" y="117.07" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#b8e994"></text>
+<rect x="242.93" y="99.5" width="43.64" height="22.78" fill="#b8e994"></rect>
+<text xml:space="preserve" x="242.93" y="117.07" textLength="43.64" lengthAdjust="spacingAndGlyphs" fill="#262626"> 70 </text>
+<rect x="286.57" y="99.5" width="8.73" height="22.78" fill="#b8e994"></rect>
+<text xml:space="preserve" x="286.57" y="117.07" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#262626"></text>
+<rect x="295.3" y="99.5" width="8.73" height="22.78" fill="#b8e994"></rect>
+<text xml:space="preserve" x="295.3" y="117.07" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#40c4ff"></text>
+<rect x="304.02" y="99.5" width="34.91" height="22.78" fill="#40c4ff"></rect>
+<text xml:space="preserve" x="304.02" y="117.07" textLength="34.91" lengthAdjust="spacingAndGlyphs" fill="#ffffff">   </text>
+<text xml:space="preserve" x="338.94" y="117.07" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#40c4ff"></text>
+<text xml:space="preserve" x="16" y="144.12" textLength="17.46" lengthAdjust="spacingAndGlyphs" fill="#21c7c7">╰─</text>
+<text xml:space="preserve" x="33.46" y="144.12" textLength="26.18" lengthAdjust="spacingAndGlyphs" fill="#e0f8ff"> </text>
+<text xml:space="preserve" x="59.64" y="144.12" textLength="8.73" lengthAdjust="spacingAndGlyphs" fill="#ffffff">_</text>
+<text xml:space="preserve" x="16" y="198.23" textLength="104.74" lengthAdjust="spacingAndGlyphs" fill="#ffffff" font-weight="bold">ohmyposh.dev</text>
+</svg>
