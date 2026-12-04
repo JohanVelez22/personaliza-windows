@@ -1,5 +1,6 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using PersonalizaWindows.Core.Asistente;
 using PersonalizaWindows.Core.Modelos;
 using PersonalizaWindows.Vistas;
@@ -13,11 +14,13 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SystemBackdrop = new MicaBackdrop();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(BarraTitulo);
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 800));
 
-        ListaPasos.ItemsSource = _asistente.Pasos;
+        foreach (var paso in _asistente.Pasos)
+            ListaPasos.Items.Add(CrearElementoPaso(paso));
         _asistente.Cambio += (_, _) => MostrarPasoActual();
         Servicios.EstadoCambio += (_, estado) => TextoEstado.Text = estado.Mensaje;
         MostrarPasoActual();
@@ -49,7 +52,32 @@ public sealed partial class MainWindow : Window
 
     private void ListaPasos_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is PasoAsistente paso)
+        if (e.ClickedItem is FrameworkElement { Tag: PasoAsistente paso })
             _asistente.Ir(paso.Numero - 1);
+    }
+
+    /// <summary>Círculo con el número del paso y su título.</summary>
+    private static StackPanel CrearElementoPaso(PasoAsistente paso)
+    {
+        var numero = new TextBlock
+        {
+            Text = paso.Numero.ToString(),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            Foreground = (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"],
+        };
+        var circulo = new Border
+        {
+            Width = 28,
+            Height = 28,
+            CornerRadius = new CornerRadius(14),
+            Background = (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"],
+            Child = numero,
+        };
+        var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Padding = new Thickness(0, 8, 0, 8), Tag = paso };
+        fila.Children.Add(circulo);
+        fila.Children.Add(new TextBlock { Text = paso.Titulo, VerticalAlignment = VerticalAlignment.Center });
+        return fila;
     }
 }

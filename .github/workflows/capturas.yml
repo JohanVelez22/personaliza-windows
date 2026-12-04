@@ -26,6 +26,7 @@ jobs:
       - name: Tomar capturas
         shell: pwsh
         run: |
+          Get-ChildItem publish -Recurse -Include *.pri,*.xbf | Select-Object -ExpandProperty Name
           New-Item -ItemType Directory -Force capturas | Out-Null
           $salida = (Resolve-Path capturas).Path
           foreach ($tema in 'claro', 'oscuro') {
