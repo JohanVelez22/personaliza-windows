@@ -41,6 +41,7 @@ public sealed partial class MainWindow
                 }
                 intro.Seguir();
                 await Task.WhenAny(intro.Terminada, Task.Delay(5000));
+                if (!intro.Terminada.IsCompleted) { Anotar("La intro no terminó sola"); intro.Cerrar(); await Task.WhenAny(intro.Terminada, Task.Delay(2000)); }
             }
             if (Servicios.Opcion("--rapido")) { await GuardarAsync(Path.Combine(carpeta, "diag.png")); Anotar("Fin rápido"); return; }
             // Con una plantilla elegida, las capturas muestran todos los pasos rellenados y el tema de ese tipo de usuario.

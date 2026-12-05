@@ -42,6 +42,7 @@ internal sealed class IntroLobo : UserControl
     private readonly System.Diagnostics.Stopwatch _reloj = new();
     private double _desfase;
     private bool _corriendo;
+    private bool _congelada;
     private readonly TaskCompletionSource _terminada = new();
     private bool _cerrando;
 
@@ -95,7 +96,7 @@ internal sealed class IntroLobo : UserControl
         raiz.Children.Add(pila);
 
         Aplicar(0);
-        Loaded += (_, _) => { Seguir(); Focus(FocusState.Programmatic); };
+        Loaded += (_, _) => { Seguir(); Vigilar(); Focus(FocusState.Programmatic); };
         Unloaded += (_, _) => Detener();
         PointerPressed += (_, _) => Cerrar();
         KeyDown += (_, _) => Cerrar();
@@ -108,6 +109,7 @@ internal sealed class IntroLobo : UserControl
     public void Congelar(double ms)
     {
         Detener();
+        _congelada = true;
         _desfase = ms;
         _reloj.Reset();
         Aplicar(ms);
@@ -116,6 +118,7 @@ internal sealed class IntroLobo : UserControl
     public void Seguir()
     {
         if (_corriendo) return;
+        if (_congelada) { _congelada = false; Vigilar(); }
         _corriendo = true;
         _reloj.Start();
         CompositionTarget.Rendering += AlDibujar;
@@ -237,24 +240,42 @@ internal sealed class IntroLobo : UserControl
 
     }
 
-    private void Cerrar()
+    /// <summary>Desvanece y quita la intro. Usa un temporizador propio: termina aunque la ventana no se esté dibujando.</summary>
+    public void Cerrar()
     {
         if (_cerrando) return;
         _cerrando = true;
         Detener();
         IsHitTestVisible = false;
-        var salida = new Storyboard();
-        var a = new DoubleAnimation { To = 0, Duration = new Duration(TimeSpan.FromMilliseconds(380)), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
-        Storyboard.SetTarget(a, this);
-        Storyboard.SetTargetProperty(a, "Opacity");
-        salida.Children.Add(a);
-        salida.Completed += (_, _) =>
+        var inicio = System.Diagnostics.Stopwatch.StartNew();
+        var temporizador = DispatcherQueue.CreateTimer();
+        temporizador.Interval = TimeSpan.FromMilliseconds(16);
+        temporizador.Tick += (t, _) =>
         {
-            Detener();
-            if (Parent is Panel padre) padre.Children.Remove(this);
-            _terminada.TrySetResult();
+            var p = Math.Min(1, inicio.Elapsed.TotalMilliseconds / 380);
+            Opacity = 1 - Suave()(p);
+            if (p < 1) return;
+            t.Stop();
+            Quitar();
         };
-        salida.Begin();
+        temporizador.Start();
+    }
+
+    private void Quitar()
+    {
+        Detener();
+        if (Parent is Panel padre) padre.Children.Remove(this);
+        _terminada.TrySetResult();
+    }
+
+    /// <summary>Por si el bucle de dibujo no avanza (ventana oculta o minimizada): la intro nunca debe tapar la app.</summary>
+    private void Vigilar()
+    {
+        var vigia = DispatcherQueue.CreateTimer();
+        vigia.Interval = TimeSpan.FromMilliseconds(FinMs + 1500);
+        vigia.IsRepeating = false;
+        vigia.Tick += (_, _) => { if (!_congelada) Cerrar(); };
+        vigia.Start();
     }
 
     private void Animar(object objetivo, string propiedad, double desde, double hasta, double inicioMs, double duracionMs,
