@@ -34,6 +34,14 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        if (Environment.GetCommandLineArgs().Contains("--desinstalar"))
+        {
+            // Sin ventana: lo llama el desinstalador y espera a que termine.
+            var argumentos = Environment.GetCommandLineArgs();
+            _ = Task.Run(async () => Environment.Exit(await Desinstalacion.EjecutarAsync(argumentos)));
+            return;
+        }
+
         var ventana = new MainWindow();
         _ventana = ventana;
         ventana.Activate();

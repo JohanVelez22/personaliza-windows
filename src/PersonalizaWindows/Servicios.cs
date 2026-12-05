@@ -86,6 +86,46 @@ internal static class Servicios
         }
     }
 
+    /// <summary>
+    /// Vuelve a un punto: ajustes (registro y archivos), estilos de Windhawk que no había y programas
+    /// del catálogo que no estaban instalados. Lo usan la pantalla "Mis programas" y el desinstalador.
+    /// </summary>
+    public static async Task<List<string>> RestaurarAsync(Core.Respaldo.PuntoRestauracion punto,
+        bool ajustes, bool quitarEstilos, bool quitarProgramas)
+    {
+        var avisos = new List<string>();
+        if (ajustes)
+            avisos.AddRange((await Puntos.RestaurarAsync(punto)).Fallos);
+        if (quitarEstilos && Windhawk.TieneCli)
+        {
+            var antes = punto.Manifiesto.ModsWindhawkActivos.ToHashSet();
+            var activos = await Windhawk.EstilosActivosAsync();
+            foreach (var clave in activos.Where(a => !antes.Contains(a)))
+                if (Core.Windhawk.CatalogoWindhawk.Buscar(clave) is { } estilo)
+                {
+                    var q = await Windhawk.QuitarAsync(estilo, []);
+                    if (q.Exito) EstilosWindhawkActivos.Remove(clave); else avisos.Add(q.Mensaje);
+                }
+        }
+        if (quitarProgramas)
+        {
+            var antes = punto.Manifiesto.ProgramasPrevios.ToHashSet();
+            foreach (var h in CatalogoHerramientas.Todas.Where(h => !antes.Contains(h.Clave)))
+            {
+                var estado = await Gestor.EstadoAsync(h);
+                if (!estado.Instalado) continue;
+                var d = await Gestor.DesinstalarAsync(h);
+                if (!d.Exito) avisos.Add($"{h.Nombre}: {Ui.TextoError(d)}");
+            }
+        }
+        if (ajustes)
+        {
+            new RegistroWindows().NotificarCambioDeTema();
+            new Core.Cursores.RegistroCursoresWindows().Recargar();
+        }
+        return avisos;
+    }
+
     /// <summary>Puntos de restauración: lo que la app puede cambiar, guardado antes de aplicar.</summary>
     public static Core.Respaldo.PuntosRestauracion Puntos { get; } = new(Procesos, Path.Combine(CarpetaDatos, "respaldos"));
 

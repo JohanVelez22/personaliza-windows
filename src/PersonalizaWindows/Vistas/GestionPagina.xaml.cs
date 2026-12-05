@@ -384,32 +384,7 @@ public sealed partial class GestionPagina : Page
         var avisos = new List<string>();
         try
         {
-            var r = await Servicios.Puntos.RestaurarAsync(punto);
-            avisos.AddRange(r.Fallos);
-            if (quitarEstilos && Servicios.Windhawk.TieneCli)
-            {
-                var antes = punto.Manifiesto.ModsWindhawkActivos.ToHashSet();
-                var activos = await Servicios.Windhawk.EstilosActivosAsync();
-                foreach (var clave in activos.Where(a => !antes.Contains(a)))
-                    if (Core.Windhawk.CatalogoWindhawk.Buscar(clave) is { } estilo)
-                    {
-                        var q = await Servicios.Windhawk.QuitarAsync(estilo, []);
-                        if (q.Exito) Servicios.EstilosWindhawkActivos.Remove(clave); else avisos.Add(q.Mensaje);
-                    }
-            }
-            if (quitarProgramas)
-            {
-                var antes = punto.Manifiesto.ProgramasPrevios.ToHashSet();
-                foreach (var h in CatalogoHerramientas.Todas.Where(h => !antes.Contains(h.Clave)))
-                {
-                    var estado = await Servicios.Gestor.EstadoAsync(h);
-                    if (!estado.Instalado) continue;
-                    var d = await Servicios.Gestor.DesinstalarAsync(h);
-                    if (!d.Exito) avisos.Add($"{h.Nombre}: {Ui.TextoError(d)}");
-                }
-            }
-            new RegistroWindows().NotificarCambioDeTema();
-            new Core.Cursores.RegistroCursoresWindows().Recargar();
+            avisos.AddRange(await Servicios.RestaurarAsync(punto, ajustes: true, quitarEstilos, quitarProgramas));
             _estado.Text = avisos.Count == 0
                 ? "✓ Restaurado. Algunos cambios (cursores, colores) se ven al momento; otros al cerrar sesión."
                 : "⚠ Restaurado con avisos: " + string.Join(" · ", avisos);

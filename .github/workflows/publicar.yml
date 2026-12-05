@@ -42,6 +42,16 @@ jobs:
           (Get-FileHash WolfCoreEngine-win-x64.zip -Algorithm SHA256).Hash | Out-File -Encoding ascii WolfCoreEngine-win-x64.zip.sha256
           "{0:N1} MB" -f ((Get-Item WolfCoreEngine-win-x64.zip).Length / 1MB)
 
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $iscc) { choco install innosetup -y --no-progress | Out-Null; $iscc = Get-ChildItem "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" | Select-Object -First 1 }
+          $version = (Get-Content VERSION -Raw).Trim()
+          & $iscc.FullName "/DVersion=$version" "/DOrigen=$PWD\publish\PersonalizaWindows" herramientas\instalador\WolfCoreEngine.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
+          Get-Item herramientas\instalador\salida\*.exe | ForEach-Object { "{0} {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+
       - name: Crear la versión en GitHub
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,10 +60,10 @@ jobs:
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "v" + (Get-Content VERSION -Raw).Trim() }
           $notas = @"
           ## Cómo usarlo
-          1. Descarga **WolfCoreEngine-win-x64.zip** y descomprímelo en una carpeta (por ejemplo Documentos\WolfCoreEngine).
-          2. Abre **WolfCoreEngine.exe**. No necesita instalarse.
-          3. Si Windows SmartScreen avisa ("Windows protegió su PC"), pulsa *Más información* → *Ejecutar de todas formas*: la app aún no está firmada.
+          - **Con instalador (recomendado):** descarga **WolfCoreEngine-instalador-x64.exe** y ábrelo. No pide permisos de administrador. Se desinstala desde Configuración → Aplicaciones, y ahí eliges si quitar solo la app, devolver tu escritorio a como estaba o también los programas que instaló.
+          - **Portátil:** descarga **WolfCoreEngine-win-x64.zip**, descomprímelo y abre **WolfCoreEngine.exe**.
+          - Si Windows SmartScreen avisa ("Windows protegió su PC"), pulsa *Más información* → *Ejecutar de todas formas*: la app aún no está firmada.
 
           Requiere Windows 10 (19041) o Windows 11, 64 bits.
           "@
-          gh release create $tag WolfCoreEngine-win-x64.zip WolfCoreEngine-win-x64.zip.sha256 --title "WolfCore Engine $tag" --notes $notas --latest --target $env:GITHUB_SHA
+          gh release create $tag herramientas/instalador/salida/WolfCoreEngine-instalador-x64.exe WolfCoreEngine-win-x64.zip WolfCoreEngine-win-x64.zip.sha256 --title "WolfCore Engine $tag" --notes $notas --latest --target $env:GITHUB_SHA

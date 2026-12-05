@@ -179,6 +179,9 @@ public class PuntosRestauracionTests
         Assert.True(p.Manifiesto.Original);
         Assert.Equal(PuntosRestauracion.ClavesRegistro.Count, procesos.Llamadas.Count(l => l.Programa == "reg.exe" && l.Argumentos.StartsWith("export")));
 
+        // El ejecutor falso no escribe los .reg que haría reg.exe: se crean aquí.
+        foreach (var reg in p.Manifiesto.Registro)
+            File.WriteAllText(Path.Combine(p.Carpeta, "registro", reg), "Windows Registry Editor Version 5.00");
         File.WriteAllText(rutaPerfil, "cambiado por WolfCore");
         var r = await puntos.RestaurarAsync(p);
 
