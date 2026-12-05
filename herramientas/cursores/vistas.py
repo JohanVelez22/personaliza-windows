@@ -21,6 +21,29 @@ PAQUETES = {  # id: (zip, prefijo, oscuro sobre claro)
     "googledot-azul": ("GoogleDot-Blue-Windows.zip", "GoogleDot-Blue", True),
     "fuchsia-pop": ("Fuchsia-Pop-Windows.zip", "Fuchsia-Pop", True),
     "banana": ("Banana-Windows.zip", "Banana", True),
+    "bibata-classic-zurdo": ("Bibata-Modern-Classic-Right-Windows.zip", "Bibata-Modern-Classic-Right", True),
+    "bibata-ice-zurdo": ("Bibata-Modern-Ice-Right-Windows.zip", "Bibata-Modern-Ice-Right", False),
+    "bibata-amber-zurdo": ("Bibata-Modern-Amber-Right-Windows.zip", "Bibata-Modern-Amber-Right", True),
+    "bibata-original-ice": ("Bibata-Original-Ice-Windows.zip", "Bibata-Original-Ice", False),
+    "bibata-original-amber": ("Bibata-Original-Amber-Windows.zip", "Bibata-Original-Amber", True),
+    "breezex-oscuro": ("BreezeX-Dark-Windows.zip", "BreezeX-Dark", True),
+    "googledot-blanco": ("GoogleDot-White-Windows.zip", "GoogleDot-White", False),
+    "googledot-rojo": ("GoogleDot-Red-Windows.zip", "GoogleDot-Red", True),
+    "xcursor-pro-oscuro": ("XCursor-Pro-Dark-Windows.zip", "XCursor-Pro-Dark", True),
+    "xcursor-pro-claro": ("XCursor-Pro-Light-Windows.zip", "XCursor-Pro-Light", False),
+    "xcursor-pro-rojo": ("XCursor-Pro-Red-Windows.zip", "XCursor-Pro-Red", True),
+    "fuchsia": ("Fuchsia-Windows.zip", "Fuchsia", False),
+    "fuchsia-amber": ("Fuchsia-Amber-Windows.zip", "Fuchsia-Amber", True),
+    "fuchsia-rojo": ("Fuchsia-Red-Windows.zip", "Fuchsia-Red", True),
+    "banana-azul": ("Banana-Blue-Windows.zip", "Banana-Blue", True),
+    "banana-verde": ("Banana-Green-Windows.zip", "Banana-Green", True),
+    "banana-rojo": ("Banana-Red-Windows.zip", "Banana-Red", True),
+    "bibata-dodgerblue": ("Bibata-Modern-DodgerBlue-Windows.zip", "Bibata-Modern-DodgerBlue-Windows/", True),
+    "bibata-rosa": ("Bibata-Modern-Pink-Windows.zip", "Bibata-Modern-Pink-Windows/", True),
+    "bibata-turquesa": ("Bibata-Modern-Turquoise-Windows.zip", "Bibata-Modern-Turquoise-Windows/", True),
+    "bibata-rojo": ("Bibata-Modern-DarkRed-Windows.zip", "Bibata-Modern-DarkRed-Windows/", True),
+    "nordzy": ("Nordzy-cursors_windows.zip", "Nordzy-cursors/", True),
+    "nordzy-blanco": ("Nordzy-cursors-white_windows.zip", "Nordzy-cursors-white/", False),
 }
 ORDEN = ["Arrow", "Help", "AppStarting", "Wait", "Crosshair", "IBeam", "NWPen", "No", "SizeNS", "SizeWE",
          "SizeNWSE", "SizeNESW", "SizeAll", "UpArrow", "Hand", "Pin", "Person"]
@@ -84,7 +107,7 @@ def abrir(datos, nombre):
 
 def vista(zip_ruta, prefijo, oscuro):
     z = zipfile.ZipFile(zip_ruta)
-    carpeta = prefijo + "-Regular-Windows/"
+    carpeta = prefijo if prefijo.endswith("/") else prefijo + "-Regular-Windows/"
     papeles = leer_inf(z.read(carpeta + "install.inf").decode("utf-8", "replace"))
     W, H = 1280, 340
     fondo = (232, 236, 244) if oscuro else (30, 34, 46)

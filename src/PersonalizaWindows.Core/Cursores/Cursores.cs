@@ -16,7 +16,11 @@ public enum TamanoCursor { Normal, Grande, MuyGrande }
 /// <param name="Descargas">Descargas del paquete para Windows en GitHub (dic. 2026), para ordenar por popularidad.</param>
 public sealed record PaqueteCursores(
     string Id, string Nombre, string Descripcion, string Autor, string Licencia, string Url, string Sha256, long Tamano,
-    string Prefijo, int Descargas, string Repositorio, bool OscuroSobreClaro);
+    string Prefijo, int Descargas, string Repositorio, bool OscuroSobreClaro, string? CarpetaUnica = null)
+{
+    /// <summary>Los paquetes con <see cref="CarpetaUnica"/> traen un solo tamaño.</summary>
+    public bool TieneTamanos => CarpetaUnica is null;
+}
 
 /// <summary>Cursores populares de código abierto. Los de ful1e5 son de los más descargados de GitHub y publican versiones para Windows.</summary>
 public static class CatalogoCursores
@@ -25,9 +29,9 @@ public static class CatalogoCursores
     private const string F = "https://github.com/ful1e5/";
 
     private static PaqueteCursores P(string id, string nombre, string descripcion, string repo, string ruta, string sha, long tamano,
-        string prefijo, int descargas, bool oscuro) =>
+        string prefijo, int descargas, bool oscuro, string? carpetaUnica = null) =>
         new(id, nombre, descripcion, "ful1e5 (Abdulkaiz Khatri)", Gpl, F + repo + "/releases/download/" + ruta, sha, tamano, prefijo, descargas,
-            "https://github.com/ful1e5/" + repo, oscuro);
+            "https://github.com/ful1e5/" + repo, oscuro, carpetaUnica);
 
     public static IReadOnlyList<PaqueteCursores> Paquetes { get; } =
     [
@@ -67,6 +71,75 @@ public static class CatalogoCursores
         P("banana", "Banana", "Divertido: el cursor es un plátano.", "banana-cursor",
             "v2.0.0/Banana-Windows.zip", "854c66d43ae6783ebad9c240f1dee187791d05a5920248acdd642c864159f2f9", 11_536_355,
             "Banana", 2_318, true),
+        P("bibata-classic-zurdo", "Bibata Modern Classic (zurdos)", "El Bibata más popular, con la flecha hacia la derecha para zurdos.", "Bibata_Cursor",
+            "v2.0.7/Bibata-Modern-Classic-Right-Windows.zip", "0949d0857d614bbbea79350b823a5cc7203b4220a716350918ef40f647d450bc", 11_104_412,
+            "Bibata-Modern-Classic-Right", 10_835, true),
+        P("bibata-ice-zurdo", "Bibata Modern Ice (zurdos)", "Bibata blanco para zurdos.", "Bibata_Cursor",
+            "v2.0.7/Bibata-Modern-Ice-Right-Windows.zip", "6adec5b9db0e3c5ec218821a1c1f62ccd83f43fd2257a0e31b1a99d815f7e9c3", 10_232_040,
+            "Bibata-Modern-Ice-Right", 12_295, false),
+        P("bibata-amber-zurdo", "Bibata Modern Amber (zurdos)", "Bibata ámbar para zurdos.", "Bibata_Cursor",
+            "v2.0.7/Bibata-Modern-Amber-Right-Windows.zip", "6a68cfefaa082445dcc2cb647ee4f4d17d8f4c858fc3d5d0165cd44561ac78cc", 11_993_526,
+            "Bibata-Modern-Amber-Right", 13_427, true),
+        P("bibata-original-ice", "Bibata Original Ice", "Bibata de puntas afiladas, en blanco.", "Bibata_Cursor",
+            "v2.0.7/Bibata-Original-Ice-Windows.zip", "868f2afc0fd91d334ec71962c339606defa5d85ce58fccc04485d54a4ac71aa2", 10_184_464,
+            "Bibata-Original-Ice", 9_729, false),
+        P("bibata-original-amber", "Bibata Original Amber", "Bibata de puntas afiladas, en ámbar.", "Bibata_Cursor",
+            "v2.0.7/Bibata-Original-Amber-Windows.zip", "cdae96d74c55e11142a72a1d8cc9a2a2c4a9efd3e792623dd1033043f319e4e5", 11_894_568,
+            "Bibata-Original-Amber", 4_301, true),
+        P("breezex-oscuro", "BreezeX Dark", "BreezeX gris oscuro, sobrio.", "BreezeX_Cursor",
+            "v2.0.1/BreezeX-Dark-Windows.zip", "b678c0650257a3286a02ab73d0e2c10c05fa5e81fcd9b9b9c7e006306f1dabd7", 10_045_710,
+            "BreezeX-Dark", 3_291, true),
+        P("googledot-blanco", "Google Dot White", "Google Dot en blanco, para fondos oscuros.", "Google_Cursor",
+            "v2.0.0/GoogleDot-White-Windows.zip", "e020a52418d0b321d8e905841d16414236424b2d80a338319382daaabda8e025", 883_522,
+            "GoogleDot-White", 2_515, false),
+        P("googledot-rojo", "Google Dot Red", "Google Dot en rojo, llamativo.", "Google_Cursor",
+            "v2.0.0/GoogleDot-Red-Windows.zip", "650736629eeccf5a8ec8bb4466243e90e077a24a0e6fca6ca77da1a183f94edd", 801_323,
+            "GoogleDot-Red", 1_196, true),
+        P("xcursor-pro-oscuro", "XCursor Pro Dark", "Moderno y redondeado, estilo macOS, en negro.", "XCursor-pro",
+            "v2.0.2/XCursor-Pro-Dark-Windows.zip", "8b3235a6700017934f9092907ead683faf2e25de5d7934f773c44e04de6d8cc0", 7_803_589,
+            "XCursor-Pro-Dark", 879, true),
+        P("xcursor-pro-claro", "XCursor Pro Light", "XCursor Pro en blanco.", "XCursor-pro",
+            "v2.0.2/XCursor-Pro-Light-Windows.zip", "39c2074727bd6f1f3a6e4f1faf5f4bb3a08a314db91e020c5a405cfc94a356d1", 8_239_072,
+            "XCursor-Pro-Light", 672, false),
+        P("xcursor-pro-rojo", "XCursor Pro Red", "XCursor Pro en rojo.", "XCursor-pro",
+            "v2.0.2/XCursor-Pro-Red-Windows.zip", "4938ebcf5fc71279bc2335ab2ae4692fa6febb63bcf514d08ff911c396f21a26", 7_848_357,
+            "XCursor-Pro-Red", 395, true),
+        P("fuchsia", "Fuchsia", "El de Fuchsia de Google: puntos de color, minimalista.", "fuchsia-cursor",
+            "v2.0.1/Fuchsia-Windows.zip", "4abdbadb36e0a24410792a8f372a3eaacf9b08f63c4a0ad29170c89e8e435c68", 9_102_015,
+            "Fuchsia", 458, false),
+        P("fuchsia-amber", "Fuchsia Amber", "Fuchsia en ámbar.", "fuchsia-cursor",
+            "v2.0.1/Fuchsia-Amber-Windows.zip", "203aeeb2122f638f70b5afc569de89be3d9f3037b3fbd47c39e58088f345e997", 8_268_989,
+            "Fuchsia-Amber", 359, true),
+        P("fuchsia-rojo", "Fuchsia Red", "Fuchsia en rojo.", "fuchsia-cursor",
+            "v2.0.1/Fuchsia-Red-Windows.zip", "f9a4e06d3d9ac5b3958872cf88753b05a2d1697866e6b49755d97276e71993c4", 6_088_905,
+            "Fuchsia-Red", 315, true),
+        P("banana-azul", "Banana Blue", "El plátano, en azul.", "banana-cursor",
+            "v2.0.0/Banana-Blue-Windows.zip", "274f9a1754ef4cc0df7c203ce54d3c1cd1bf070cbcee7e558766e5fc8a2008c5", 11_782_152,
+            "Banana-Blue", 425, true),
+        P("banana-verde", "Banana Green", "El plátano, en verde.", "banana-cursor",
+            "v2.0.0/Banana-Green-Windows.zip", "3f55651f52ef156262f9fa72905ab4a313c84adaf19ea275ed16f3afe64d9051", 11_709_768,
+            "Banana-Green", 258, true),
+        P("banana-rojo", "Banana Red", "El plátano, en rojo.", "banana-cursor",
+            "v2.0.0/Banana-Red-Windows.zip", "235530322beea7d8c582d8f4018bf2aae69d1d92f0c7eba69f5a9df15509055c", 11_678_950,
+            "Banana-Red", 212, true),
+        P("bibata-dodgerblue", "Bibata Modern DodgerBlue", "Bibata en azul intenso (un solo tamaño).", "Bibata_Extra_Cursor",
+            "v1.0.1/Bibata-Modern-DodgerBlue-Windows.zip", "840aa39672bad81d9d9c09b62789de340f32d7abce1f52b14cfab6035570bdfa", 258_432,
+            "Bibata-Modern-DodgerBlue", 343, true, "Bibata-Modern-DodgerBlue-Windows/"),
+        P("bibata-rosa", "Bibata Modern Pink", "Bibata en rosa (un solo tamaño).", "Bibata_Extra_Cursor",
+            "v1.0.1/Bibata-Modern-Pink-Windows.zip", "155670c39fdb72682bb85ef51b6b4963ef797d9eac0ef494b82d63df5219ee2b", 238_755,
+            "Bibata-Modern-Pink", 289, true, "Bibata-Modern-Pink-Windows/"),
+        P("bibata-turquesa", "Bibata Modern Turquoise", "Bibata en turquesa (un solo tamaño).", "Bibata_Extra_Cursor",
+            "v1.0.1/Bibata-Modern-Turquoise-Windows.zip", "8327537896e96dd2d60f2baeb26c4518ead220ac8b1a87546a407fa117ae0548", 238_309,
+            "Bibata-Modern-Turquoise", 286, true, "Bibata-Modern-Turquoise-Windows/"),
+        P("bibata-rojo", "Bibata Modern DarkRed", "Bibata en rojo oscuro (un solo tamaño).", "Bibata_Extra_Cursor",
+            "v1.0.1/Bibata-Modern-DarkRed-Windows.zip", "3f9e8ab64b4eedbb48331659b7ee9ae89ff50202f62592a4b064e40d14cdbf50", 271_628,
+            "Bibata-Modern-DarkRed", 340, true, "Bibata-Modern-DarkRed-Windows/"),
+        new("nordzy", "Nordzy", "Inspirado en la paleta Nord: oscuro y elegante (un solo tamaño).", "alvatip", Gpl,
+            "https://github.com/alvatip/Nordzy-cursors/releases/download/v2.4.0/Nordzy-cursors_windows.zip", "1396ed4e6777a9965682abe4a2475b53c0de70f938612141943705b804f7f28b", 2_684_885,
+            "Nordzy-cursors", 692, "https://github.com/alvatip/Nordzy-cursors", true, "Nordzy-cursors/"),
+        new("nordzy-blanco", "Nordzy White", "Nordzy en blanco (un solo tamaño).", "alvatip", Gpl,
+            "https://github.com/alvatip/Nordzy-cursors/releases/download/v2.4.0/Nordzy-cursors-white_windows.zip", "83b9f9bb22887b275008591b9300bf5baa518a264d967c059a7ba9f8506e254c", 2_685_095,
+            "Nordzy-cursors-white", 410, "https://github.com/alvatip/Nordzy-cursors", false, "Nordzy-cursors-white/"),
     ];
 
     /// <summary>Otros muy populares que solo se bajan a mano desde su página (sin licencia para descargarlos por la app).</summary>
@@ -150,6 +223,44 @@ public static class CatalogoCursores
         return papeles;
     }
 
+    private static readonly (string Papel, string[] Claves)[] Pistas =
+    [
+        ("Hand", ["link", "hand", "linkselect", "pointinghand"]),
+        ("Arrow", ["arrow", "normal", "normalselect", "pointer", "default", "leftptr"]),
+        ("Help", ["help", "helpselect"]),
+        ("AppStarting", ["working", "appstarting", "workinginbackground", "work", "progress", "background"]),
+        ("Wait", ["busy", "wait"]),
+        ("Crosshair", ["cross", "crosshair", "precision", "precisionselect"]),
+        ("IBeam", ["text", "ibeam", "beam", "textselect"]),
+        ("NWPen", ["handwriting", "pen", "nwpen"]),
+        ("No", ["unavailable", "no", "notallowed", "forbidden"]),
+        ("SizeNS", ["vert", "ns", "sizens", "verticalresize", "nsresize"]),
+        ("SizeWE", ["horz", "ew", "sizewe", "horizontalresize", "ewresize"]),
+        ("SizeNWSE", ["dgn1", "nwse", "sizenwse", "diagonalresize1", "diagonal1"]),
+        ("SizeNESW", ["dgn2", "nesw", "sizenesw", "diagonalresize2", "diagonal2"]),
+        ("SizeAll", ["move", "sizeall", "allscroll"]),
+        ("UpArrow", ["alternate", "up", "uparrow", "altselect"]),
+        ("Pin", ["pin", "locationselect"]),
+        ("Person", ["person", "personselect"]),
+    ];
+
+    /// <summary>Asigna cada archivo a un papel de Windows por su nombre (para paquetes sin install.inf).</summary>
+    public static IReadOnlyDictionary<string, string> PorNombre(IEnumerable<string> archivos)
+    {
+        static string Normal(string n) => new(Path.GetFileNameWithoutExtension(n).ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+        var lista = archivos.Where(a => NombreSeguro(a) is not null).ToList();
+        var r = new Dictionary<string, string>();
+        var usados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var exacto in new[] { true, false })
+            foreach (var (papel, claves) in Pistas)
+            {
+                if (r.ContainsKey(papel)) continue;
+                var a = lista.FirstOrDefault(x => !usados.Contains(x) && claves.Any(c => exacto ? Normal(x) == c : c.Length >= 4 && Normal(x).Contains(c)));
+                if (a is not null) { r[papel] = a; usados.Add(a); }
+            }
+        return r;
+    }
+
     /// <summary>Solo nombres simples de .cur o .ani (nada de rutas).</summary>
     public static string? NombreSeguro(string nombre)
     {
@@ -181,7 +292,11 @@ public sealed class InstaladorCursores(HttpClient http, IRegistroCursores regist
     /// <summary>Esquema activo (nombre que muestra Windows), o null.</summary>
     public string? Actual => registro.Leer("");
 
-    public bool EstaActivo(PaqueteCursores p) => Actual?.StartsWith(p.Prefijo + "-", StringComparison.OrdinalIgnoreCase) == true;
+    public bool EstaActivo(PaqueteCursores p) =>
+        Enum.GetValues<TamanoCursor>().Any(t => string.Equals(Actual, NombreEsquema(p, t), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Nombre del esquema en Windows (exacto: "Bibata-Modern-Classic" no confunde con "…-Classic-Right").</summary>
+    public static string NombreEsquema(PaqueteCursores p, TamanoCursor t) => $"{p.Prefijo}-{t} (WolfCore)";
 
     public bool PuedeDeshacer => File.Exists(RutaAnterior);
 
@@ -231,7 +346,7 @@ public sealed class InstaladorCursores(HttpClient http, IRegistroCursores regist
     /// <summary>Extrae la carpeta del tamaño elegido y la aplica (separado de la descarga para poder probarlo).</summary>
     public ResultadoCursores Instalar(PaqueteCursores p, TamanoCursor tamano, string zip)
     {
-        var carpetaZip = p.Prefijo + CatalogoCursores.Sufijo(tamano);
+        var carpetaZip = p.CarpetaUnica ?? p.Prefijo + CatalogoCursores.Sufijo(tamano);
         var destino = Path.Combine(CarpetaCursores, $"{p.Id}-{tamano.ToString().ToLowerInvariant()}");
         if (Directory.Exists(destino)) Directory.Delete(destino, recursive: true);
         Directory.CreateDirectory(destino);
@@ -257,15 +372,119 @@ public sealed class InstaladorCursores(HttpClient http, IRegistroCursores regist
         var faltan = papeles.Where(kv => !File.Exists(Path.Combine(destino, kv.Value))).Select(kv => kv.Key).ToList();
         if (papeles.Count < 10 || faltan.Count > 0) return new(false, "El paquete está incompleto: " + string.Join(", ", faltan));
 
+        Aplicar(NombreEsquema(p, tamano), destino, papeles);
+        return new(true, $"Cursores {p.Nombre} aplicados.");
+    }
+
+    private void Aplicar(string esquema, string carpeta, IReadOnlyDictionary<string, string> papeles)
+    {
         GuardarAnterior();
-        var esquema = $"{p.Prefijo}-{tamano} (WolfCore)";
-        var valores = CatalogoCursores.Papeles.Select(papel => papeles.TryGetValue(papel, out var a) ? Path.Combine(destino, a) : "").ToList();
+        var valores = CatalogoCursores.Papeles.Select(papel => papeles.TryGetValue(papel, out var a) ? Path.Combine(carpeta, a) : "").ToList();
         registro.RegistrarEsquema(esquema, string.Join(',', valores));
         for (var i = 0; i < CatalogoCursores.Papeles.Count; i++) registro.Escribir(CatalogoCursores.Papeles[i], valores[i]);
         registro.Escribir("", esquema);
         registro.Escribir("Scheme Source", "1");
         registro.Recargar();
-        return new(true, $"Cursores {p.Nombre} aplicados.");
+    }
+
+    /// <summary>
+    /// Importa cursores bajados de cualquier sitio (DeviantArt, RW Designer…): un .zip, un install.inf o una
+    /// carpeta con archivos .cur/.ani. Usa el install.inf si lo trae (eligiendo el del tamaño pedido cuando
+    /// hay varios) y, si no, reconoce cada cursor por su nombre (arrow, busy, link, move…).
+    /// Solo copia archivos .cur/.ani a la carpeta de la app; nada se ejecuta.
+    /// </summary>
+    public ResultadoCursores Importar(string ruta, TamanoCursor tamano = TamanoCursor.Normal)
+    {
+        var trabajo = Path.Combine(Path.GetTempPath(), "WolfCore", "importar-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            // Todo se lleva a una carpeta de trabajo como (ruta relativa → contenido), sin rutas peligrosas.
+            var archivos = new Dictionary<string, Func<Stream>>(StringComparer.OrdinalIgnoreCase);
+            ZipArchive? zip = null;
+            try
+            {
+                if (File.Exists(ruta) && ruta.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (new FileInfo(ruta).Length > 200_000_000) return new(false, "El archivo es demasiado grande.");
+                    zip = ZipFile.OpenRead(ruta);
+                    foreach (var e in zip.Entries.Where(e => e.Length is > 0 and < 8_000_000))
+                        archivos[e.FullName.Replace('\\', '/')] = e.Open;
+                }
+                else
+                {
+                    var carpeta = Directory.Exists(ruta) ? ruta : Path.GetDirectoryName(ruta) ?? ruta;
+                    if (!Directory.Exists(carpeta)) return new(false, "No se encontró la carpeta o el archivo.");
+                    foreach (var f in Directory.EnumerateFiles(carpeta, "*", SearchOption.AllDirectories).Take(2000))
+                        if (new FileInfo(f).Length < 8_000_000)
+                            archivos[Path.GetRelativePath(carpeta, f).Replace('\\', '/')] = () => File.OpenRead(f);
+                }
+
+                var infs = archivos.Keys.Where(k => k.EndsWith(".inf", StringComparison.OrdinalIgnoreCase)).ToList();
+                var marca = tamano switch { TamanoCursor.Grande => "-large", TamanoCursor.MuyGrande => "extra-large", _ => "regular" };
+                var inf = infs.FirstOrDefault(i => i.Contains(marca, StringComparison.OrdinalIgnoreCase)
+                                                   && !(tamano == TamanoCursor.Grande && i.Contains("extra-large", StringComparison.OrdinalIgnoreCase)))
+                          ?? infs.OrderBy(i => i.Length).FirstOrDefault();
+                string carpetaBase;
+                IReadOnlyDictionary<string, string> papeles;
+                string? nombre = null;
+                if (inf is not null)
+                {
+                    using var lector = new StreamReader(archivos[inf]());
+                    var texto = lector.ReadToEnd();
+                    carpetaBase = inf.Contains('/') ? inf[..(inf.LastIndexOf('/') + 1)] : "";
+                    papeles = CatalogoCursores.LeerInf(texto);
+                    nombre = Regex.Match(texto, @"^\s*SCHEME_NAME\s*=\s*""?([^""\r\n]+)", RegexOptions.Multiline) is { Success: true } m ? m.Groups[1].Value.Trim() : null;
+                }
+                else
+                {
+                    // Sin install.inf: la carpeta con más cursores, y cada papel por el nombre del archivo.
+                    carpetaBase = archivos.Keys.Where(EsCursor)
+                        .GroupBy(k => k.Contains('/') ? k[..(k.LastIndexOf('/') + 1)] : "")
+                        .OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault() ?? "";
+                    var nombres = archivos.Keys.Where(k => EsCursor(k) && (k.Contains('/') ? k[..(k.LastIndexOf('/') + 1)] : "") == carpetaBase)
+                        .Select(k => k[carpetaBase.Length..]).ToList();
+                    papeles = CatalogoCursores.PorNombre(nombres);
+                }
+                if (!papeles.ContainsKey("Arrow") || papeles.Count < 5)
+                    return new(false, "No se reconocieron los cursores (falta install.inf o la flecha normal).");
+
+                nombre = Limpiar(nombre ?? Path.GetFileNameWithoutExtension(ruta.TrimEnd('/', '\\')));
+                var destino = Path.Combine(CarpetaCursores, "importado-" + nombre.ToLowerInvariant().Replace(' ', '-'));
+                if (Directory.Exists(destino)) Directory.Delete(destino, recursive: true);
+                Directory.CreateDirectory(destino);
+                var copiados = new Dictionary<string, string>();
+                foreach (var (papel, archivo) in papeles)
+                {
+                    if (CatalogoCursores.NombreSeguro(archivo) is not { } seguro) continue;
+                    var clave = archivos.Keys.FirstOrDefault(k => k.Equals(carpetaBase + archivo, StringComparison.OrdinalIgnoreCase));
+                    if (clave is null) continue;
+                    using (var origen = archivos[clave]()) using (var salida = File.Create(Path.Combine(destino, seguro))) origen.CopyTo(salida);
+                    copiados[papel] = seguro;
+                }
+                if (!copiados.ContainsKey("Arrow")) return new(false, "El paquete no trae la flecha normal.");
+                Aplicar(nombre + " (WolfCore)", destino, copiados);
+                return new(true, $"Cursores «{nombre}» importados y aplicados ({copiados.Count} de {CatalogoCursores.Papeles.Count}).");
+            }
+            finally
+            {
+                zip?.Dispose();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return new(false, "No se pudo importar: " + ex.Message);
+        }
+        finally
+        {
+            try { if (Directory.Exists(trabajo)) Directory.Delete(trabajo, true); } catch (IOException) { }
+        }
+
+        static bool EsCursor(string k) => k.EndsWith(".cur", StringComparison.OrdinalIgnoreCase) || k.EndsWith(".ani", StringComparison.OrdinalIgnoreCase);
+        static string Limpiar(string n)
+        {
+            var limpio = new string(n.Where(c => char.IsLetterOrDigit(c) || c is ' ' or '-' or '_').ToArray()).Trim();
+            return limpio.Length == 0 ? "Importados" : limpio[..Math.Min(limpio.Length, 40)];
+        }
     }
 
     /// <summary>Guarda los cursores que había antes (solo si aún no hay copia, para volver siempre al estado anterior a WolfCore).</summary>

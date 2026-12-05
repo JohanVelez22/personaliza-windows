@@ -23,6 +23,54 @@ internal sealed class RegistroCursoresFalso : IRegistroCursores
 
 public class CursoresTests
 {
+    [Fact]
+    public void Reconoce_los_cursores_por_su_nombre()
+    {
+        var r = CatalogoCursores.PorNombre(["Normal Select.cur", "Link Select.cur", "Busy.ani", "Working.ani", "Text.cur",
+            "Move.cur", "Unavailable.cur", "Vert.cur", "Horz.cur", "Dgn1.cur", "Dgn2.cur", "Alternate.cur", "readme.txt"]);
+        Assert.Equal("Normal Select.cur", r["Arrow"]);
+        Assert.Equal("Link Select.cur", r["Hand"]);
+        Assert.Equal("Busy.ani", r["Wait"]);
+        Assert.Equal("Working.ani", r["AppStarting"]);
+        Assert.Equal("Dgn2.cur", r["SizeNESW"]);
+        Assert.Equal("Alternate.cur", r["UpArrow"]);
+        Assert.DoesNotContain("readme.txt", r.Values);
+    }
+
+    [Fact]
+    public void Importa_un_zip_sin_install_inf_y_se_puede_deshacer()
+    {
+        var datos = Path.Combine(Path.GetTempPath(), "wc-imp-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(datos);
+        var ruta = Path.Combine(datos, "Mis Cursores.zip");
+        using (var zip = ZipFile.Open(ruta, ZipArchiveMode.Create))
+            foreach (var n in new[] { "pack/arrow.cur", "pack/link.cur", "pack/busy.ani", "pack/text.cur", "pack/move.cur", "pack/../../malo.cur", "otro/x.txt" })
+                using (var w = new StreamWriter(zip.CreateEntry(n).Open())) w.Write("cur");
+        var registro = new RegistroCursoresFalso();
+        var instalador = new InstaladorCursores(new HttpClient(), registro, datos);
+
+        var r = instalador.Importar(ruta);
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal("Mis Cursores (WolfCore)", registro.Valores[""]);
+        Assert.EndsWith("arrow.cur", registro.Valores["Arrow"]);
+        Assert.StartsWith(Path.Combine(datos, "Cursores"), registro.Valores["Arrow"]);
+        Assert.False(File.Exists(Path.Combine(datos, "..", "malo.cur")));
+        Assert.True(instalador.Deshacer().Exito);
+    }
+
+    [Fact]
+    public void Un_paquete_activo_no_se_confunde_con_su_variante_para_zurdos()
+    {
+        var registro = new RegistroCursoresFalso();
+        var instalador = new InstaladorCursores(new HttpClient(), registro, Path.GetTempPath());
+        var clasico = CatalogoCursores.Buscar("bibata-classic")!;
+        var zurdo = CatalogoCursores.Buscar("bibata-classic-zurdo")!;
+        registro.Valores[""] = InstaladorCursores.NombreEsquema(zurdo, TamanoCursor.Normal);
+        Assert.True(instalador.EstaActivo(zurdo));
+        Assert.False(instalador.EstaActivo(clasico));
+    }
+
     private const string InfNuevo = """
         [Scheme.Reg]
         HKCU,"Control Panel\Cursors\Schemes","%SCHEME_NAME%",,"%10%\%CUR_DIR%\%pointer%,%10%\%CUR_DIR%\%help%,%10%\%CUR_DIR%\%move%"

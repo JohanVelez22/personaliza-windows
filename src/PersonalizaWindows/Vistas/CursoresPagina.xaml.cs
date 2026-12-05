@@ -42,7 +42,14 @@ public sealed partial class CursoresPagina : Page
         _deshacer.Click += (_, _) => Informar(Servicios.Cursores.Deshacer());
         var porDefecto = new Button { Content = "Poner los cursores de Windows" };
         porDefecto.Click += (_, _) => Informar(Servicios.Cursores.PonerPorDefecto());
+        var importar = new Button { Content = "Importar cursores…" };
+        ToolTipService.SetToolTip(importar, "Un .zip, un install.inf o una carpeta con archivos .cur/.ani que hayas descargado de cualquier sitio.");
+        importar.Click += async (_, _) => await ImportarAsync(carpeta: false);
+        var importarCarpeta = new Button { Content = "Importar una carpeta…" };
+        importarCarpeta.Click += async (_, _) => await ImportarAsync(carpeta: true);
         var acciones = new PanelFlujo();
+        acciones.Children.Add(importar);
+        acciones.Children.Add(importarCarpeta);
         acciones.Children.Add(_deshacer);
         acciones.Children.Add(porDefecto);
         var arriba = new StackPanel { Spacing = 10 };
@@ -52,11 +59,12 @@ public sealed partial class CursoresPagina : Page
         Cuerpo.Children.Add(Ui.Tarjeta(arriba));
 
         var rejilla = new RejillaAdaptable { AnchoMinimo = 300 };
-        foreach (var p in CatalogoCursores.Paquetes) rejilla.Children.Add(CrearTarjeta(p));
+        Cuerpo.Children.Add(Ui.Subtitulo($"Catálogo ({CatalogoCursores.Paquetes.Count} paquetes, de más a menos descargados)"));
+        foreach (var p in CatalogoCursores.Paquetes.OrderByDescending(p => p.Descargas)) rejilla.Children.Add(CrearTarjeta(p));
         Cuerpo.Children.Add(rejilla);
 
         Cuerpo.Children.Add(Ui.Subtitulo("Más cursores"));
-        Cuerpo.Children.Add(Ui.Parrafo("Estos son muy populares, pero sus autores no permiten descargarlos desde otra app: se abren aquí mismo y los instalas con su archivo install.inf (clic derecho › Instalar)."));
+        Cuerpo.Children.Add(Ui.Parrafo("Muy populares, pero sus autores no permiten descargarlos desde otra app: ábrelos aquí, descarga el .zip y tráelo con «Importar cursores…» (WolfCore lo aplica y lo puedes deshacer)."));
         Cuerpo.Children.Add(Ui.Sitios(CatalogoCursores.Sitios));
         Refrescar();
     }
@@ -75,7 +83,7 @@ public sealed partial class CursoresPagina : Page
         descripcion.Height = 40;
         descripcion.TextTrimming = TextTrimming.CharacterEllipsis;
         panel.Children.Add(descripcion);
-        panel.Children.Add(Ui.Parrafo($"de {p.Autor} · {p.Licencia} · {p.Descargas:N0} descargas"));
+        panel.Children.Add(Ui.Parrafo($"de {p.Autor} · {p.Licencia} · {p.Descargas:N0} descargas" + (p.TieneTamanos ? "" : " · un solo tamaño")));
         var boton = new Button { Content = "Aplicar" };
         AutomationProperties.SetName(boton, $"Aplicar los cursores {p.Nombre}");
         var estado = Ui.Parrafo(string.Empty);
@@ -122,6 +130,28 @@ public sealed partial class CursoresPagina : Page
         Servicios.Avisar(r.Mensaje);
         Servicios.Registrar("Cursores: " + r.Mensaje);
         Refrescar();
+    }
+
+    private async Task ImportarAsync(bool carpeta)
+    {
+        if (Servicios.Ventana is not { } ventana) return;
+        string? ruta;
+        if (carpeta)
+        {
+            var selector = new Microsoft.Windows.Storage.Pickers.FolderPicker(ventana.AppWindow.Id);
+            ruta = (await selector.PickSingleFolderAsync())?.Path;
+        }
+        else
+        {
+            var selector = new Microsoft.Windows.Storage.Pickers.FileOpenPicker(ventana.AppWindow.Id);
+            selector.FileTypeFilter.Add(".zip");
+            selector.FileTypeFilter.Add(".inf");
+            ruta = (await selector.PickSingleFileAsync())?.Path;
+        }
+        if (ruta is null) return;
+        var tamano = Servicios.TamanoCursores;
+        var r = await Task.Run(() => Servicios.Cursores.Importar(ruta, tamano));
+        Informar(r);
     }
 
     private void Refrescar()
