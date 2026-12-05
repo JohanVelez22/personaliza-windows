@@ -18,7 +18,7 @@ APP = os.path.join(RAIZ, "src", "PersonalizaWindows")
 COLOR_SILUETA = "#2F7BFF"   # azul eléctrico
 COLOR_LINEAS = "#5CB8FF"    # azul claro
 COLOR_DETALLE = "#9AD8FF"   # ojos, nariz y boca
-GROSOR_SILUETA, GROSOR_LINEA = 3.4, 1.7
+GROSOR_SILUETA, GROSOR_LINEA = 3.2, 1.4
 MARGEN = 6
 
 datos = json.load(open(os.path.join(AQUI, "trazos.json")))
@@ -38,6 +38,41 @@ lineas = [[(x / K, y / K) for x, y in l] for l in datos["lineas"]]
 lineas = [l for l in lineas if not (cerrada(l) and largo(l) < 30)]
 lineas = [l for l in lineas if not all(abs(x - 200) < 9 and y > 330 for x, y in l)]  # restos de los botones
 zonas = [[(x / K, y / K) for x, y in z] for z in datos["zonas"]]
+
+
+
+# Ojos, nariz y boca dibujados a mano sobre el original (coordenadas en píxeles de original.jpg, eje de simetría x = 200):
+# el calco automático de estas piezas pequeñas salía tembloroso; así quedan con lados rectos y simétricas.
+def espejo(q):
+    return [(400 - x, y) for x, y in reversed(q)]
+
+
+OJO = [(141, 197), (173, 197), (178, 213), (158, 212), (148, 205)]
+NARIZ = [(180, 270), (188, 266), (200, 269), (212, 266), (220, 270),
+         (217, 282), (205, 297), (200, 300), (195, 297), (183, 282)]
+BOCA = [(181, 305), (190, 304), (200, 302), (210, 304), (219, 305), (213, 310), (187, 310)]
+LABIO = [(185, 311), (215, 311), (209, 321), (191, 321)]
+PIEZAS = [OJO, espejo(OJO), NARIZ]
+
+
+def caja(q):
+    xs = [x for x, _ in q]; ys = [y for _, y in q]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def dentro(q, c, margen=2):
+    return all(c[0] - margen <= x <= c[2] + margen and c[1] - margen <= y <= c[3] + margen for x, y in q)
+
+
+for pieza in PIEZAS:
+    cp = caja(pieza)
+    centro_p = ((cp[0] + cp[2]) / 2, (cp[1] + cp[3]) / 2)
+    k = min(range(len(zonas)), key=lambda i: math.dist(centro_p, ((caja(zonas[i])[0] + caja(zonas[i])[2]) / 2, (caja(zonas[i])[1] + caja(zonas[i])[3]) / 2)))
+    zonas[k] = [tuple(map(float, v)) for v in pieza]
+# La boca: se quitan los trazos calcados de esa zona y se ponen los dos polígonos.
+caja_boca = (178, 300, 222, 323)
+lineas = [l for l in lineas if not dentro(l, caja_boca)]
+zonas += [[tuple(map(float, v)) for v in BOCA], [tuple(map(float, v)) for v in LABIO]]
 silueta = [(x / K, y / K) for x, y in datos["silueta"]]
 BOTONES = [(200, 338 + i * 12.5, 2.6) for i in range(6)]
 
@@ -92,9 +127,44 @@ def proyectar(p, a, b):
 
 
 silueta = enderezar(silueta, 1.1, 9, cerrar=True)
-zonas = [enderezar(z, 0.7, 14, cerrar=True) for z in zonas]
-lineas = [enderezar(l, 1.9, 16) for l in lineas]
+zonas = [z if len(z) <= 13 and all(float(x).is_integer() for x, _ in z) else enderezar(z, 1.7, 24, cerrar=True) for z in zonas]
+lineas = [enderezar(l, 2.2, 20) for l in lineas]
 lineas = [l for l in lineas if largo(l) >= 4]
+
+
+def direccion(a, b):
+    n = math.dist(a, b) or 1e-9
+    return ((b[0] - a[0]) / n, (b[1] - a[1]) / n)
+
+
+def alineados(u, v, grados):
+    return u[0] * v[0] + u[1] * v[1] > math.cos(math.radians(grados))
+
+
+# Une los trazos cortados en dos (el calco deja huecos donde la línea original era fina): mismo rumbo y hueco corto.
+unido = True
+while unido:
+    unido = False
+    for i in range(len(lineas)):
+        for j in range(len(lineas)):
+            if i == j:
+                continue
+            a, b = lineas[i], lineas[j]
+            fin, ini = a[-1], b[0]
+            for bb in (b, b[::-1]):
+                ini = bb[0]
+                hueco = math.dist(fin, ini)
+                if 0 < hueco < 12 and alineados(direccion(a[-2], fin), direccion(ini, bb[1]), 22) and \
+                        alineados(direccion(a[-2], fin), direccion(fin, ini), 25):
+                    lineas[i] = a + bb
+                    del lineas[j]
+                    unido = True
+                    break
+            if unido:
+                break
+        if unido:
+            break
+lineas = [enderezar(l, 2.2, 20) for l in lineas]
 
 # Une los extremos cercanos en un mismo nudo (las uniones quedan limpias, sin escalones).
 extremos = [(i, k) for i, l in enumerate(lineas) for k in (0, -1)]
