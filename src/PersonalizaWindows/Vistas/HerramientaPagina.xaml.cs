@@ -26,9 +26,9 @@ public sealed partial class HerramientaPagina : Page
 
         // Este paso solo se usa para "Barra y ventanas": Fondos y Widgets tienen su propia página.
         var sitios = SitiosRecomendados.Barra;
-        const string nota = "Los mods se eligen dentro de Windhawk: busca, por ejemplo, barra transparente, iconos centrados o menú Inicio clásico, " +
-            "y actívalos con un clic. Cada mod se puede apagar cuando quieras.";
-        Cuerpo.Children.Add(Ui.Subtitulo("Contenido"));
+        Cuerpo.Children.Add(new GaleriaWindhawk());
+        const string nota = "Hay cientos de mods más en el catálogo de Windhawk: se abren aquí mismo y se activan con un clic.";
+        Cuerpo.Children.Add(Ui.Subtitulo("Más mods"));
         Cuerpo.Children.Add(Ui.Parrafo(nota));
         Cuerpo.Children.Add(Ui.Sitios(sitios));
     }

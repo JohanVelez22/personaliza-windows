@@ -43,6 +43,9 @@ internal static class Servicios
 
     public static ControlLively Lively { get; } = new(Procesos, Archivos);
 
+    /// <summary>Mods de Windhawk con un clic (windhawk-cli).</summary>
+    public static Core.Windhawk.ControlWindhawk Windhawk { get; } = new(Procesos, Http);
+
     public static DescargadorFondos Fondos { get; } = new(Http);
 
     public static GestorProgramas Gestor { get; } = new(new WingetCliente(Procesos), Procesos, Archivos);

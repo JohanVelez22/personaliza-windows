@@ -95,7 +95,8 @@ internal static class Ui
     {
         try
         {
-            var bmp = new BitmapImage { DecodePixelWidth = ancho };
+            // Ancho en píxeles lógicos: en pantallas al 150 % o 200 % se decodifica más grande y se ve nítido.
+            var bmp = new BitmapImage { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = ancho };
             await using var archivo = File.OpenRead(ruta);
             await bmp.SetSourceAsync(archivo.AsRandomAccessStream());
             imagen.Source = bmp;
@@ -110,7 +111,7 @@ internal static class Ui
     public static Image ImagenWeb(Uri url, int anchoDecodificado = 640) => new()
     {
         Stretch = Stretch.UniformToFill,
-        Source = new BitmapImage(url) { DecodePixelWidth = anchoDecodificado },
+        Source = new BitmapImage(url) { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = anchoDecodificado },
     };
 
     /// <summary>Marco con esquinas redondeadas para una vista previa.</summary>
