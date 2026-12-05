@@ -37,8 +37,8 @@ public partial class App : Application
         if (Environment.GetCommandLineArgs().Contains("--desinstalar"))
         {
             // Sin ventana: lo llama el desinstalador y espera a que termine.
-            var argumentos = Environment.GetCommandLineArgs();
-            _ = Task.Run(async () => Environment.Exit(await Desinstalacion.EjecutarAsync(argumentos)));
+            var parametros = Environment.GetCommandLineArgs();
+            _ = Task.Run(async () => Environment.Exit(await Desinstalacion.EjecutarAsync(parametros)));
             return;
         }
 

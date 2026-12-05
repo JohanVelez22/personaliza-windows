@@ -87,6 +87,21 @@ public sealed partial class MainWindow
                         await GuardarAsync(Path.Combine(carpeta, $"tamano-{ancho}x{alto}-paso-{paso + 1}.png"));
                     }
                 }
+
+                // Escala de pantalla 150 % y 200 %: el servidor de pruebas está al 100 %, así que se simula
+                // con un área de 960×640 píxeles lógicos dibujada a 1,5× y 2× (lo que ve un portátil con escala).
+                // Así se nota si una imagen se decodificó pequeña (borrosa) o si algo se corta.
+                AppWindow.Resize(new Windows.Graphics.SizeInt32(1024, 740));
+                Raiz.Width = 960;
+                Raiz.Height = 640;
+                foreach (var escala in new[] { 1.5, 2.0 })
+                    foreach (var paso in new[] { 0, 1, 2, 5 })
+                    {
+                        _asistente.Ir(paso);
+                        await Task.Delay(3500);
+                        await GuardarAsync(Path.Combine(carpeta, $"escala-{escala * 100:0}-paso-{paso + 1}.png"), escala);
+                    }
+                Raiz.Width = Raiz.Height = double.NaN;
             }
         }
         catch (Exception ex)
@@ -126,10 +141,11 @@ public sealed partial class MainWindow
         mayor.ChangeView(null, 0, null, disableAnimation: true);
     }
 
-    private async Task GuardarAsync(string ruta)
+    private async Task GuardarAsync(string ruta, double escala = 1)
     {
         var imagen = new RenderTargetBitmap();
-        await imagen.RenderAsync(Raiz);
+        if (escala == 1) await imagen.RenderAsync(Raiz);
+        else await imagen.RenderAsync(Raiz, (int)(Raiz.ActualWidth * escala), (int)(Raiz.ActualHeight * escala));
         var pixeles = await imagen.GetPixelsAsync();
 
         using var memoria = new InMemoryRandomAccessStream();

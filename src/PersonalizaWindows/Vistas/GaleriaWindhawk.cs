@@ -41,7 +41,7 @@ internal sealed class GaleriaWindhawk : StackPanel
             var titulo = Ui.Subtitulo(zona.Key);
             titulo.FontSize = 16;
             Children.Add(titulo);
-            var rejilla = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 288, ItemHeight = zona.First().Vista is null ? 190 : 330 };
+            var rejilla = new RejillaAdaptable { AnchoMinimo = 272 };
             foreach (var e in zona) rejilla.Children.Add(CrearTarjeta(e));
             Children.Add(rejilla);
         }
@@ -81,7 +81,7 @@ internal sealed class GaleriaWindhawk : StackPanel
         _tarjetas[e.Clave] = (boton, estado);
 
         var tarjeta = Ui.Tarjeta(panel);
-        tarjeta.Margin = new Thickness(0, 0, 12, 12);
+        // El espacio entre tarjetas lo pone la rejilla adaptable.
         AutomationProperties.SetName(tarjeta, $"{e.Nombre}. {e.Descripcion}");
         return tarjeta;
     }

@@ -124,7 +124,14 @@ public sealed partial class MainWindow : Window
     private void MostrarPasoActual()
     {
         var paso = _asistente.Actual;
+        if (_pasoAnterior is int anterior && anterior != _asistente.Indice) _pasosHechos.Add(anterior);
+        _pasoAnterior = _asistente.Indice;
         ListaPasos.SelectedIndex = _asistente.Indice;
+        PintarEstadosPasos();
+        var total = _asistente.Pasos.Count;
+        TextoPasoDe.Text = $"Paso {paso.Numero} de {total} · {paso.Titulo}";
+        BarraProgresoPasos.Value = (double)paso.Numero / total;
+        CabeceraPaso.Visibility = Visibility.Visible;
 
         var pagina = paso.Tipo switch
         {
@@ -166,6 +173,7 @@ public sealed partial class MainWindow : Window
     private void MostrarAparte(Type pagina)
     {
         ListaPasos.SelectedIndex = -1;
+        CabeceraPaso.Visibility = Visibility.Collapsed;
         Contenido.Navigate(pagina);
         BotonAtras.IsEnabled = false;
         BotonSaltar.IsEnabled = false;
@@ -372,6 +380,61 @@ public sealed partial class MainWindow : Window
         PanelContenido.Padding = compacta ? new Thickness(20, 16, 20, 16) : new Thickness(32, 24, 32, 24);
         foreach (var item in ListaPasos.Items.OfType<StackPanel>())
             if (item.Children.Count > 1) item.Children[1].Visibility = compacta ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // Pasos por los que ya pasaste (se marcan con ✓), y el último mostrado.
+    private readonly HashSet<int> _pasosHechos = [];
+    private int? _pasoAnterior;
+
+    /// <summary>Tres estados: hecho (✓ verde), actual (acento y negrita) y pendiente (solo borde, texto secundario).</summary>
+    private void PintarEstadosPasos()
+    {
+        var recursos = Application.Current.Resources;
+        Brush Pincel(string clave) => (Brush)recursos[clave];
+        foreach (var fila in ListaPasos.Items.OfType<StackPanel>())
+        {
+            if (fila.Tag is not PasoAsistente paso || fila.Children[0] is not Border circulo) continue;
+            var indice = paso.Numero - 1;
+            var actual = indice == _asistente.Indice;
+            var hecho = !actual && _pasosHechos.Contains(indice);
+            var titulo = (TextBlock)fila.Children[1];
+            if (actual)
+            {
+                circulo.Background = Pincel("AccentFillColorDefaultBrush");
+                circulo.BorderThickness = new Thickness(0);
+                circulo.Child = new TextBlock { Text = paso.Numero.ToString(), Style = (Style)recursos["EstiloNumeroPaso"] };
+                titulo.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
+                titulo.Foreground = Pincel("TextFillColorPrimaryBrush");
+            }
+            else if (hecho)
+            {
+                circulo.Background = Pincel("SystemFillColorSuccessBrush");
+                circulo.BorderThickness = new Thickness(0);
+                circulo.Child = new FontIcon
+                {
+                    Glyph = "\uE73E", FontSize = 14, // CheckMark
+                    Foreground = Pincel("TextOnAccentFillColorPrimaryBrush"),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                };
+                titulo.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+                titulo.Foreground = Pincel("TextFillColorPrimaryBrush");
+            }
+            else
+            {
+                circulo.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                circulo.BorderBrush = Pincel("ControlStrongStrokeColorDefaultBrush");
+                circulo.BorderThickness = new Thickness(1.5);
+                circulo.Child = new TextBlock
+                {
+                    Text = paso.Numero.ToString(), HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center, Foreground = Pincel("TextFillColorSecondaryBrush"),
+                };
+                titulo.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+                titulo.Foreground = Pincel("TextFillColorSecondaryBrush");
+            }
+            var estado = actual ? "paso actual" : hecho ? "hecho" : "pendiente";
+            AutomationPropertiesHelper.Nombre(fila, $"Paso {paso.Numero}: {paso.Titulo}, {estado}");
+        }
     }
 
     /// <summary>Círculo con el número del paso y su título.</summary>

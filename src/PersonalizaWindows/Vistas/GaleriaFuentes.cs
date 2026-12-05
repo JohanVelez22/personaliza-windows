@@ -20,7 +20,7 @@ internal sealed class GaleriaFuentes : StackPanel
     {
         Spacing = 8;
         _alElegir = alElegir;
-        var rejilla = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 316, ItemHeight = alElegir is null ? 262 : 296 };
+        var rejilla = new RejillaAdaptable { AnchoMinimo = 300 };
         foreach (var f in CatalogoFuentes.DeTipo(tipo))
             rejilla.Children.Add(CrearTarjeta(f, f.Id == elegida));
         Children.Add(rejilla);
@@ -93,7 +93,7 @@ internal sealed class GaleriaFuentes : StackPanel
         Loaded += (_, _) => Refrescar();
 
         var tarjeta = Ui.Tarjeta(panel);
-        tarjeta.Margin = new Thickness(0, 0, 12, 12);
+        // El espacio entre tarjetas lo pone la rejilla adaptable.
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(tarjeta, $"{f.Nombre}. {f.Descripcion}");
         return tarjeta;
     }

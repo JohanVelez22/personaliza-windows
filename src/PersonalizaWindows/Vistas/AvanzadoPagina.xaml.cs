@@ -9,8 +9,9 @@ namespace PersonalizaWindows.Vistas;
 public sealed partial class AvanzadoPagina : Page
 {
     private readonly OpcionesAvanzadas _o = Servicios.OpcionesAvanzadas;
-    private readonly TextBlock _estadoSandbox = Ui.Parrafo("Comprobando…");
-    private readonly TextBlock _estadoWsl = Ui.Parrafo("Comprobando…");
+    private readonly InfoBar _estadoSandbox = Ui.Aviso("Comprobando…");
+    private readonly InfoBar _estadoWsl = Ui.Aviso("Comprobando…");
+    private ToggleSwitch? _interruptorSandbox;
     private readonly StackPanel _resultados = new() { Spacing = 4 };
     private readonly Button _abrirSandbox = new() { Content = "Abrir Windows Sandbox", Visibility = Visibility.Collapsed };
     private readonly Button _instalarLinux = new() { Content = "Instalar herramientas", IsEnabled = false };
@@ -36,7 +37,8 @@ public sealed partial class AvanzadoPagina : Page
     private StackPanel CrearSandbox()
     {
         var p = new StackPanel { Spacing = 8 };
-        p.Children.Add(Ui.Interruptor("Windows Sandbox: entorno de pruebas aislado para programas y juegos", _o.Sandbox, v => _o.Sandbox = v));
+        p.Children.Add(Ui.Interruptor("Windows Sandbox: entorno de pruebas aislado para programas y juegos", _o.Sandbox, v => _o.Sandbox = v, out var interruptorSandbox));
+        _interruptorSandbox = interruptorSandbox;
         p.Children.Add(Ui.Parrafo("Se abre en una ventana con un Windows limpio y aislado de tu equipo: ideal para probar programas, instaladores o juegos sin riesgo. Al cerrarla, todo vuelve a quedar como nuevo (los juegos muy exigentes pueden ir lentos, porque la gráfica es virtual). " +
             "No hace falta crear máquinas virtuales. Requiere Windows Pro, Enterprise o Education y la virtualización activada en la BIOS."));
         p.Children.Add(_estadoSandbox);
@@ -115,8 +117,8 @@ public sealed partial class AvanzadoPagina : Page
         var instalada = _estado?.Tiene(d.Id) == true;
         _abrirDistro.IsEnabled = instalada;
         if (_estado is not null)
-            _estadoWsl.Text = instalada ? $"✓ {d.Nombre} ya está instalada."
-                : _estado.WslInstalado ? $"WSL está instalado, pero falta {d.Nombre}." : "WSL sin instalar.";
+            Ui.Estado(_estadoWsl, instalada ? $"✓ {d.Nombre} ya está instalada."
+                : _estado.WslInstalado ? $"WSL está instalado, pero falta {d.Nombre}." : "WSL sin instalar.");
         _instalarLinux.IsEnabled = instalada && d.AdmiteHerramientas;
         _instalarLinux.Content = $"Instalar en {d.Nombre}";
         ToolTipService.SetToolTip(_instalarLinux, instalada ? null : $"Primero instala {d.Nombre}, reinicia y ábrela una vez.");
@@ -210,7 +212,8 @@ public sealed partial class AvanzadoPagina : Page
         catch (Exception ex)
         {
             Servicios.Registrar("Avanzado: " + ex);
-            _estadoSandbox.Text = _estadoWsl.Text = $"⚠ No se pudo comprobar: {ex.Message}";
+            Ui.Estado(_estadoSandbox, $"⚠ No se pudo comprobar: {ex.Message}");
+            Ui.Estado(_estadoWsl, $"⚠ No se pudo comprobar: {ex.Message}");
         }
     }
 
@@ -218,9 +221,15 @@ public sealed partial class AvanzadoPagina : Page
     {
         var e = await Servicios.Avanzado.RevisarAsync(Servicios.Edicion);
         _activarSandbox.IsEnabled = e.EdicionPermiteSandbox && !e.SandboxActivo;
-        _estadoSandbox.Text = !e.EdicionPermiteSandbox
+        Ui.Estado(_estadoSandbox, !e.EdicionPermiteSandbox
             ? $"⚠ Tu Windows es {Servicios.Edicion ?? "desconocido"}: Sandbox solo existe en Pro, Enterprise y Education. Abajo puedes pasar a Pro."
-            : e.SandboxActivo ? "✓ Windows Sandbox ya está activado." : "Sin activar.";
+            : e.SandboxActivo ? "✓ Windows Sandbox ya está activado." : "Sin activar.");
+        // Si tu edición no tiene Sandbox, el interruptor queda apagado y desactivado (no promete algo imposible).
+        if (_interruptorSandbox is { } t)
+        {
+            if (!e.EdicionPermiteSandbox) t.IsOn = false;
+            t.IsEnabled = e.EdicionPermiteSandbox;
+        }
         _abrirSandbox.Visibility = e.SandboxActivo ? Visibility.Visible : Visibility.Collapsed;
         _estado = e;
         if (!Servicios.ModoCaptura)

@@ -115,7 +115,7 @@ internal static class Servicios
                 var estado = await Gestor.EstadoAsync(h);
                 if (!estado.Instalado) continue;
                 var d = await Gestor.DesinstalarAsync(h);
-                if (!d.Exito) avisos.Add($"{h.Nombre}: {Ui.TextoError(d)}");
+                if (!d.Exito) avisos.Add($"{h.Nombre}: {Vistas.Ui.TextoError(d)}");
             }
         }
         if (ajustes)

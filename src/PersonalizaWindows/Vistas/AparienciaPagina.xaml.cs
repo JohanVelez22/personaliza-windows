@@ -78,7 +78,7 @@ public sealed partial class AparienciaPagina : Page
 
     private UIElement Galeria(IEnumerable<TemaVisual?> temas)
     {
-        var panel = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 214, ItemHeight = 172 };
+        var panel = new RejillaAdaptable { AnchoMinimo = 200 };
         foreach (var t in temas) panel.Children.Add(CrearTarjeta(t));
         return panel;
     }
@@ -132,7 +132,7 @@ public sealed partial class AparienciaPagina : Page
 
         var tarjeta = new Border
         {
-            Margin = new Thickness(0, 0, 12, 12), CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2),
+            CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2),
             BorderBrush = new SolidColorBrush(Colors.Transparent), Background = fondo, Child = contenido,
         };
         ToolTipService.SetToolTip(tarjeta, descripcion);

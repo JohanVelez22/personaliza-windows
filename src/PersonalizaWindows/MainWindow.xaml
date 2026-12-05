@@ -63,7 +63,19 @@
 
         <!-- Contenido del paso actual -->
         <Border x:Name="PanelContenido" Grid.Row="2" Grid.Column="1" Margin="8,8,16,8" Padding="32,24" Style="{StaticResource EstiloPanelVidrio}">
-            <Frame x:Name="Contenido" />
+            <Grid RowSpacing="12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <!-- "Paso N de M" y barra de progreso del asistente -->
+                <StackPanel x:Name="CabeceraPaso" Spacing="6">
+                    <TextBlock x:Name="TextoPasoDe" Style="{StaticResource CaptionTextBlockStyle}"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ProgressBar x:Name="BarraProgresoPasos" Minimum="0" Maximum="1" />
+                </StackPanel>
+                <Frame x:Name="Contenido" Grid.Row="1" />
+            </Grid>
         </Border>
 
         <!-- Barra inferior: Atrás, Saltar, Siguiente -->

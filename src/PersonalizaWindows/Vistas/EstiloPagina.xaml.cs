@@ -32,6 +32,7 @@ public sealed partial class EstiloPagina : Page
         var galeria = _galeria;
         foreach (var p in CatalogoPlantillas.Todas) galeria.Items.Add(CrearTarjeta(p));
         Cuerpo.Children.Add(galeria);
+        Ui.AdaptarGaleria(galeria, 240, (tarjeta, ancho) => { tarjeta.Width = ancho; tarjeta.Height = Math.Round(ancho * 170 / 260); });
         Cuerpo.Children.Add(_detalle);
 
         Cuerpo.Children.Add(Ui.Subtitulo("Mis plantillas"));

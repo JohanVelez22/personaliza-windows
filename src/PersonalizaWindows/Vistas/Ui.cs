@@ -51,6 +51,61 @@ internal static class Ui
         return fila;
     }
 
+    /// <summary>Igual que <see cref="Interruptor(string, bool, Action{bool})"/>, y da el ToggleSwitch para poder desactivarlo.</summary>
+    public static Grid Interruptor(string titulo, bool activo, Action<bool> alCambiar, out ToggleSwitch interruptor)
+    {
+        var fila = Interruptor(titulo, activo, alCambiar);
+        interruptor = fila.Children.OfType<ToggleSwitch>().First();
+        return fila;
+    }
+
+    /// <summary>Aviso con el estilo de Windows (InfoBar) que sigue el tema, sin botón de cerrar.</summary>
+    public static InfoBar Aviso(string texto)
+    {
+        var aviso = new InfoBar { IsOpen = true, IsClosable = false };
+        Estado(aviso, texto);
+        return aviso;
+    }
+
+    /// <summary>
+    /// Cambia el texto de un aviso. Un "✓" o "⚠" al principio se convierte en la severidad
+    /// (Correcto o Advertencia) con su icono Fluent, así el estado no depende de un emoji ni solo del color.
+    /// </summary>
+    public static void Estado(InfoBar aviso, string texto)
+    {
+        texto = texto.Trim();
+        (aviso.Severity, texto) = texto switch
+        {
+            _ when texto.StartsWith('✓') => (InfoBarSeverity.Success, texto[1..].TrimStart()),
+            _ when texto.StartsWith('⚠') => (InfoBarSeverity.Warning, texto[1..].TrimStart()),
+            _ => (InfoBarSeverity.Informational, texto),
+        };
+        aviso.Message = texto;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(aviso, aviso.Severity switch
+        {
+            InfoBarSeverity.Success => "Correcto: ",
+            InfoBarSeverity.Warning => "Atención: ",
+            _ => string.Empty,
+        } + texto);
+    }
+
+    /// <summary>
+    /// Galería que se adapta al ancho: calcula cuántas columnas caben con <paramref name="anchoMinimo"/>
+    /// y estira cada tarjeta para llenar la fila (los GridViewItem dejan 4 px de margen a la derecha).
+    /// </summary>
+    public static void AdaptarGaleria(GridView galeria, double anchoMinimo, Action<FrameworkElement, double> ajustar)
+    {
+        const double margen = 4;
+        galeria.SizeChanged += (_, e) =>
+        {
+            var disponible = e.NewSize.Width - galeria.Padding.Left - galeria.Padding.Right - 8;
+            if (disponible <= 0) return;
+            var columnas = Math.Max(1, (int)(disponible / (anchoMinimo + margen)));
+            var ancho = Math.Floor(disponible / columnas - margen);
+            foreach (var item in galeria.Items.OfType<FrameworkElement>()) ajustar(item, ancho);
+        };
+    }
+
     /// <summary>Casilla con texto que se ajusta en varias líneas.</summary>
     public static CheckBox Casilla(string texto, bool marcada, Action<bool> alCambiar)
     {

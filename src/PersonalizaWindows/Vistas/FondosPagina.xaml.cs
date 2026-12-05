@@ -79,6 +79,15 @@ public sealed partial class FondosPagina : Page
             if (_galeria.SelectedItem is FrameworkElement { Tag: FondoAnimado f }) Mostrar(f);
         };
         Cuerpo.Children.Add(_galeria);
+        Ui.AdaptarGaleria(_galeria, 200, (tarjeta, ancho) =>
+        {
+            tarjeta.Width = ancho;
+            if (tarjeta is StackPanel { Children: [FrameworkElement marco, ..] })
+            {
+                marco.Width = ancho;
+                marco.Height = Math.Round(ancho * 9 / 16); // 16:9 como el escritorio
+            }
+        });
 
         // Control del fondo actual
         Cuerpo.Children.Add(Ui.Subtitulo("Fondo actual"));

@@ -51,7 +51,7 @@ public sealed partial class CursoresPagina : Page
         arriba.Children.Add(acciones);
         Cuerpo.Children.Add(Ui.Tarjeta(arriba));
 
-        var rejilla = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 316, ItemHeight = 262 };
+        var rejilla = new RejillaAdaptable { AnchoMinimo = 300 };
         foreach (var p in CatalogoCursores.Paquetes) rejilla.Children.Add(CrearTarjeta(p));
         Cuerpo.Children.Add(rejilla);
 
@@ -86,7 +86,7 @@ public sealed partial class CursoresPagina : Page
         panel.Children.Add(estado);
         _tarjetas.Add((p, boton, estado, barra));
         var tarjeta = Ui.Tarjeta(panel);
-        tarjeta.Margin = new Thickness(0, 0, 12, 12);
+        // El espacio entre tarjetas lo pone la rejilla adaptable.
         AutomationProperties.SetName(tarjeta, $"{p.Nombre}. {p.Descripcion}");
         return tarjeta;
     }

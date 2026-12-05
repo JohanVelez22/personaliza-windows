@@ -91,15 +91,14 @@ public sealed partial class BienvenidaPagina : Page
 
         // Veredicto y plantilla sugerida.
         var tema = CatalogoTemas.ParaPlantilla(d.Plantilla);
-        var veredicto = new Grid { ColumnSpacing = 16, Padding = new Thickness(16), CornerRadius = new CornerRadius(10) };
-        // Fondo con el degradado del tema sugerido; el texto se colorea a mano según sea claro u oscuro
-        // (cambiar RequestedTheme solo en una parte de la ventana cerraba la app en modo oscuro).
+        var veredicto = new Grid { ColumnSpacing = 16, Padding = new Thickness(16), CornerRadius = new CornerRadius(8) };
+        // Tarjeta con los colores del tema de la app (así no sale una tarjeta blanca en modo oscuro);
+        // el tema sugerido se ve en una franja con su degradado a la izquierda.
+        veredicto.Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"];
+        veredicto.BorderBrush = tema is not null ? Ui.Degradado(tema.Degradado[0], tema.Degradado[^1])
+            : (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"];
+        veredicto.BorderThickness = new Thickness(4, 0, 0, 0);
         Brush? textoVeredicto = null;
-        if (tema is not null)
-        {
-            veredicto.Background = Ui.Degradado(tema.Degradado[0], tema.Degradado[^1]);
-            textoVeredicto = new SolidColorBrush(tema.Oscuro ? Microsoft.UI.Colors.White : Windows.UI.Color.FromArgb(255, 0x1A, 0x1A, 0x1A));
-        }
         veredicto.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         veredicto.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var textos = new StackPanel { Spacing = 4 };
