@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics.Imaging;
@@ -56,6 +57,7 @@ public sealed partial class MainWindow
                 _asistente.Ir(i);
                 await Task.Delay(i == 0 ? 6000 : 3000); // deja que winget termine de comprobar
                 await GuardarAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}.png"));
+                if (oscuro) await CapturarDesplazandoAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}"));
             }
             MostrarProgramas();
             await Task.Delay(15000); // winget tarda en responder por cada programa
@@ -95,6 +97,33 @@ public sealed partial class MainWindow
         {
             Application.Current.Exit();
         }
+    }
+
+    /// <summary>Baja por la página del paso y guarda una imagen por pantalla (hasta 6), para ver las secciones de abajo.</summary>
+    private async Task CapturarDesplazandoAsync(string prefijo)
+    {
+        ScrollViewer? mayor = null;
+        void Buscar(DependencyObject o)
+        {
+            for (var k = 0; k < VisualTreeHelper.GetChildrenCount(o); k++)
+            {
+                var hijo = VisualTreeHelper.GetChild(o, k);
+                if (hijo is ScrollViewer sv && sv.ScrollableHeight > 0 && (mayor is null || sv.ScrollableHeight > mayor.ScrollableHeight)) mayor = sv;
+                Buscar(hijo);
+            }
+        }
+        Buscar(Raiz);
+        if (mayor is null) return;
+        var paso = mayor.ViewportHeight * 0.85;
+        for (var n = 1; n <= 6; n++)
+        {
+            var destino = Math.Min(paso * n, mayor.ScrollableHeight);
+            mayor.ChangeView(null, destino, null, disableAnimation: true);
+            await Task.Delay(700);
+            await GuardarAsync($"{prefijo}-{n + 1}.png");
+            if (destino >= mayor.ScrollableHeight) break;
+        }
+        mayor.ChangeView(null, 0, null, disableAnimation: true);
     }
 
     private async Task GuardarAsync(string ruta)
