@@ -41,6 +41,94 @@ zonas = [[(x / K, y / K) for x, y in z] for z in datos["zonas"]]
 silueta = [(x / K, y / K) for x, y in datos["silueta"]]
 BOTONES = [(200, 338 + i * 12.5, 2.6) for i in range(6)]
 
+
+# --- Pulido: el esqueleto deja trazos temblorosos; el dibujo original es low-poly (todo rectas). ---
+def rdp(q, eps):
+    if len(q) < 3:
+        return list(q)
+    (ax, ay), (bx, by) = q[0], q[-1]
+    L = math.hypot(bx - ax, by - ay) or 1e-9
+    dist = [abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / L for x, y in q[1:-1]]
+    i = max(range(len(dist)), key=dist.__getitem__)
+    if dist[i] <= eps:
+        return [q[0], q[-1]]
+    return rdp(q[:i + 2], eps)[:-1] + rdp(q[i + 1:], eps)
+
+
+def angulo(a, b, c):
+    v1 = (b[0] - a[0], b[1] - a[1]); v2 = (c[0] - b[0], c[1] - b[1])
+    n = math.hypot(*v1) * math.hypot(*v2) or 1e-9
+    return math.degrees(math.acos(max(-1, min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / n))))
+
+
+def fusionar(q, grados, cerrar=False):
+    """Quita los vértices donde la línea apenas se dobla: dos tramos casi alineados pasan a ser una recta."""
+    q = list(q)
+    cambio = True
+    while cambio and len(q) > (3 if cerrar else 2):
+        cambio = False
+        rango = range(len(q)) if cerrar else range(1, len(q) - 1)
+        for i in rango:
+            a, b, c = q[i - 1], q[i], q[(i + 1) % len(q)]
+            if angulo(a, b, c) < grados or math.dist(a, b) < 1.2:
+                del q[i]; cambio = True; break
+    return q
+
+
+def enderezar(q, eps, grados, cerrar=False):
+    if cerrar:
+        # Corta el anillo por el punto más alejado del inicio para que RDP no lo colapse.
+        j = max(range(len(q)), key=lambda k: math.dist(q[0], q[k]))
+        q = rdp(q[:j + 1], eps)[:-1] + rdp(q[j:] + [q[0]], eps)[:-1]
+    else:
+        q = rdp(q, eps)
+    return fusionar(q, grados, cerrar)
+
+
+def proyectar(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1e-9)))
+    return (a[0] + t * dx, a[1] + t * dy)
+
+
+silueta = enderezar(silueta, 1.1, 9, cerrar=True)
+zonas = [enderezar(z, 0.7, 14, cerrar=True) for z in zonas]
+lineas = [enderezar(l, 1.9, 16) for l in lineas]
+lineas = [l for l in lineas if largo(l) >= 4]
+
+# Une los extremos cercanos en un mismo nudo (las uniones quedan limpias, sin escalones).
+extremos = [(i, k) for i, l in enumerate(lineas) for k in (0, -1)]
+grupos = []
+for i, k in extremos:
+    p = lineas[i][k]
+    for g in grupos:
+        if math.dist(p, g["c"]) < 4.0:
+            g["m"].append((i, k)); n = len(g["m"])
+            g["c"] = ((g["c"][0] * (n - 1) + p[0]) / n, (g["c"][1] * (n - 1) + p[1]) / n); break
+    else:
+        grupos.append({"c": p, "m": [(i, k)]})
+for g in grupos:
+    for i, k in g["m"]:
+        lineas[i][k] = g["c"]
+
+# Los extremos sueltos que casi tocan otra línea o la silueta se apoyan exactamente en ella (uniones en T).
+def apoyar(p, propia):
+    mejor, dmin = p, 4.0
+    tramos = [(silueta[j], silueta[(j + 1) % len(silueta)]) for j in range(len(silueta))]
+    tramos += [(l[j], l[j + 1]) for n, l in enumerate(lineas) if n != propia for j in range(len(l) - 1)]
+    for a, b in tramos:
+        c = proyectar(p, a, b)
+        d_ = math.dist(p, c)
+        if 0.05 < d_ < dmin:
+            mejor, dmin = c, d_
+    return mejor
+
+
+for i, l in enumerate(lineas):
+    for k in (0, -1):
+        l[k] = apoyar(l[k], i)
+lineas = [fusionar(l, 16) for l in lineas]
+
 x0 = min(x for x, _ in silueta) - MARGEN
 y0 = min(y for _, y in silueta) - MARGEN
 ANCHO = round(max(x for x, _ in silueta) + MARGEN - x0, 1)
