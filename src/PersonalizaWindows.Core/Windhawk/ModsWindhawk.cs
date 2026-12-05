@@ -162,6 +162,14 @@ public sealed class ControlWindhawk(IEjecutorProcesos ejecutor, HttpClient http)
                     return new(false, "El instalador de Windhawk no coincide con la versión verificada y no se ejecutó.");
             }
             var codigo = await ejecutor.EjecutarComoAdminAsync(ruta, "/S /STANDARD", cancelacion).ConfigureAwait(false);
+            if (codigo == 2)
+            {
+                // Código 2 = el instalador se canceló, casi siempre porque otro instalador estaba en marcha: se espera y se reintenta una vez.
+                await Task.Delay(TimeSpan.FromSeconds(20), cancelacion).ConfigureAwait(false);
+                codigo = await ejecutor.EjecutarComoAdminAsync(ruta, "/S /STANDARD", cancelacion).ConfigureAwait(false);
+            }
+            if (codigo == 2)
+                return new(false, "El instalador de Windhawk se canceló (¿hay otra instalación en curso o Windhawk abierto?). Ciérralo y vuelve a intentarlo.");
             if (codigo != 0)
                 return new(false, codigo == ResultadoProceso.NoEncontrado
                     ? "No se dio permiso de administrador para instalar Windhawk."

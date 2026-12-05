@@ -14,6 +14,7 @@ namespace PersonalizaWindows.Core.Tests;
 /// configura la terminal. Cambia el equipo, por eso solo corre en GitHub Actions (Category=Integracion).
 /// </summary>
 [Trait("Category", "Integracion")]
+[Collection("Instaladores")] // dos instaladores a la vez se bloquean entre sí
 public class PruebaRealTests(ITestOutputHelper salida)
 {
     private static readonly HttpClient Http = new();

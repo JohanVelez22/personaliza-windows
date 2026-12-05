@@ -177,6 +177,7 @@ public class WindhawkEnLineaTests
 
 /// <summary>En un Windows real: instala Windhawk 2.0, aplica dos estilos con windhawk-cli y los quita.</summary>
 [Trait("Category", "Integracion")]
+[Collection("Instaladores")]
 public class WindhawkRealTests(ITestOutputHelper salida)
 {
     [Fact]
