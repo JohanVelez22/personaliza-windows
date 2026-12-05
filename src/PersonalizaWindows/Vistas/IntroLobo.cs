@@ -34,7 +34,14 @@ internal sealed class IntroLobo : UserControl
     private static readonly Point Origen = new(120, 132); // punto hacia el que se ensamblan las facetas
     private const double FinMs = 2400;
 
-    private readonly Storyboard _historia = new();
+    // La animación se calcula fotograma a fotograma (CompositionTarget.Rendering) a partir del tiempo transcurrido:
+    // así cualquier instante se puede reproducir exactamente (capturas) y no depende de animaciones del compositor.
+    private sealed record Pista(object Objetivo, string Propiedad, double Desde, double Hasta, double Inicio, double Duracion,
+        Func<double, double> Curva, bool Primera);
+    private readonly List<Pista> _pistas = [];
+    private readonly System.Diagnostics.Stopwatch _reloj = new();
+    private double _desfase;
+    private bool _corriendo;
     private readonly TaskCompletionSource _terminada = new();
     private bool _cerrando;
 
@@ -87,8 +94,9 @@ internal sealed class IntroLobo : UserControl
         pila.Children.Add(lema);
         raiz.Children.Add(pila);
 
-        _historia.Completed += (_, _) => Cerrar();
-        Loaded += (_, _) => { _historia.Begin(); Focus(FocusState.Programmatic); };
+        Aplicar(0);
+        Loaded += (_, _) => { Seguir(); Focus(FocusState.Programmatic); };
+        Unloaded += (_, _) => Detener();
         PointerPressed += (_, _) => Cerrar();
         KeyDown += (_, _) => Cerrar();
     }
@@ -99,11 +107,60 @@ internal sealed class IntroLobo : UserControl
     /// <summary>Detiene la animación en un instante (para las capturas de documentación).</summary>
     public void Congelar(double ms)
     {
-        _historia.Pause();
-        _historia.Seek(TimeSpan.FromMilliseconds(ms));
+        Detener();
+        _desfase = ms;
+        _reloj.Reset();
+        Aplicar(ms);
     }
 
-    public void Seguir() => _historia.Resume();
+    public void Seguir()
+    {
+        if (_corriendo) return;
+        _corriendo = true;
+        _reloj.Start();
+        CompositionTarget.Rendering += AlDibujar;
+    }
+
+    private void Detener()
+    {
+        if (!_corriendo) return;
+        _corriendo = false;
+        _reloj.Stop();
+        CompositionTarget.Rendering -= AlDibujar;
+    }
+
+    private void AlDibujar(object? sender, object e)
+    {
+        var t = _desfase + _reloj.Elapsed.TotalMilliseconds;
+        Aplicar(Math.Min(t, FinMs));
+        if (t >= FinMs) { Detener(); Cerrar(); }
+    }
+
+    private void Aplicar(double t)
+    {
+        foreach (var p in _pistas)
+        {
+            if (t < p.Inicio && !p.Primera) continue; // una segunda animación de la misma propiedad aún no empezó
+            var avance = p.Duracion <= 0 ? 1 : Math.Clamp((t - p.Inicio) / p.Duracion, 0, 1);
+            Poner(p.Objetivo, p.Propiedad, p.Desde + (p.Hasta - p.Desde) * p.Curva(avance));
+        }
+    }
+
+    private static void Poner(object o, string propiedad, double v)
+    {
+        switch (o, propiedad)
+        {
+            case (UIElement e, "Opacity"): e.Opacity = v; break;
+            case (Shape f, "StrokeDashOffset"): f.StrokeDashOffset = v; break;
+            case (TranslateTransform m, "Y"): m.Y = v; break;
+            case (CompositeTransform c, "ScaleX"): c.ScaleX = v; break;
+            case (CompositeTransform c, "ScaleY"): c.ScaleY = v; break;
+            case (CompositeTransform c, "TranslateX"): c.TranslateX = v; break;
+            case (CompositeTransform c, "TranslateY"): c.TranslateY = v; break;
+            case (CompositeTransform c, "Rotation"): c.Rotation = v; break;
+            default: throw new ArgumentException($"Propiedad no animable: {propiedad}");
+        }
+    }
 
     private void ConstruirLobo(Canvas capa)
     {
@@ -178,45 +235,37 @@ internal sealed class IntroLobo : UserControl
             Animar(brillo, "Opacity", 1, .75, 1520, 600, Suave());
         }
 
-        // Duración total: deja ver el lobo completo un momento antes de desvanecerse.
-        _historia.Duration = new Duration(TimeSpan.FromMilliseconds(FinMs));
     }
 
     private void Cerrar()
     {
         if (_cerrando) return;
         _cerrando = true;
+        Detener();
         IsHitTestVisible = false;
         var salida = new Storyboard();
-        var a = new DoubleAnimation { To = 0, Duration = new Duration(TimeSpan.FromMilliseconds(380)), EasingFunction = Suave() };
+        var a = new DoubleAnimation { To = 0, Duration = new Duration(TimeSpan.FromMilliseconds(380)), EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
         Storyboard.SetTarget(a, this);
         Storyboard.SetTargetProperty(a, "Opacity");
         salida.Children.Add(a);
         salida.Completed += (_, _) =>
         {
-            _historia.Stop();
+            Detener();
             if (Parent is Panel padre) padre.Children.Remove(this);
             _terminada.TrySetResult();
         };
         salida.Begin();
     }
 
-    private void Animar(DependencyObject objetivo, string propiedad, double? desde, double? hasta, double inicioMs, double duracionMs,
-        EasingFunctionBase? curva, bool dependiente = false)
+    private void Animar(object objetivo, string propiedad, double desde, double hasta, double inicioMs, double duracionMs,
+        Func<double, double> curva, bool dependiente = false)
     {
-        var a = new DoubleAnimation
-        {
-            From = desde, To = hasta, BeginTime = TimeSpan.FromMilliseconds(inicioMs),
-            Duration = new Duration(TimeSpan.FromMilliseconds(duracionMs)), EasingFunction = curva, EnableDependentAnimation = dependiente,
-            FillBehavior = FillBehavior.HoldEnd,
-        };
-        Storyboard.SetTarget(a, objetivo);
-        Storyboard.SetTargetProperty(a, propiedad);
-        _historia.Children.Add(a);
+        var primera = !_pistas.Any(p => ReferenceEquals(p.Objetivo, objetivo) && p.Propiedad == propiedad);
+        _pistas.Add(new Pista(objetivo, propiedad, desde, hasta, inicioMs, duracionMs, curva, primera));
     }
 
-    private static EasingFunctionBase Suave() => new CubicEase { EasingMode = EasingMode.EaseOut };
-    private static EasingFunctionBase Rebote() => new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = .35 };
+    private static Func<double, double> Suave() => p => 1 - Math.Pow(1 - p, 3);
+    private static Func<double, double> Rebote() => p => { const double s = 1.2; var q = p - 1; return 1 + (s + 1) * q * q * q + s * q * q; };
     private static SolidColorBrush Pincel(string hex) => new(Ui.Color(hex));
 
     private static PathGeometry Poligono(double[] p)
