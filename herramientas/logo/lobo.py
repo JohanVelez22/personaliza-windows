@@ -1,13 +1,12 @@
 """
-Logo de WolfCore Engine a partir de geometria.py (dibujo geométrico simétrico hecho a mano,
-inspirado en el lobo original del usuario: original.jpg). Genera:
+Logo de WolfCore Engine fiel al lobo original del usuario (original.jpg), redibujado con rectas. Genera:
   - Assets/logo.svg, logo.png, logo-mosaico.png e icono.ico
   - Vistas/GeometriaLobo.g.cs (los mismos trazos para la animación de inicio)
 Todas las líneas son rectas entre vértices compartidos: no hay temblores ni extremos sueltos,
 y la mitad derecha es el espejo exacto de la izquierda.
 Uso: python3 lobo.py [tamaño-de-prueba]
 """
-import importlib.util, math, os, sys
+import json, math, os, sys
 from PIL import Image, ImageDraw
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -17,37 +16,31 @@ APP = os.path.join(RAIZ, "src", "PersonalizaWindows")
 COLOR_SILUETA = "#2F7BFF"   # azul eléctrico
 COLOR_LINEAS = "#5CB8FF"    # azul claro
 COLOR_DETALLE = "#9AD8FF"   # ojos, nariz y boca
-GROSOR_SILUETA = 4.5
-GROSOR_LINEA = 2.2
+GROSOR_SILUETA = 4.0
+GROSOR_LINEA = 1.9
 MARGEN = 6
 
-_spec = importlib.util.spec_from_file_location("geometria", os.path.join(AQUI, "geometria.py"))
-G = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(G)
+# geometria.json sale de extraccion/ (esqueleto.py → red.py → limpio.py → armar.py): las líneas del
+# dibujo original convertidas en rectas entre nudos, mitad izquierda + espejo; ojos, nariz, boca y
+# botones medidos sobre el original.
+G = json.load(open(os.path.join(AQUI, "geometria.json")))
+CX = G["CX"]
 
 
 def espejo(p):
-    return (2 * G.C - p[0], p[1])
+    return (2 * CX - p[0], p[1])
 
 
-def completar(mitad):
-    """Mitad izquierda (de arriba abajo por el centro) + su espejo, sin repetir los puntos del eje."""
-    return list(mitad) + [espejo(p) for p in reversed(mitad) if p[0] != G.C]
-
-
-silueta = completar([G.P[n] for n in G.SIL])
-lineas, vistas = [], set()
-for a, b in G.AR:
-    for f in (lambda p: p, espejo):
-        l = [f(G.P[a]), f(G.P[b])]
-        clave = tuple(sorted(l))
-        if clave not in vistas:
-            vistas.add(clave)
-            lineas.append(l)
-ojo = [G.P[n] for n in G.OJO]
-pupila = list(G.PUPILA)
-zonas = [ojo, [espejo(p) for p in ojo], pupila, [espejo(p) for p in pupila], list(G.NARIZ), list(G.BOCA)]
-BOTONES = list(G.BOTONES)
+silueta = [tuple(p) for p in G["SIL"]]
+lineas = []
+for a, b in G["izq"]:
+    a, b = tuple(a), tuple(b)
+    lineas.append([a, b])
+    if not (a[0] == CX and b[0] == CX):
+        lineas.append([espejo(a), espejo(b)])
+ojo = [tuple(p) for p in G["OJO"]]
+zonas = [ojo, [espejo(p) for p in ojo], [tuple(p) for p in G["NARIZ"]], [tuple(p) for p in G["BOCA"]], [tuple(p) for p in G["LABIO"]]]
+BOTONES = [tuple(b) for b in G["BOTONES"]]
 
 x0 = min(x for x, _ in silueta) - MARGEN
 y0 = min(y for _, y in silueta) - MARGEN
@@ -67,7 +60,7 @@ def centro(q):
 
 
 ojos = zonas[:2]
-pupilas = zonas[2:4]
+pupilas = []
 
 
 def d(q, cerrar=False):
