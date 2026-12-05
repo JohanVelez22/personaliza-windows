@@ -102,6 +102,22 @@ public sealed partial class MainWindow
                         await GuardarAsync(Path.Combine(carpeta, $"escala-{escala * 100:0}-paso-{paso + 1}.png"), escala);
                     }
                 Raiz.Width = Raiz.Height = double.NaN;
+
+                // Idiomas: la misma app en inglés y francés (paso 1, plantillas, cursores y Apariencia).
+                foreach (var idioma in new[] { "en", "fr" })
+                {
+                    ElegirIdioma(idioma);
+                    foreach (var paso in new[] { 0, 1, 5 })
+                    {
+                        _asistente.Ir(paso);
+                        await Task.Delay(3500);
+                        await GuardarAsync(Path.Combine(carpeta, $"idioma-{idioma}-paso-{paso + 1}.png"));
+                    }
+                    MostrarApariencia();
+                    await Task.Delay(3000);
+                    await GuardarAsync(Path.Combine(carpeta, $"idioma-{idioma}-apariencia.png"));
+                }
+                ElegirIdioma("es");
             }
         }
         catch (Exception ex)

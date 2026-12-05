@@ -21,6 +21,9 @@ internal sealed class Preferencias
     /// <summary>Opacidad del degradado sobre el vidrio (0.3 sutil … 1 intenso).</summary>
     public double Intensidad { get; set; } = 0.85;
 
+    /// <summary>Idioma de la app (es, en, pt, fr, de). Null: el de Windows si está disponible, si no español.</summary>
+    public string? Idioma { get; set; }
+
     private static string Ruta => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "preferencias.json");
 
@@ -32,6 +35,7 @@ internal sealed class Preferencias
             // Un archivo editado a mano o de otra versión no debe romper la página de Apariencia.
             if (!Enum.IsDefined(p.Tema)) p.Tema = TemaApp.Sistema;
             if (!Enum.IsDefined(p.Fondo)) p.Fondo = default;
+            if (p.Idioma is not null && !Core.Localizacion.Idiomas.Existe(p.Idioma)) p.Idioma = null;
             p.Intensidad = double.IsFinite(p.Intensidad) ? Math.Clamp(p.Intensidad, 0.3, 1) : 1;
             return p;
         }

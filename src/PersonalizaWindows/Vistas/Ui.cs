@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
+using PersonalizaWindows.Core.Localizacion;
 using PersonalizaWindows.Core.Modelos;
 
 namespace PersonalizaWindows.Vistas;
@@ -11,13 +12,13 @@ internal static class Ui
 {
     public static TextBlock Titulo(string texto) => new()
     {
-        Text = texto,
+        Text = Idiomas.T(texto),
         Style = (Style)Application.Current.Resources["TitleTextBlockStyle"],
     };
 
     public static TextBlock Subtitulo(string texto) => new()
     {
-        Text = texto,
+        Text = Idiomas.T(texto),
         Style = (Style)Application.Current.Resources["SubtitleTextBlockStyle"],
         Margin = new Thickness(0, 8, 0, 0),
     };
@@ -25,7 +26,7 @@ internal static class Ui
     // Se usan estilos con ThemeResource (App.xaml) para que el cambio de tema se vea al instante.
     public static TextBlock Parrafo(string texto) => new()
     {
-        Text = texto,
+        Text = Idiomas.T(texto),
         Style = (Style)Application.Current.Resources["EstiloTextoSecundario"],
     };
 
@@ -38,6 +39,7 @@ internal static class Ui
     /// <summary>Fila compacta al estilo de Configuración de Windows: texto a la izquierda, interruptor a la derecha.</summary>
     public static Grid Interruptor(string titulo, bool activo, Action<bool> alCambiar)
     {
+        titulo = Idiomas.T(titulo);
         var interruptor = new ToggleSwitch { IsOn = activo, OnContent = string.Empty, OffContent = string.Empty, MinWidth = 0 };
         interruptor.Toggled += (_, _) => alCambiar(interruptor.IsOn);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(interruptor, titulo);
@@ -109,7 +111,7 @@ internal static class Ui
     /// <summary>Casilla con texto que se ajusta en varias líneas.</summary>
     public static CheckBox Casilla(string texto, bool marcada, Action<bool> alCambiar)
     {
-        var casilla = new CheckBox { Content = new TextBlock { Text = texto, TextWrapping = TextWrapping.Wrap }, IsChecked = marcada };
+        var casilla = new CheckBox { Content = new TextBlock { Text = Idiomas.T(texto), TextWrapping = TextWrapping.Wrap }, IsChecked = marcada };
         casilla.Checked += (_, _) => alCambiar(true);
         casilla.Unchecked += (_, _) => alCambiar(false);
         return casilla;
@@ -217,7 +219,7 @@ internal static class Ui
 
     public static Button BotonAcento(string texto) => new()
     {
-        Content = texto,
+        Content = Idiomas.T(texto),
         Style = (Style)Application.Current.Resources["AccentButtonStyle"],
     };
 

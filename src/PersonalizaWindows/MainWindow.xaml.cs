@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using PersonalizaWindows.Core.Apariencia;
 using PersonalizaWindows.Core.Asistente;
+using PersonalizaWindows.Core.Localizacion;
 using PersonalizaWindows.Core.Modelos;
 using PersonalizaWindows.Vistas;
 
@@ -17,6 +18,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        Idiomas.Actual = _preferencias.Idioma ?? Idiomas.Sugerido(System.Globalization.CultureInfo.CurrentUICulture.Name);
         PrepararPinceles();
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
@@ -39,6 +41,21 @@ public sealed partial class MainWindow : Window
 
         foreach (var paso in _asistente.Pasos)
             ListaPasos.Items.Add(CrearElementoPaso(paso));
+        TraducirVentana();
+        // Cada pantalla se traduce al cargarse, y otra vez un momento después (galerías que se llenan al llegar los datos).
+        Contenido.Navigated += (_, e) =>
+        {
+            if (e.Content is not FrameworkElement pagina) return;
+            pagina.Loaded += (_, _) =>
+            {
+                Traduccion.Aplicar(pagina);
+                var t = DispatcherQueue.CreateTimer();
+                t.Interval = TimeSpan.FromMilliseconds(1200);
+                t.IsRepeating = false;
+                t.Tick += (_, _) => Traduccion.Aplicar(pagina);
+                t.Start();
+            };
+        };
         _asistente.Cambio += (_, _) => MostrarPasoActual();
 
         // La barra inferior solo informa de lo que está pasando ahora (descargas, instalaciones, errores).
@@ -129,7 +146,11 @@ public sealed partial class MainWindow : Window
         ListaPasos.SelectedIndex = _asistente.Indice;
         PintarEstadosPasos();
         var total = _asistente.Pasos.Count;
-        TextoPasoDe.Text = $"Paso {paso.Numero} de {total} · {paso.Titulo}";
+        TextoPasoDe.Text = Idiomas.PasoDe(paso.Numero, total, paso.Titulo);
+        var seccion = ConfiguracionApp.SeccionDe(paso.Tipo);
+        var parte = seccion is { } s ? ConfiguracionApp.Nombre(s) : Idiomas.T("toda la configuración");
+        ToolTipService.SetToolTip(BotonImportarPaso, $"{Idiomas.T("Importar desde un archivo:")} {parte}");
+        ToolTipService.SetToolTip(BotonExportarPaso, $"{Idiomas.T("Exportar a un archivo:")} {parte}");
         BarraProgresoPasos.Value = (double)paso.Numero / total;
         CabeceraPaso.Visibility = Visibility.Visible;
 
@@ -148,6 +169,55 @@ public sealed partial class MainWindow : Window
         };
         Contenido.Navigate(pagina, paso);
         ActualizarBotones();
+    }
+
+    private async void BotonImportarPaso_Click(object sender, RoutedEventArgs e)
+    {
+        var tipo = _asistente.Actual.Tipo;
+        var seccion = ConfiguracionApp.SeccionDe(tipo);
+        if (!await ImportarExportar.ImportarAsync(seccion)) return;
+        // Toda la configuración: se va al Resumen para revisarla y aplicarla. Un paso: se vuelve a mostrar con lo importado.
+        if (seccion is null) IrAPaso(_asistente.Pasos.Count - 1);
+        else MostrarPasoActual();
+    }
+
+    private async void BotonExportarPaso_Click(object sender, RoutedEventArgs e) =>
+        await ImportarExportar.ExportarAsync(ConfiguracionApp.SeccionDe(_asistente.Actual.Tipo));
+
+    // ---------- Idioma ----------
+
+    /// <summary>Cambia el idioma de la app y vuelve a mostrar la pantalla actual ya traducida.</summary>
+    internal void ElegirIdioma(string codigo)
+    {
+        if (!Idiomas.Existe(codigo)) return;
+        _preferencias.Idioma = codigo;
+        _preferencias.Guardar();
+        if (Idiomas.Actual == codigo) return;
+        Idiomas.Actual = codigo;
+        TraducirVentana();
+        if (CabeceraPaso.Visibility == Visibility.Visible) MostrarPasoActual();
+        else if (Contenido.Content is Page pagina) MostrarAparte(pagina.GetType());
+    }
+
+    /// <summary>Textos fijos de la ventana (barra superior, pasos y botones) en el idioma actual.</summary>
+    private void TraducirVentana()
+    {
+        BotonAtras.Content = Idiomas.T("Atrás");
+        BotonSaltar.Content = Idiomas.T("Saltar");
+        BotonSiguiente.Content = Idiomas.T("Siguiente");
+        TextoMisProgramas.Text = Idiomas.T("Mis programas");
+        TextoApariencia.Text = Idiomas.T("Apariencia");
+        TextoImportarPaso.Text = Idiomas.T("Importar");
+        TextoExportarPaso.Text = Idiomas.T("Exportar");
+        ToolTipService.SetToolTip(BotonProgramas, Idiomas.T("Ver, abrir, actualizar o quitar lo que instalaste"));
+        ToolTipService.SetToolTip(BotonApariencia, Idiomas.T("Temas, colores y vidrio de la app"));
+        var seleccion = ListaPasos.SelectedIndex;
+        ListaPasos.Items.Clear();
+        foreach (var paso in _asistente.Pasos) ListaPasos.Items.Add(CrearElementoPaso(paso));
+        ListaPasos.SelectedIndex = seleccion;
+        PintarEstadosPasos();
+        foreach (var item in ListaPasos.Items.OfType<StackPanel>())
+            if (item.Children.Count > 1) item.Children[1].Visibility = _barraCompacta ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void BotonAtras_Click(object sender, RoutedEventArgs e) => _asistente.Atras();
@@ -447,9 +517,10 @@ public sealed partial class MainWindow : Window
         };
         var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Padding = new Thickness(0, 8, 0, 8), Tag = paso };
         fila.Children.Add(circulo);
-        fila.Children.Add(new TextBlock { Text = paso.Titulo, VerticalAlignment = VerticalAlignment.Center });
-        AutomationPropertiesHelper.Nombre(fila, $"Paso {paso.Numero}: {paso.Titulo}");
-        ToolTipService.SetToolTip(fila, paso.Titulo); // se ve cuando la barra está compacta
+        var titulo = Idiomas.T(paso.Titulo);
+        fila.Children.Add(new TextBlock { Text = titulo, VerticalAlignment = VerticalAlignment.Center });
+        AutomationPropertiesHelper.Nombre(fila, $"{paso.Numero}: {titulo}");
+        ToolTipService.SetToolTip(fila, titulo); // se ve cuando la barra está compacta
         return fila;
     }
 }

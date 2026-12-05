@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using PersonalizaWindows.Core.Apariencia;
+using PersonalizaWindows.Core.Localizacion;
 
 namespace PersonalizaWindows.Vistas;
 
@@ -62,6 +63,38 @@ public sealed partial class AparienciaPagina : Page
             p.Guardar();
         }));
         Cuerpo.Children.Add(Ui.Tarjeta(ajustes));
+
+        // --- Idioma ---
+        var idiomas = new StackPanel { Spacing = 8 };
+        var sugerido = Idiomas.Sugerido(System.Globalization.CultureInfo.CurrentUICulture.Name);
+        var lista = new ComboBox { Header = Idiomas.T("Idioma de la app"), MinWidth = 240 };
+        foreach (var i in Idiomas.Todos)
+            lista.Items.Add(new ComboBoxItem { Content = i.Codigo == sugerido ? $"{i.Nombre}  ★" : i.Nombre, Tag = i.Codigo });
+        lista.SelectedIndex = Idiomas.Todos.ToList().FindIndex(i => i.Codigo == Idiomas.Actual);
+        lista.SelectionChanged += (_, _) =>
+        {
+            if (lista.SelectedItem is ComboBoxItem { Tag: string codigo }) _ventana.ElegirIdioma(codigo);
+        };
+        idiomas.Children.Add(lista);
+        idiomas.Children.Add(Ui.Parrafo("★ " + Idiomas.T("El idioma de Windows es el sugerido. Los textos que aún no están traducidos se muestran en español.")));
+        Cuerpo.Children.Add(Ui.Tarjeta(idiomas));
+
+        // --- Llevar la configuración a otro equipo ---
+        var llevar = new StackPanel { Spacing = 8 };
+        llevar.Children.Add(Ui.Subtitulo("Llevar tu configuración a otro equipo"));
+        llevar.Children.Add(Ui.Parrafo("Exporta todo lo que elegiste (plantilla, fondo, barra, widgets, cursores, terminal, Linux, Windows, apariencia y tus plantillas) a un archivo. En el otro equipo, impórtalo y pulsa «Aplicar todo»."));
+        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var exportar = Ui.BotonAcento("Exportar configuración completa…");
+        exportar.Click += async (_, _) => await ImportarExportar.ExportarAsync(null);
+        var importar = new Button { Content = Idiomas.T("Importar configuración…") };
+        importar.Click += async (_, _) =>
+        {
+            if (await ImportarExportar.ImportarAsync(null)) _ventana.IrAPaso(Servicios.Asistente.Pasos.Count - 1);
+        };
+        botones.Children.Add(exportar);
+        botones.Children.Add(importar);
+        llevar.Children.Add(botones);
+        Cuerpo.Children.Add(Ui.Tarjeta(llevar));
 
         // --- Galerías ---
         Cuerpo.Children.Add(Ui.Subtitulo("Del sistema"));

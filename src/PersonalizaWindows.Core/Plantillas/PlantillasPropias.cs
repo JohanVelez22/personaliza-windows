@@ -218,6 +218,15 @@ public sealed class AlmacenPlantillas(string ruta)
         return Guardar(p with { Id = Guid.NewGuid().ToString("N"), Nombre = NombreLibre(p.Nombre.Trim()) });
     }
 
+    /// <summary>Añade una plantilla que viene en una configuración: si ya existe (mismo Id) se actualiza; si no, con un nombre libre.</summary>
+    public PlantillaPropia Incorporar(PlantillaPropia p)
+    {
+        var existente = Buscar(p.Id);
+        return existente is not null
+            ? Guardar(p with { Nombre = existente.Nombre })
+            : Guardar(p with { Nombre = NombreLibre(p.Nombre.Trim()) });
+    }
+
     /// <summary>Nombre que no choca con otra plantilla: "X", "X (2)", "X (3)"…</summary>
     public string NombreLibre(string nombre)
     {
