@@ -38,10 +38,10 @@ public sealed class GestorProgramas(WingetCliente winget, IEjecutorProcesos proc
 
     public bool PuedeAbrirse(Herramienta h) => RutaEjecutable(h) is not null || ComoAbrir(h) is not null;
 
-    public bool Abrir(Herramienta h)
+    public async Task<bool> AbrirAsync(Herramienta h)
     {
-        if (RutaEjecutable(h) is { } ruta) return procesos.Iniciar(ruta);
-        return ComoAbrir(h) is { } c && procesos.Iniciar(c.Programa, c.Argumentos);
+        if (RutaEjecutable(h) is { } ruta) return await procesos.IniciarAsync(ruta).ConfigureAwait(false);
+        return ComoAbrir(h) is { } c && await procesos.IniciarAsync(c.Programa, c.Argumentos).ConfigureAwait(false);
     }
 
     public Task<ResultadoProceso> ActualizarAsync(Herramienta h, CancellationToken cancelacion = default) =>

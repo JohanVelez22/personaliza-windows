@@ -61,10 +61,24 @@ public sealed class InstaladorHerramientas(
             Avisar(FaseInstalacion.Instalando, $"Instalando {herramienta.Nombre}…");
             var instalacion = await procesos.EjecutarAsync(ruta, herramienta.Respaldo.ArgumentosSilenciosos,
                 WingetCliente.LimiteInstalacion, cancelacion).ConfigureAwait(false);
+            if (instalacion.CodigoSalida == ResultadoProceso.RequiereAdmin)
+            {
+                // Instaladores que van a Archivos de programa (Rainmeter, Windhawk): Windows pide permiso de administrador.
+                Avisar(FaseInstalacion.Instalando, $"Instalando {herramienta.Nombre}: acepta el permiso de administrador…");
+                var codigo = await procesos.EjecutarComoAdminAsync(ruta, herramienta.Respaldo.ArgumentosSilenciosos, cancelacion)
+                    .ConfigureAwait(false);
+                instalacion = codigo switch
+                {
+                    ResultadoProceso.NoEncontrado => new ResultadoProceso(codigo, "", $"No se dio el permiso de administrador y {herramienta.Nombre} no se instaló."),
+                    ResultadoProceso.TiempoAgotado => new ResultadoProceso(codigo, "", $"El instalador de {herramienta.Nombre} no terminó a tiempo."),
+                    _ => new ResultadoProceso(codigo, "", ""),
+                };
+            }
             BorrarSinError(ruta);
             return instalacion.Exito
                 ? Avisar(FaseInstalacion.Completada, $"{herramienta.Nombre} quedó instalado.", 100)
-                : Avisar(FaseInstalacion.Error, instalacion.CodigoSalida == ResultadoProceso.TiempoAgotado
+                : Avisar(FaseInstalacion.Error, instalacion.CodigoSalida is ResultadoProceso.TiempoAgotado or ResultadoProceso.NoEncontrado
+                    && instalacion.Errores.Length > 0
                     ? instalacion.Errores
                     : $"El instalador de {herramienta.Nombre} terminó con código {instalacion.CodigoSalida}.");
         }

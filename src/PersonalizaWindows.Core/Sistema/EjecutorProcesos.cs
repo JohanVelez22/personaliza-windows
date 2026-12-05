@@ -11,6 +11,12 @@ public sealed record ResultadoProceso(int CodigoSalida, string Salida, string Er
     /// <summary>Código propio cuando se agotó el tiempo y se cerró el proceso.</summary>
     public const int TiempoAgotado = -2;
 
+    /// <summary>Código propio cuando Windows pide permisos de administrador para abrirlo (ERROR_ELEVATION_REQUIRED).</summary>
+    public const int RequiereAdmin = -3;
+
+    /// <summary>Límite para lo que se ejecuta como administrador (p. ej. activar WSL descarga componentes).</summary>
+    public static readonly TimeSpan LimiteAdmin = TimeSpan.FromMinutes(45);
+
     public bool Exito => CodigoSalida == 0;
 }
 
@@ -25,7 +31,7 @@ public interface IEjecutorProcesos
     Task<int> EjecutarComoAdminAsync(string programa, string argumentos, CancellationToken cancelacion = default);
 
     /// <summary>Abre un programa que se queda abierto (p. ej. Rainmeter) sin esperar a que termine.</summary>
-    bool Iniciar(string programa, string argumentos = "");
+    Task<bool> IniciarAsync(string programa, string argumentos = "");
 
     bool EstaEnEjecucion(string nombreProceso);
 }
@@ -51,6 +57,10 @@ public sealed class EjecutorProcesos : IEjecutorProcesos
             // Se arranca fuera del hilo de la interfaz: Process.Start usa un bloqueo interno y, si otro hilo lo tiene,
             // el hilo de la interfaz espera bombeando mensajes y WinUI se cierra por reentrada (8000FFFF, visto en un volcado).
             await Task.Run(proceso.Start, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 740)
+        {
+            return new ResultadoProceso(ResultadoProceso.RequiereAdmin, string.Empty, ex.Message);
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
@@ -79,7 +89,8 @@ public sealed class EjecutorProcesos : IEjecutorProcesos
         return new ResultadoProceso(proceso.ExitCode, await salida.ConfigureAwait(false), await errores.ConfigureAwait(false));
     }
 
-    public bool Iniciar(string programa, string argumentos = "")
+    // Process.Start siempre fuera del hilo de la interfaz (ver EjecutarAsync).
+    public Task<bool> IniciarAsync(string programa, string argumentos = "") => Task.Run(() =>
     {
         try
         {
@@ -90,7 +101,7 @@ public sealed class EjecutorProcesos : IEjecutorProcesos
         {
             return false;
         }
-    }
+    });
 
     public bool EstaEnEjecucion(string nombreProceso)
     {
@@ -104,9 +115,19 @@ public sealed class EjecutorProcesos : IEjecutorProcesos
         var inicio = new ProcessStartInfo(programa, argumentos) { UseShellExecute = true, Verb = "runas" };
         try
         {
-            using var proceso = Process.Start(inicio);
+            using var proceso = await Task.Run(() => Process.Start(inicio), CancellationToken.None).ConfigureAwait(false);
             if (proceso is null) return ResultadoProceso.NoEncontrado;
-            await proceso.WaitForExitAsync(cancelacion).ConfigureAwait(false);
+            using var reloj = new CancellationTokenSource(ResultadoProceso.LimiteAdmin);
+            using var combinado = CancellationTokenSource.CreateLinkedTokenSource(cancelacion, reloj.Token);
+            try
+            {
+                await proceso.WaitForExitAsync(combinado.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+            {
+                // Un proceso elevado no se puede cerrar desde aquí: se deja de esperar y se informa.
+                return ResultadoProceso.TiempoAgotado;
+            }
             return proceso.ExitCode;
         }
         catch (System.ComponentModel.Win32Exception)

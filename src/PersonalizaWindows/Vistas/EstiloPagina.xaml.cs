@@ -37,8 +37,8 @@ public sealed partial class EstiloPagina : Page
         Cuerpo.Children.Add(Ui.Subtitulo("Mis plantillas"));
         Cuerpo.Children.Add(Ui.Parrafo("Guarda tu combinación (fondo, widgets, terminal, Windows, Linux y tema de la app) para volver a ella " +
                                        "con un clic o compartirla como archivo .wolfcore.json."));
-        var acciones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var guardar = Ui.BotonAcento("Guardar lo elegido como plantilla");
+        var acciones = new PanelFlujo();
+        var guardar = new Button { Content = "Guardar lo elegido como plantilla" };
         guardar.Click += async (_, _) => await GuardarActualAsync();
         var importar = new Button { Content = "Importar…" };
         importar.Click += async (_, _) => await ImportarAsync();
@@ -103,8 +103,9 @@ public sealed partial class EstiloPagina : Page
         insignia.Visibility = Visibility.Collapsed;
         capa.Children.Add(insignia);
         _insignias[p.Nombre] = insignia;
-        AutomationPropertiesHelper.Nombre(capa, $"Plantilla {p.Nombre}. {p.ParaQuien}");
-        return new Border { Width = 260, Height = 170, CornerRadius = new CornerRadius(8), Background = Ui.Degradado(p.ColorDesde, p.ColorHasta), Child = capa };
+        var tarjeta = new Border { Width = 260, Height = 170, CornerRadius = new CornerRadius(8), Background = Ui.Degradado(p.ColorDesde, p.ColorHasta), Child = capa };
+        AutomationPropertiesHelper.Nombre(tarjeta, $"Plantilla {p.Nombre}. {p.ParaQuien}"); // el elemento de la galería es el Border
+        return tarjeta;
     }
 
     /// <summary>Qué incluye la plantilla, con la vista previa del fondo, las skins y el tema de la terminal.</summary>
@@ -213,7 +214,7 @@ public sealed partial class EstiloPagina : Page
         fila.Children.Add(textos);
 
         var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
-        var usar = Ui.BotonAcento("Usar");
+        var usar = new Button { Content = "Usar" };
         usar.Click += (_, _) => UsarPropia(p);
         var mas = new DropDownButton { Content = "Más", };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mas, $"Más acciones para {p.Nombre}");
@@ -221,7 +222,11 @@ public sealed partial class EstiloPagina : Page
         void Opcion(string texto, string icono, Func<Task> accion)
         {
             var item = new MenuFlyoutItem { Text = texto, Icon = new FontIcon { Glyph = icono } };
-            item.Click += async (_, _) => await accion();
+            item.Click += async (_, _) =>
+            {
+                try { await accion(); }
+                catch (Exception ex) { Servicios.Registrar("Plantilla: " + ex); Servicios.Avisar($"⚠ {texto}: {ex.Message}"); }
+            };
             menu.Items.Add(item);
         }
         Opcion("Editar nombre y colores", "\uE70F", () => EditarAsync(p));
@@ -337,7 +342,7 @@ public sealed partial class EstiloPagina : Page
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            await Ui.ConfirmarAsync(XamlRoot, "No se pudo importar", ex.Message, "Entendido");
+            await Ui.InformarAsync(XamlRoot, "No se pudo importar", ex.Message);
         }
     }
 
@@ -346,12 +351,20 @@ public sealed partial class EstiloPagina : Page
     {
         var nombre = new TextBox { Header = "Nombre", Text = p.Nombre, MaxLength = 40 };
         var descripcion = new TextBox { Header = "Descripción (opcional)", Text = p.Descripcion, MaxLength = 200, AcceptsReturn = false };
-        var desde = new ColorPicker { Color = Ui.Color(p.ColorDesde), IsAlphaEnabled = false, IsMoreButtonVisible = false, ColorSpectrumShape = ColorSpectrumShape.Ring, IsColorChannelTextInputVisible = false };
-        var hasta = new ColorPicker { Color = Ui.Color(p.ColorHasta), IsAlphaEnabled = false, IsMoreButtonVisible = false, ColorSpectrumShape = ColorSpectrumShape.Ring, IsColorChannelTextInputVisible = false };
+        // Un solo selector (cabe entero en el diálogo) y un interruptor para elegir qué extremo del degradado se edita.
+        var desde = Ui.Color(p.ColorDesde);
+        var hasta = Ui.Color(p.ColorHasta);
+        var selector = new ColorPicker { Color = desde, IsAlphaEnabled = false, IsMoreButtonVisible = false, ColorSpectrumShape = ColorSpectrumShape.Ring, IsColorChannelTextInputVisible = false };
+        var extremo = new RadioButtons { Header = "Editar", MaxColumns = 2, SelectedIndex = 0, Items = { "Color inicial", "Color final" } };
         var muestra = new Border { Height = 40, CornerRadius = new CornerRadius(8), Background = Ui.Degradado(p.ColorDesde, p.ColorHasta) };
-        void Refrescar(object? _, object __) => muestra.Background = Ui.Degradado(Hex(desde.Color), Hex(hasta.Color));
-        desde.ColorChanged += Refrescar;
-        hasta.ColorChanged += Refrescar;
+        var cambiando = false;
+        extremo.SelectionChanged += (_, _) => { cambiando = true; selector.Color = extremo.SelectedIndex == 0 ? desde : hasta; cambiando = false; };
+        selector.ColorChanged += (_, e) =>
+        {
+            if (cambiando) return;
+            if (extremo.SelectedIndex == 0) desde = e.NewColor; else hasta = e.NewColor;
+            muestra.Background = Ui.Degradado(Hex(desde), Hex(hasta));
+        };
 
         var temas = new ComboBox { Header = "Tema de la app", HorizontalAlignment = HorizontalAlignment.Stretch };
         temas.Items.Add(new ComboBoxItem { Content = "Acento de Windows", Tag = CatalogoTemas.ClaveSistema });
@@ -359,13 +372,9 @@ public sealed partial class EstiloPagina : Page
         temas.SelectedIndex = Math.Max(0, CatalogoTemas.Todos.ToList().FindIndex(t => t.Clave == p.TemaApp) + 1);
 
         var error = new TextBlock { Foreground = (Brush)Application.Current.Resources["SystemFillColorCriticalBrush"], TextWrapping = TextWrapping.Wrap };
-        var colores = new Grid { ColumnSpacing = 12 };
-        colores.ColumnDefinitions.Add(new ColumnDefinition());
-        colores.ColumnDefinitions.Add(new ColumnDefinition());
-        var c1 = new StackPanel { Spacing = 4 }; c1.Children.Add(new TextBlock { Text = "Color inicial" }); c1.Children.Add(desde);
-        var c2 = new StackPanel { Spacing = 4 }; c2.Children.Add(new TextBlock { Text = "Color final" }); c2.Children.Add(hasta);
-        Grid.SetColumn(c2, 1);
-        colores.Children.Add(c1); colores.Children.Add(c2);
+        var colores = new StackPanel { Spacing = 8 };
+        colores.Children.Add(extremo);
+        colores.Children.Add(selector);
 
         var panel = new StackPanel { Spacing = 12, Width = 460 };
         panel.Children.Add(nombre);
@@ -387,7 +396,7 @@ public sealed partial class EstiloPagina : Page
             var candidata = p with
             {
                 Nombre = nombre.Text.Trim(), Descripcion = descripcion.Text.Trim(),
-                ColorDesde = Hex(desde.Color), ColorHasta = Hex(hasta.Color),
+                ColorDesde = Hex(desde), ColorHasta = Hex(hasta),
                 TemaApp = CatalogoTemas.Buscar(clave)?.Clave,
             };
             var problemas = candidata.Validar();

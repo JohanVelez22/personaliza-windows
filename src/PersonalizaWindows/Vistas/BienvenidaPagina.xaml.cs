@@ -15,7 +15,7 @@ public sealed partial class BienvenidaPagina : Page
     public BienvenidaPagina()
     {
         InitializeComponent();
-        Cuerpo.Children.Add(Ui.Titulo("Bienvenido a WolfCore Engine"));
+        Cuerpo.Children.Add(Ui.Titulo("Te damos la bienvenida a WolfCore Engine"));
         Cuerpo.Children.Add(Ui.Parrafo(
             "Deja tu escritorio a tu gusto en pocos minutos. Este asistente instala y configura fondos animados (Lively), " +
             "widgets (Rainmeter), mods de la barra (Windhawk), una terminal con efecto vidrio, Linux y los ajustes de Windows, " +
@@ -59,15 +59,22 @@ public sealed partial class BienvenidaPagina : Page
         var d = Recomendador.Analizar(info, Servicios.Edicion);
 
         // Ficha técnica en dos columnas que se reacomodan si la ventana es estrecha.
-        var ficha = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 280 };
+        // Rejilla de dos columnas: cada fila toma la altura de su dato más largo (nada se corta).
+        var ficha = new Grid { ColumnSpacing = 16 };
+        ficha.ColumnDefinitions.Add(new ColumnDefinition());
+        ficha.ColumnDefinitions.Add(new ColumnDefinition());
         void Dato(string icono, string titulo, string valor)
         {
-            var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 12, 10) };
+            var i = ficha.Children.Count;
+            if (i % 2 == 0) ficha.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 0, 0, 10) };
+            Grid.SetRow(fila, i / 2);
+            Grid.SetColumn(fila, i % 2);
             fila.Children.Add(new FontIcon { Glyph = icono, FontSize = 18, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0),
                 Foreground = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"] });
-            var textos = new StackPanel();
+            var textos = new StackPanel { MaxWidth = 300 };
             textos.Children.Add(new TextBlock { Text = titulo, FontSize = 12, Opacity = 0.75 });
-            textos.Children.Add(new TextBlock { Text = valor, TextWrapping = TextWrapping.Wrap, MaxWidth = 230 });
+            textos.Children.Add(new TextBlock { Text = valor, TextWrapping = TextWrapping.Wrap });
             fila.Children.Add(textos);
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(fila, $"{titulo}: {valor}");
             ficha.Children.Add(fila);

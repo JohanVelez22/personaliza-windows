@@ -30,7 +30,7 @@
             </Grid.ColumnDefinitions>
             <Grid x:Name="BarraTitulo" Padding="16,0" Background="Transparent">
                 <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                    <Border x:Name="MarcoLogo" Width="22" Height="22" />
+                    <Border x:Name="MarcoLogo" Width="22" Height="22" AutomationProperties.AccessibilityView="Raw" />
                     <TextBlock Text="WolfCore Engine" Style="{StaticResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
                 </StackPanel>
             </Grid>
@@ -58,11 +58,11 @@
 
         <!-- Barra lateral con los pasos -->
         <ListView x:Name="ListaPasos" Grid.Row="2" Margin="8,8,0,8"
-                  SelectionMode="Single" IsItemClickEnabled="True"
+                  SelectionMode="Single" IsItemClickEnabled="True" SingleSelectionFollowsFocus="False"
                   ItemClick="ListaPasos_ItemClick" />
 
         <!-- Contenido del paso actual -->
-        <Border Grid.Row="2" Grid.Column="1" Margin="8,8,16,8" Padding="32,24" Style="{StaticResource EstiloPanelVidrio}">
+        <Border x:Name="PanelContenido" Grid.Row="2" Grid.Column="1" Margin="8,8,16,8" Padding="32,24" Style="{StaticResource EstiloPanelVidrio}">
             <Frame x:Name="Contenido" />
         </Border>
 

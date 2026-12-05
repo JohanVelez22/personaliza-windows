@@ -21,8 +21,8 @@ public sealed partial class MainWindow : Window
         InitializeComponent();
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(BarraTitulo);
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 860));
-        AppWindow.SetIcon("Assets/icono.ico");
+        AjustarTamanoInicial();
+        AppWindow.SetIcon(Path.Combine(Servicios.CarpetaAssets, "icono.ico"));
 
         Servicios.Ventana = this;
         AplicarTema(_preferencias.Tema);
@@ -51,9 +51,74 @@ public sealed partial class MainWindow : Window
                 TextoEstado.Text = estado.Mensaje;
         };
         Servicios.Aviso += (_, texto) => TextoEstado.Text = texto;
+        // El texto de estado se corta si es largo: el mensaje completo queda en la información sobre herramientas.
+        TextoEstado.RegisterPropertyChangedCallback(TextBlock.TextProperty, (_, _) => ToolTipService.SetToolTip(TextoEstado,
+            string.IsNullOrEmpty(TextoEstado.Text) ? null : TextoEstado.Text));
+
+        // Si el usuario cambia el color de acento de Windows con la app abierta, el tema "Acento de Windows" lo sigue.
+        _ajustesUi.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() => { if (_temaVisual is null) PintarAcentoDelSistema(); });
 
         VigilarDescargas();
         MostrarPasoActual();
+
+        if (!Servicios.Opcion("--capturas") && IntroLobo.Permitida) MostrarIntro();
+    }
+
+    private readonly global::Windows.UI.ViewManagement.UISettings _ajustesUi = new();
+
+    /// <summary>Animación del lobo al abrir la app (se salta con un clic o una tecla).</summary>
+    internal IntroLobo MostrarIntro()
+    {
+        var intro = new IntroLobo();
+        Grid.SetRowSpan(intro, 4);
+        Grid.SetColumnSpan(intro, 2);
+        Raiz.Children.Add(intro);
+        return intro;
+    }
+
+    /// <summary>
+    /// 1280×860 si cabe; si no, lo que permita la pantalla (portátiles pequeños o con escala 150 %).
+    /// La ventana queda centrada y no se puede encoger por debajo de lo que la interfaz necesita.
+    /// </summary>
+    private void AjustarTamanoInicial()
+    {
+        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+        var ancho = Math.Min(1280, area.Width);
+        var alto = Math.Min(860, area.Height);
+        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - ancho) / 2, area.Y + (area.Height - alto) / 2, ancho, alto));
+        if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presentador)
+        {
+            presentador.PreferredMinimumWidth = Math.Min(720, area.Width);
+            presentador.PreferredMinimumHeight = Math.Min(560, area.Height);
+        }
+    }
+
+    private bool _navegacionBloqueada;
+
+    /// <summary>Mientras "Aplicar todo" trabaja no se puede cambiar de paso ni volver a lanzarlo.</summary>
+    internal void BloquearNavegacion(bool bloquear)
+    {
+        _navegacionBloqueada = bloquear;
+        ListaPasos.IsEnabled = !bloquear;
+        BotonProgramas.IsEnabled = !bloquear;
+        BotonApariencia.IsEnabled = !bloquear;
+        if (bloquear) BotonAtras.IsEnabled = BotonSaltar.IsEnabled = BotonSiguiente.IsEnabled = false;
+        else ActualizarBotones();
+    }
+
+    private void ActualizarBotones()
+    {
+        if (_navegacionBloqueada) return;
+        BotonAtras.IsEnabled = _asistente.PuedeRetroceder;
+        BotonSaltar.IsEnabled = !_asistente.EsUltimo;
+        BotonSiguiente.IsEnabled = !_asistente.EsUltimo;
+    }
+
+    /// <summary>Va a un paso aunque ya sea el actual (p. ej. al volver desde "Mis programas").</summary>
+    internal void IrAPaso(int indice)
+    {
+        if (_asistente.Indice == indice) MostrarPasoActual();
+        else _asistente.Ir(indice);
     }
 
     private void MostrarPasoActual()
@@ -74,10 +139,7 @@ public sealed partial class MainWindow : Window
             _ => typeof(ResumenPagina),
         };
         Contenido.Navigate(pagina, paso);
-
-        BotonAtras.IsEnabled = _asistente.PuedeRetroceder;
-        BotonSaltar.IsEnabled = !_asistente.EsUltimo;
-        BotonSiguiente.IsEnabled = !_asistente.EsUltimo;
+        ActualizarBotones();
     }
 
     private void BotonAtras_Click(object sender, RoutedEventArgs e) => _asistente.Atras();
@@ -87,8 +149,7 @@ public sealed partial class MainWindow : Window
     private void ListaPasos_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is not FrameworkElement { Tag: PasoAsistente paso }) return;
-        if (_asistente.Indice == paso.Numero - 1) MostrarPasoActual(); // volver desde "Mis programas"
-        else _asistente.Ir(paso.Numero - 1);
+        IrAPaso(paso.Numero - 1); // también sirve para volver desde "Mis programas"
     }
 
     /// <summary>"Mis programas": gestiona lo instalado sin salir de la app. Se puede abrir desde cualquier paso.</summary>
@@ -133,7 +194,21 @@ public sealed partial class MainWindow : Window
     {
         _preferencias.Intensidad = Math.Clamp(intensidad, 0.3, 1);
         CapaDegradado.Opacity = _preferencias.Intensidad;
-        _preferencias.Guardar();
+        // El deslizador cambia muchas veces por segundo: se guarda cuando el usuario se detiene.
+        _guardarIntensidad ??= CrearTemporizadorGuardado();
+        _guardarIntensidad.Stop();
+        _guardarIntensidad.Start();
+    }
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _guardarIntensidad;
+
+    private Microsoft.UI.Dispatching.DispatcherQueueTimer CrearTemporizadorGuardado()
+    {
+        var t = DispatcherQueue.CreateTimer();
+        t.Interval = TimeSpan.FromMilliseconds(300);
+        t.IsRepeating = false;
+        t.Tick += (_, _) => _preferencias.Guardar();
+        return t;
     }
 
     // ---------- Tema de colores ----------
@@ -289,10 +364,11 @@ public sealed partial class MainWindow : Window
 
     private void AjustarBarraPasos(double ancho)
     {
-        var compacta = ancho < 1000;
+        var compacta = ancho < 1200;
         if (compacta == _barraCompacta) return;
         _barraCompacta = compacta;
         ColumnaPasos.Width = new GridLength(compacta ? 64 : 260);
+        PanelContenido.Padding = compacta ? new Thickness(20, 16, 20, 16) : new Thickness(32, 24, 32, 24);
         foreach (var item in ListaPasos.Items.OfType<StackPanel>())
             if (item.Children.Count > 1) item.Children[1].Visibility = compacta ? Visibility.Collapsed : Visibility.Visible;
     }

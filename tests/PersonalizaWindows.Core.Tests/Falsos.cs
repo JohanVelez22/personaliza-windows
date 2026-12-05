@@ -12,7 +12,7 @@ internal sealed class ProcesosFalsos : IEjecutorProcesos
 
     public List<string> Iniciados { get; } = [];
     public bool Corriendo { get; set; } = true;
-    public bool Iniciar(string programa, string argumentos = "") { Iniciados.Add(programa); return true; }
+    public Task<bool> IniciarAsync(string programa, string argumentos = "") { Iniciados.Add(programa); return Task.FromResult(true); }
     public bool EstaEnEjecucion(string nombreProceso) => Corriendo;
 
     public List<(string Programa, string Argumentos)> LlamadasAdmin { get; } = [];

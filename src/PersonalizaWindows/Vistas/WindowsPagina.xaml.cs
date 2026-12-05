@@ -29,22 +29,33 @@ public sealed partial class WindowsPagina : Page
         aplicar.Click += async (_, _) =>
         {
             aplicar.IsEnabled = false;
-            resultado.Text = await AplicarAsync();
-            aplicar.IsEnabled = true;
+            try { resultado.Text = await AplicarAsync(); }
+            catch (Exception ex) { resultado.Text = $"⚠ {ex.Message}"; }
+            finally { aplicar.IsEnabled = true; }
         };
-        var deshacer = new Button { Content = "Volver a como estaba" };
-        deshacer.Click += (_, _) => resultado.Text = Servicios.Windows.Restaurar()
-            ? "✓ Ajustes de Windows restaurados."
-            : "No hay cambios que deshacer.";
-        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var deshacer = new Button { Content = "Deshacer cambios" };
+        deshacer.Click += async (_, _) =>
+        {
+            if (!await Ui.ConfirmarAsync(XamlRoot, "¿Deshacer los cambios de Windows?",
+                    "Vuelven el tema, las transparencias y el color de acento que tenías antes de usar WolfCore Engine.", "Deshacer")) return;
+            try
+            {
+                resultado.Text = await Task.Run(Servicios.Windows.Restaurar) ? "✓ Ajustes de Windows restaurados." : "No hay cambios que deshacer.";
+            }
+            catch (Exception ex)
+            {
+                resultado.Text = $"⚠ No se pudieron restaurar: {ex.Message}";
+            }
+        };
+        var botones = new PanelFlujo();
         botones.Children.Add(aplicar);
         botones.Children.Add(deshacer);
         Cuerpo.Children.Add(botones);
         Cuerpo.Children.Add(resultado);
 
         Cuerpo.Children.Add(Ui.Subtitulo("Fuentes"));
-        Cuerpo.Children.Add(Ui.Parrafo("Próximamente: fuentes libres con vista previa (Inter, Poppins, JetBrains Mono, Montserrat) " +
-            "instaladas solo para tu usuario. La terminal ya instala Meslo Nerd Font en el paso anterior."));
+        Cuerpo.Children.Add(Ui.Parrafo("Fuentes libres recomendadas (Inter, Poppins, JetBrains Mono, Montserrat). Se abren aquí dentro para descargarlas; " +
+            "la terminal ya instala Meslo Nerd Font en el paso anterior."));
         Cuerpo.Children.Add(Ui.Sitios(
         (SitioRecomendado[])[
             new("Google Fonts", "Fuentes libres", "https://fonts.google.com/"),

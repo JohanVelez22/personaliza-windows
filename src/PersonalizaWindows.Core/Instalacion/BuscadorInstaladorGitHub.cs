@@ -72,7 +72,7 @@ public sealed class BuscadorInstaladorGitHub(HttpClient http) : IDescargadorInst
             ?? throw new InvalidOperationException("GitHub devolvió una respuesta vacía.");
         var archivo = Elegir(version, instalador)
             ?? throw new InvalidOperationException(
-                $"No encontré el instalador en {instalador.RepositorioGitHub} {version.Etiqueta}.");
+                $"No se encontró el instalador en {instalador.RepositorioGitHub} {version.Etiqueta}.");
 
         if (!UrlConfiable(archivo.Url, instalador.RepositorioGitHub))
             throw new InvalidOperationException($"El enlace del instalador no es del repositorio oficial: {archivo.Url}");

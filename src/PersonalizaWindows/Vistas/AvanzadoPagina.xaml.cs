@@ -14,6 +14,7 @@ public sealed partial class AvanzadoPagina : Page
     private readonly StackPanel _resultados = new() { Spacing = 4 };
     private readonly Button _abrirSandbox = new() { Content = "Abrir Windows Sandbox", Visibility = Visibility.Collapsed };
     private readonly Button _instalarLinux = new() { Content = "Instalar herramientas", IsEnabled = false };
+    private readonly Button _activarSandbox = new() { Content = "Activar Windows Sandbox", IsEnabled = false };
 
     public AvanzadoPagina()
     {
@@ -40,13 +41,14 @@ public sealed partial class AvanzadoPagina : Page
             "No hace falta crear máquinas virtuales. Requiere Windows Pro, Enterprise o Education y la virtualización activada en la BIOS."));
         p.Children.Add(_estadoSandbox);
 
-        var activar = new Button { Content = "Activar con PowerShell", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
-        activar.Click += async (_, _) => { activar.IsEnabled = false; await ActivarAsync(sandbox: true, wsl: false); activar.IsEnabled = true; };
+        var activar = _activarSandbox;
+        ToolTipService.SetToolTip(activar, "Lo activa con PowerShell como administrador; después hay que reiniciar.");
+        activar.Click += async (_, _) => { activar.IsEnabled = false; await ActivarAsync(sandbox: true, wsl: false); };
         var caracteristicas = new Button { Content = "Abrir Características de Windows" };
         caracteristicas.Click += (_, _) => Servicios.Abrir("optionalfeatures.exe");
         _abrirSandbox.Click += (_, _) => Servicios.Abrir(Environment.ExpandEnvironmentVariables(ConfiguradorAvanzado.EjecutableSandboxPublico));
 
-        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var botones = new PanelFlujo();
         botones.Children.Add(activar);
         botones.Children.Add(caracteristicas);
         botones.Children.Add(_abrirSandbox);
@@ -58,7 +60,7 @@ public sealed partial class AvanzadoPagina : Page
 
     private readonly ComboBox _distros = new() { Header = "Distribución", MinWidth = 320 };
     private readonly TextBlock _notaDistro = Ui.Parrafo(string.Empty);
-    private readonly Button _instalarWsl = Ui.BotonAcento("Instalar WSL y Ubuntu");
+    private readonly Button _instalarWsl = new() { Content = "Instalar WSL y Ubuntu" };
     private readonly Button _abrirDistro = new() { Content = "Abrir Ubuntu" };
     private List<DistroLinux> _lista = [.. CatalogoDistros.Respaldo];
     private EstadoAvanzado? _estado;
@@ -80,8 +82,12 @@ public sealed partial class AvanzadoPagina : Page
         p.Children.Add(_notaDistro);
         p.Children.Add(_estadoWsl);
         _instalarWsl.Click += async (_, _) => { _instalarWsl.IsEnabled = false; await ActivarAsync(sandbox: false, wsl: true); _instalarWsl.IsEnabled = true; };
-        _abrirDistro.Click += (_, _) => Servicios.Abrir("wsl.exe", $"-d {CatalogoDistros.Validar(_o.Distro)}");
-        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        _abrirDistro.Click += (_, _) =>
+        {
+            try { Servicios.Abrir("wsl.exe", $"-d {CatalogoDistros.Validar(_o.Distro)}"); }
+            catch (ArgumentException ex) { Servicios.Avisar("⚠ " + ex.Message); }
+        };
+        var botones = new PanelFlujo();
         botones.Children.Add(_instalarWsl);
         botones.Children.Add(_abrirDistro);
         p.Children.Add(botones);
@@ -137,7 +143,6 @@ public sealed partial class AvanzadoPagina : Page
         p.Children.Add(rejilla);
         p.Children.Add(Ui.Casilla("Mostrar el logo (fastfetch) al abrir Linux", _o.LogoAlAbrirLinux, v => _o.LogoAlAbrirLinux = v));
 
-        _instalarLinux.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
         _instalarLinux.Click += async (_, _) =>
         {
             _instalarLinux.IsEnabled = false;
@@ -150,7 +155,21 @@ public sealed partial class AvanzadoPagina : Page
 
     private async Task RevisarAsync()
     {
+        try
+        {
+            await RevisarSinErroresAsync();
+        }
+        catch (Exception ex)
+        {
+            Servicios.Registrar("Avanzado: " + ex);
+            _estadoSandbox.Text = _estadoWsl.Text = $"⚠ No se pudo comprobar: {ex.Message}";
+        }
+    }
+
+    private async Task RevisarSinErroresAsync()
+    {
         var e = await Servicios.Avanzado.RevisarAsync(Servicios.Edicion);
+        _activarSandbox.IsEnabled = e.EdicionPermiteSandbox && !e.SandboxActivo;
         _estadoSandbox.Text = !e.EdicionPermiteSandbox
             ? $"⚠ Tu Windows es {Servicios.Edicion ?? "desconocido"}: Sandbox solo existe en Pro, Enterprise y Education. Abajo puedes pasar a Pro."
             : e.SandboxActivo ? "✓ Windows Sandbox ya está activado." : "Sin activar.";
@@ -171,9 +190,18 @@ public sealed partial class AvanzadoPagina : Page
     {
         _resultados.Children.Clear();
         _resultados.Children.Add(Ui.Parrafo("Windows te pedirá permiso de administrador…"));
-        var tareas = await Servicios.Avanzado.ActivarAsync(sandbox, wsl, _o.Distro);
-        _resultados.Children.Clear();
-        foreach (var t in tareas) _resultados.Children.Add(Ui.Parrafo($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}"));
+        try
+        {
+            var tareas = await Servicios.Avanzado.ActivarAsync(sandbox, wsl, _o.Distro);
+            _resultados.Children.Clear();
+            foreach (var t in tareas) _resultados.Children.Add(Ui.Parrafo($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}"));
+        }
+        catch (Exception ex)
+        {
+            Servicios.Registrar("Activar: " + ex);
+            _resultados.Children.Clear();
+            _resultados.Children.Add(Ui.Parrafo($"⚠ No se pudo activar: {ex.Message}"));
+        }
         await RevisarAsync();
     }
 

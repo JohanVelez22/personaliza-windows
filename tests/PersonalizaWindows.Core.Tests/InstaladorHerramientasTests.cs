@@ -65,6 +65,29 @@ public class InstaladorHerramientasTests
     }
 
     [Fact]
+    public async Task Si_el_instalador_pide_administrador_lo_vuelve_a_abrir_con_permiso()
+    {
+        _procesos.Responder = (programa, _) => programa == "winget" ? new(-1, "", "no existe") : new(ResultadoProceso.RequiereAdmin, "", "740");
+
+        var estado = await Crear().InstalarAsync(CatalogoHerramientas.Rainmeter);
+
+        Assert.Equal(FaseInstalacion.Completada, estado.Fase);
+        Assert.Contains(_procesos.LlamadasAdmin, l => l.Programa == Path.Combine("TEMP", "setup.exe") && l.Argumentos == "/S /AUTOSTARTUP=1");
+    }
+
+    [Fact]
+    public async Task Si_no_da_el_permiso_de_administrador_lo_explica()
+    {
+        _procesos.Responder = (programa, _) => programa == "winget" ? new(-1, "", "no existe") : new(ResultadoProceso.RequiereAdmin, "", "740");
+        _procesos.CodigoAdmin = ResultadoProceso.NoEncontrado;
+
+        var estado = await Crear().InstalarAsync(CatalogoHerramientas.Rainmeter);
+
+        Assert.Equal(FaseInstalacion.Error, estado.Fase);
+        Assert.Contains("permiso de administrador", estado.Mensaje);
+    }
+
+    [Fact]
     public async Task Si_winget_falla_tambien_prueba_el_respaldo()
     {
         _procesos.Responder = (programa, args) => programa == "winget" && args.StartsWith("install")

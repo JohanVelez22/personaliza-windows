@@ -24,7 +24,7 @@ public sealed partial class ResumenPagina : Page
         var fondo = PasoActivo(TipoPaso.Fondos) && Servicios.FondoElegido is not null
             ? PersonalizaWindows.Core.Fondos.CatalogoFondos.Buscar(Servicios.FondoElegido) : null;
         var avanzado = PasoActivo(TipoPaso.Avanzado) && (Servicios.OpcionesAvanzadas.Sandbox || Servicios.OpcionesAvanzadas.Wsl);
-        var skins = Servicios.SkinsElegidas.Select(CatalogoSkins.Buscar).ToList();
+        var skins = PasoActivo(TipoPaso.Widgets) ? Servicios.SkinsElegidas.Select(CatalogoSkins.Buscar).ToList() : [];
         var hayAlgo = claves.Count > 0 || terminal || windows || avanzado || skins.Count > 0 || fondo is not null;
 
         Cuerpo.Children.Add(Ui.Parrafo(hayAlgo
@@ -37,7 +37,20 @@ public sealed partial class ResumenPagina : Page
             Style = (Style)Application.Current.Resources["AccentButtonStyle"],
             IsEnabled = hayAlgo,
         };
-        _aplicar.Click += async (_, _) => await AplicarAsync(claves, skins, terminal, windows, avanzado, fondo);
+        _aplicar.Click += async (_, _) =>
+        {
+            if (Servicios.AplicandoTodo is { IsCompleted: false }) return;
+            var tarea = AplicarAsync(claves, skins, terminal, windows, avanzado, fondo);
+            Servicios.AplicandoTodo = tarea;
+            await tarea;
+        };
+        if (Servicios.AplicandoTodo is { IsCompleted: false } enCurso)
+        {
+            _aplicar.IsEnabled = false;
+            _aplicar.Content = "Aplicando…";
+            _ = enCurso.ContinueWith(_ => DispatcherQueue.TryEnqueue(() => { _aplicar.IsEnabled = hayAlgo; _aplicar.Content = "Aplicar todo"; }),
+                TaskScheduler.Default);
+        }
         Cuerpo.Children.Add(_aplicar);
         Cuerpo.Children.Add(_registro);
 
@@ -94,8 +107,38 @@ public sealed partial class ResumenPagina : Page
         PersonalizaWindows.Core.Fondos.FondoAnimado? fondo)
     {
         _aplicar.IsEnabled = false;
+        _aplicar.Content = "Aplicando…";
         _registro.Children.Clear();
-        void Anotar(string texto) => _registro.Children.Add(Ui.Parrafo(texto));
+        Servicios.Ventana?.BloquearNavegacion(true);
+        var avisos = 0;
+        void Anotar(string texto)
+        {
+            if (texto.Contains('⚠')) avisos++;
+            _registro.Children.Add(Ui.Parrafo(texto));
+        }
+        try
+        {
+            await AplicarPasosAsync(Anotar, claves, skins, terminal, windows, avanzado, fondo);
+        }
+        catch (Exception ex)
+        {
+            Servicios.Registrar("Aplicar todo: " + ex);
+            Anotar($"⚠ Se detuvo por un error: {ex.Message}");
+        }
+        finally
+        {
+            Servicios.Ventana?.BloquearNavegacion(false);
+            _aplicar.IsEnabled = true;
+        }
+        // Las tareas de terminal y Linux escriben sus propias líneas con ⚠.
+        avisos += _registro.Children.OfType<StackPanel>().SelectMany(p => p.Children.OfType<TextBlock>()).Count(t => t.Text.Contains('⚠'));
+        _aplicar.Content = avisos == 0 ? "¡Listo! Aplicar otra vez" : "Aplicar otra vez";
+        Servicios.Avisar(avisos == 0 ? "Personalización aplicada." : $"Terminado con avisos: revisa los {avisos} puntos marcados con ⚠.");
+    }
+
+    private async Task AplicarPasosAsync(Action<string> Anotar, IReadOnlyList<string> claves, List<SkinRainmeter> skins, bool terminal,
+        bool windows, bool avanzado, PersonalizaWindows.Core.Fondos.FondoAnimado? fondo)
+    {
 
         foreach (var clave in claves)
         {
@@ -139,9 +182,5 @@ public sealed partial class ResumenPagina : Page
             else if (o.Wsl)
                 Anotar($"Herramientas de Linux: reinicia, abre {o.Distro} una vez para crear tu usuario y vuelve al paso \"Sandbox y Linux\".");
         }
-
-        _aplicar.Content = "¡Listo! Aplicar otra vez";
-        _aplicar.IsEnabled = true;
-        Servicios.Avisar("Personalización aplicada.");
     }
 }

@@ -50,6 +50,8 @@ public sealed class InstaladorSkins(
     /// </summary>
     public async Task<SkinInstalada> InstalarArchivoAsync(string ruta, bool incluirPlugins, CancellationToken cancelacion = default)
     {
+        if (new FileInfo(ruta).Length > PaqueteRmskin.MaximoArchivo)
+            throw new InvalidDataException("El archivo pesa más de 100 MB: no parece una skin de Rainmeter.");
         var datos = await File.ReadAllBytesAsync(ruta, cancelacion).ConfigureAwait(false);
         var resultado = PaqueteRmskin.Instalar(datos, Rutas(), incluirPlugins);
         await ActivarAsync(resultado.Info, cancelacion).ConfigureAwait(false);
@@ -64,7 +66,7 @@ public sealed class InstaladorSkins(
 
         if (!procesos.EstaEnEjecucion("Rainmeter"))
         {
-            procesos.Iniciar(exe);
+            await procesos.IniciarAsync(exe).ConfigureAwait(false);
             await Task.Delay(TimeSpan.FromSeconds(4), cancelacion).ConfigureAwait(false);
         }
 

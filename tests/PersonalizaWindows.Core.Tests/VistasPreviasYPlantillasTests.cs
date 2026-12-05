@@ -253,15 +253,15 @@ public class GestorProgramasTests
     }
 
     [Fact]
-    public void Abre_por_su_ruta_o_por_la_terminal()
+    public async Task Abre_por_su_ruta_o_por_la_terminal()
     {
         var procesos = new ProcesosFalsos();
         var archivos = new ArchivosFalsos();
         var g = new GestorProgramas(new WingetCliente(procesos), procesos, archivos);
         Assert.False(g.PuedeAbrirse(CatalogoHerramientas.Windhawk));
         archivos.Existentes.Add(CatalogoHerramientas.Windhawk.RutasEjecutable[0]);
-        Assert.True(g.Abrir(CatalogoHerramientas.Windhawk));
-        Assert.True(g.Abrir(CatalogoHerramientas.PowerShell));
+        Assert.True(await g.AbrirAsync(CatalogoHerramientas.Windhawk));
+        Assert.True(await g.AbrirAsync(CatalogoHerramientas.PowerShell));
         Assert.Equal(new[] { CatalogoHerramientas.Windhawk.RutasEjecutable[0], "wt.exe" }, procesos.Iniciados);
         Assert.False(g.PuedeAbrirse(CatalogoHerramientas.OhMyPosh));
     }

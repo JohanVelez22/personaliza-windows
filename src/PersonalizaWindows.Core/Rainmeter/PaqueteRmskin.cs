@@ -137,11 +137,18 @@ public static class PaqueteRmskin
         return destino.StartsWith(prefijo, StringComparison.OrdinalIgnoreCase) ? destino : null;
     }
 
+    public const long MaximoDescomprimido = 500L * 1024 * 1024;
+    public const long MaximoArchivo = 100L * 1024 * 1024;
+
     public static SkinInstalada Instalar(byte[] datos, RutasRainmeter rutas, bool incluirPlugins)
     {
         using var flujo = QuitarPie(datos);
         using var zip = new ZipArchive(flujo, ZipArchiveMode.Read);
         var info = LeerInfo(zip);
+
+        // Un paquete normal ocupa pocos MB: se rechazan las "bombas zip" que se inflan al descomprimir.
+        if (zip.Entries.Sum(e => e.Length) > MaximoDescomprimido)
+            throw new InvalidDataException("El paquete ocupa demasiado al descomprimirlo (más de 500 MB); no se instaló.");
 
         var traiaPlugins = zip.Entries.Any(e => e.FullName.StartsWith("Plugins/", StringComparison.OrdinalIgnoreCase)
                                              || e.FullName.StartsWith("Plugins\\", StringComparison.OrdinalIgnoreCase));

@@ -21,7 +21,7 @@ public sealed partial class FondosPagina : Page
     private readonly StackPanel _etiquetas = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
     private readonly TextBlock _estado = Ui.Parrafo(string.Empty);
     private readonly ProgressBar _barra = new() { Visibility = Visibility.Collapsed, Maximum = 1 };
-    private readonly Button _poner = Ui.BotonAcento("Poner de fondo ahora");
+    private readonly Button _poner = Ui.BotonAcento("Aplicar ahora");
     private readonly CheckBox _usar;
     private readonly GridView _galeria = new() { SelectionMode = ListViewSelectionMode.Single, IsItemClickEnabled = false };
     private WebView2? _web;
@@ -31,7 +31,7 @@ public sealed partial class FondosPagina : Page
     public FondosPagina()
     {
         InitializeComponent();
-        _usar = Ui.Casilla("Usar este fondo en \"Aplicar todo\"", false, v =>
+        _usar = Ui.Casilla("Incluir en «Aplicar todo»", false, v =>
         {
             if (_actual is null) return;
             if (v) Servicios.FondoElegido = _actual.Clave;
@@ -55,7 +55,7 @@ public sealed partial class FondosPagina : Page
         info.Children.Add(_etiquetas);
         info.Children.Add(_descripcion);
         info.Children.Add(_origen);
-        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var botones = new PanelFlujo();
         botones.Children.Add(_poner);
         info.Children.Add(botones);
         info.Children.Add(_usar);
@@ -82,10 +82,10 @@ public sealed partial class FondosPagina : Page
 
         // Control del fondo actual
         Cuerpo.Children.Add(Ui.Subtitulo("Fondo actual"));
-        var control = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var control = new PanelFlujo();
         control.Children.Add(BotonLively("Pausar", () => Servicios.Lively.ReproducirAsync(false)));
         control.Children.Add(BotonLively("Reanudar", () => Servicios.Lively.ReproducirAsync(true)));
-        control.Children.Add(BotonLively("Quitar fondo animado", () => Servicios.Lively.QuitarAsync()));
+        control.Children.Add(BotonLively("Quitar fondo", () => Servicios.Lively.QuitarAsync()));
         Cuerpo.Children.Add(control);
 
         Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Lively));
@@ -111,9 +111,19 @@ public sealed partial class FondosPagina : Page
         b.Click += async (_, _) =>
         {
             b.IsEnabled = false;
-            var r = await accion();
-            _estado.Text = r.Exito ? $"✓ {texto}: hecho." : $"⚠ {texto}: {Texto(r)}";
-            b.IsEnabled = true;
+            try
+            {
+                var r = await accion();
+                _estado.Text = r.Exito ? $"✓ {texto}: hecho." : $"⚠ {texto}: {Texto(r)}";
+            }
+            catch (Exception ex)
+            {
+                _estado.Text = $"⚠ {texto}: {ex.Message}";
+            }
+            finally
+            {
+                b.IsEnabled = true;
+            }
         };
         return b;
     }

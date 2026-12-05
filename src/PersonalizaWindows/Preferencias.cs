@@ -28,9 +28,12 @@ internal sealed class Preferencias
     {
         try
         {
-            return File.Exists(Ruta)
-                ? JsonSerializer.Deserialize<Preferencias>(File.ReadAllText(Ruta)) ?? new()
-                : new();
+            var p = File.Exists(Ruta) ? JsonSerializer.Deserialize<Preferencias>(File.ReadAllText(Ruta)) ?? new() : new();
+            // Un archivo editado a mano o de otra versión no debe romper la página de Apariencia.
+            if (!Enum.IsDefined(p.Tema)) p.Tema = TemaApp.Sistema;
+            if (!Enum.IsDefined(p.Fondo)) p.Fondo = default;
+            p.Intensidad = double.IsFinite(p.Intensidad) ? Math.Clamp(p.Intensidad, 0.3, 1) : 1;
+            return p;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {

@@ -18,6 +18,12 @@ public sealed class ConfiguradorTerminal(
     /// <summary>Carpeta donde se guarda el tema exportado de Oh My Posh.</summary>
     internal const string CarpetaTema = @"%USERPROFILE%\.config\personaliza-windows";
 
+    /// <summary>
+    /// Instalación compartida con el resto de la app (evita dos winget del mismo programa a la vez y
+    /// mantiene al día las tarjetas). Si no se indica, se usa el instalador directamente.
+    /// </summary>
+    public Func<Herramienta, Task<EstadoInstalacion>>? InstalarCompartido { get; init; }
+
     public async Task<IReadOnlyList<TareaTerminal>> AplicarAsync(OpcionesTerminal o,
         IProgress<TareaTerminal>? progreso = null, CancellationToken cancelacion = default)
     {
@@ -32,7 +38,9 @@ public sealed class ConfiguradorTerminal(
         if (o.Fastfetch) programas.Add(CatalogoHerramientas.Fastfetch);
         foreach (var h in programas.Distinct())
         {
-            var estado = await instalador.InstalarAsync(h, cancelacion: cancelacion).ConfigureAwait(false);
+            var estado = InstalarCompartido is { } compartido
+                ? await compartido(h).ConfigureAwait(false)
+                : await instalador.InstalarAsync(h, cancelacion: cancelacion).ConfigureAwait(false);
             Anotar(new(h.Nombre, estado.Fase != FaseInstalacion.Error, estado.Mensaje));
         }
 
@@ -103,7 +111,7 @@ public sealed class ConfiguradorTerminal(
                 // La terminal está instalada pero nunca se abrió: se crea su archivo con nuestros ajustes.
                 var carpetaPaquete = Path.GetDirectoryName(Path.GetDirectoryName(rutas[0]))!;
                 if (!archivos.ExisteCarpeta(carpetaPaquete))
-                    return new("Ajustes de Windows Terminal", false, "No encontré Windows Terminal instalado.");
+                    return new("Ajustes de Windows Terminal", false, "No se encontró Windows Terminal instalado.");
                 existentes.Add(rutas[0]);
             }
 
@@ -111,7 +119,7 @@ public sealed class ConfiguradorTerminal(
                 archivos.EscribirConRespaldo(ruta, AjustesWindowsTerminal.Aplicar(archivos.LeerTexto(ruta), o, hayPwsh));
 
             var detalle = o.Acrilico ? $"Acrílico con {o.Opacidad}% de opacidad" : "Sin transparencia";
-            return new("Ajustes de Windows Terminal", true, $"{detalle}. Se guardó una copia de tus ajustes.");
+            return new("Ajustes de Windows Terminal", true, $"{detalle}. Se guardó una copia de tus ajustes (en el archivo nuevo no quedan los comentarios // que tuviera).");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException)
         {

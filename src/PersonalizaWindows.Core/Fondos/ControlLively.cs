@@ -66,7 +66,7 @@ public sealed class ControlLively(IEjecutorProcesos procesos, ISistemaArchivos a
         if (lively is null) return new ResultadoProceso(ResultadoProceso.NoEncontrado, string.Empty, "Lively Wallpaper no está instalado.");
         if (!procesos.EstaEnEjecucion("Lively"))
         {
-            procesos.Iniciar(lively);
+            await procesos.IniciarAsync(lively).ConfigureAwait(false);
             await Task.Delay(TimeSpan.FromSeconds(6), cancelacion).ConfigureAwait(false);
         }
         return await procesos.EjecutarAsync(lively, argumentos, Limite, cancelacion).ConfigureAwait(false);

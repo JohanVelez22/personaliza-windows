@@ -17,7 +17,8 @@ internal sealed class TarjetaHerramienta : ContentControl
         _herramienta = herramienta;
         HorizontalContentAlignment = HorizontalAlignment.Stretch;
 
-        _boton = new Button { Content = $"Instalar {herramienta.Nombre}", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        // Botón normal: en cada página el único botón de color es la acción principal (Siguiente / Aplicar).
+        _boton = new Button { Content = $"Instalar {herramienta.Nombre}" };
         _boton.Click += async (_, _) => await InstalarAsync();
         _barra = new ProgressBar { Visibility = Visibility.Collapsed, Margin = new Thickness(0, 4, 0, 0) };
         _estado = Ui.Parrafo("Sin comprobar.");
@@ -35,7 +36,9 @@ internal sealed class TarjetaHerramienta : ContentControl
         cuerpo.Children.Add(cabecera);
         cuerpo.Children.Add(Ui.Parrafo(herramienta.Descripcion));
         cuerpo.Children.Add(Ui.Parrafo($"Licencia {herramienta.Licencia} · se instala desde winget ({herramienta.WingetId}) o desde el instalador oficial."));
-        cuerpo.Children.Add(new HyperlinkButton { Content = "Sitio oficial", NavigateUri = new Uri(herramienta.SitioWeb), Padding = new Thickness(0) });
+        var sitio = new HyperlinkButton { Content = "Sitio oficial", Padding = new Thickness(0) };
+        sitio.Click += (_, _) => VentanaNavegador.Abrir(herramienta.Nombre, herramienta.SitioWeb);
+        cuerpo.Children.Add(sitio);
         cuerpo.Children.Add(_estado);
         cuerpo.Children.Add(_barra);
         Content = Ui.Tarjeta(cuerpo);

@@ -34,11 +34,15 @@ internal sealed partial class RegistroWindows : IRegistro
         k?.DeleteValue(nombre, throwOnMissingValue: false);
     }
 
-    public void NotificarCambioDeTema()
+    /// <summary>
+    /// Avisa a todas las ventanas del cambio. Se hace en segundo plano: cada ventana lenta puede tardar
+    /// hasta el límite en responder y la interfaz no debe esperar por ello.
+    /// </summary>
+    public void NotificarCambioDeTema() => _ = Task.Run(() =>
     {
         foreach (var area in new[] { "ImmersiveColorSet", "WindowsThemeElement" })
-            SendMessageTimeout(HwndBroadcast, WmSettingChange, 0, area, SmtoAbortIfHung, 2000, out _);
-    }
+            SendMessageTimeout(HwndBroadcast, WmSettingChange, 0, area, SmtoAbortIfHung, 1000, out _);
+    });
 
     private static readonly nint HwndBroadcast = 0xFFFF;
     private const uint WmSettingChange = 0x001A;

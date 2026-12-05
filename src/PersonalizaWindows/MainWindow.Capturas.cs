@@ -27,6 +27,21 @@ public sealed partial class MainWindow
             Anotar("Tema aplicado");
             await Task.Delay(4000);
             Anotar("Plantilla");
+            // Animación de inicio: dos fotogramas (ensamblándose y completa).
+            if (oscuro)
+            {
+                Anotar("Intro");
+                var intro = MostrarIntro();
+                await Task.Delay(1500);
+                foreach (var ms in new[] { 650, 1000, 2100 })
+                {
+                    intro.Congelar(ms);
+                    await Task.Delay(400);
+                    await GuardarAsync(Path.Combine(carpeta, $"intro-{ms}ms.png"));
+                }
+                intro.Seguir();
+                await Task.WhenAny(intro.Terminada, Task.Delay(5000));
+            }
             if (Servicios.Opcion("--rapido")) { await GuardarAsync(Path.Combine(carpeta, "diag.png")); Anotar("Fin rápido"); return; }
             // Con una plantilla elegida, las capturas muestran todos los pasos rellenados y el tema de ese tipo de usuario.
             var plantilla = Core.Plantillas.CatalogoPlantillas.Buscar(oscuro ? "Gamer / Neón" : "Estilo macOS");

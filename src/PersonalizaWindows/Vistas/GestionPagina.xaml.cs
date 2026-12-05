@@ -17,6 +17,10 @@ public sealed partial class GestionPagina : Page
     private readonly StackPanel _programas = new() { Spacing = 8 };
     private readonly StackPanel _skins = new() { Spacing = 6 };
     private readonly TextBlock _estado = Ui.Parrafo(string.Empty);
+    private readonly Button _refrescar = new() { Content = "Buscar actualizaciones" };
+
+    // winget no admite muchas consultas a la vez (bloquea su caché de orígenes): como mucho dos.
+    private static readonly SemaphoreSlim Consultas = new(2);
 
     public GestionPagina()
     {
@@ -26,9 +30,8 @@ public sealed partial class GestionPagina : Page
             "las actualizaciones y desinstalaciones se hacen con winget, sin ventanas extra."));
         Cuerpo.Children.Add(_estado);
 
-        var refrescar = new Button { Content = "Buscar actualizaciones" };
-        refrescar.Click += async (_, _) => await CargarProgramasAsync();
-        Cuerpo.Children.Add(refrescar);
+        _refrescar.Click += async (_, _) => await CargarProgramasAsync();
+        Cuerpo.Children.Add(_refrescar);
         Cuerpo.Children.Add(_programas);
 
         Cuerpo.Children.Add(Ui.Subtitulo("Fondo animado"));
@@ -52,6 +55,27 @@ public sealed partial class GestionPagina : Page
 
     private async Task CargarProgramasAsync()
     {
+        if (!_refrescar.IsEnabled) return; // ya se está cargando
+        _refrescar.IsEnabled = false;
+        try
+        {
+            await CargarProgramasSinGuardiaAsync();
+        }
+        finally
+        {
+            _refrescar.IsEnabled = true;
+        }
+    }
+
+    private static async Task<EstadoPrograma> EstadoAsync(Herramienta h)
+    {
+        await Consultas.WaitAsync();
+        try { return await Servicios.Gestor.EstadoAsync(h); }
+        finally { Consultas.Release(); }
+    }
+
+    private async Task CargarProgramasSinGuardiaAsync()
+    {
         _programas.Children.Clear();
         _estado.Text = "Comprobando qué tienes instalado…";
         var filas = CatalogoHerramientas.Catalogo.Select(h => (Herramienta: h, Fila: new StackPanel())).ToList();
@@ -62,7 +86,7 @@ public sealed partial class GestionPagina : Page
             Rellenar(f.Fila, f.Herramienta, null);
             try
             {
-                Rellenar(f.Fila, f.Herramienta, await Servicios.Gestor.EstadoAsync(f.Herramienta));
+                Rellenar(f.Fila, f.Herramienta, await EstadoAsync(f.Herramienta));
             }
             catch (Exception ex)
             {
@@ -101,12 +125,15 @@ public sealed partial class GestionPagina : Page
             if (Servicios.Gestor.PuedeAbrirse(h))
             {
                 var abrir = new Button { Content = "Abrir" };
-                abrir.Click += (_, _) => Servicios.Gestor.Abrir(h);
+                abrir.Click += async (_, _) =>
+                {
+                    if (!await Servicios.Gestor.AbrirAsync(h)) Servicios.Avisar($"No se pudo abrir {h.Nombre}.");
+                };
                 botones.Children.Add(abrir);
             }
             if (e.Actualizacion is not null)
             {
-                var actualizar = Ui.BotonAcento("Actualizar");
+                var actualizar = new Button { Content = "Actualizar" };
                 actualizar.Click += async (_, _) => await EjecutarAsync(fila, h, "Actualizando", () => Servicios.Gestor.ActualizarAsync(h));
                 botones.Children.Add(actualizar);
             }
@@ -121,13 +148,21 @@ public sealed partial class GestionPagina : Page
         }
         else if (e is { Instalado: false })
         {
-            var instalar = Ui.BotonAcento("Instalar");
+            var instalar = new Button { Content = "Instalar" };
             instalar.Click += async (_, _) =>
             {
                 instalar.IsEnabled = false;
-                var final = await Servicios.InstalarAsync(h);
-                _estado.Text = final.Mensaje;
-                Rellenar(fila, h, await Servicios.Gestor.EstadoAsync(h));
+                try
+                {
+                    var final = await Servicios.InstalarAsync(h);
+                    _estado.Text = final.Mensaje;
+                    Rellenar(fila, h, await EstadoAsync(h));
+                }
+                catch (Exception ex)
+                {
+                    _estado.Text = $"⚠ {h.Nombre}: {ex.Message}";
+                    instalar.IsEnabled = true;
+                }
             };
             botones.Children.Add(instalar);
         }
@@ -140,9 +175,17 @@ public sealed partial class GestionPagina : Page
     {
         fila.Children.Add(new ProgressBar { IsIndeterminate = true });
         _estado.Text = $"{accion} {h.Nombre}…";
-        var r = await tarea();
-        _estado.Text = r.Exito ? $"✓ {h.Nombre}: listo." : $"⚠ {h.Nombre}: winget terminó con código {r.CodigoSalida}.";
-        Rellenar(fila, h, await Servicios.Gestor.EstadoAsync(h));
+        try
+        {
+            var r = await tarea();
+            _estado.Text = r.Exito ? $"✓ {h.Nombre}: listo." : $"⚠ {h.Nombre}: {Ui.TextoError(r)}";
+            Rellenar(fila, h, await EstadoAsync(h));
+        }
+        catch (Exception ex)
+        {
+            _estado.Text = $"⚠ {h.Nombre}: {ex.Message}";
+            Rellenar(fila, h, null);
+        }
     }
 
     // ---------- Fondo ----------
@@ -151,12 +194,12 @@ public sealed partial class GestionPagina : Page
     {
         var p = new StackPanel { Spacing = 8 };
         p.Children.Add(Ui.Parrafo("Controla el fondo de Lively Wallpaper sin abrir su ventana."));
-        var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var fila = new PanelFlujo();
         fila.Children.Add(Accion("Pausar", () => Servicios.Lively.ReproducirAsync(false)));
         fila.Children.Add(Accion("Reanudar", () => Servicios.Lively.ReproducirAsync(true)));
         fila.Children.Add(Accion("Quitar fondo", () => Servicios.Lively.QuitarAsync()));
-        var cambiar = Ui.BotonAcento("Elegir otro fondo");
-        cambiar.Click += (_, _) => Servicios.Asistente.Ir(Servicios.Asistente.Pasos.ToList().FindIndex(x => x.Tipo == Core.Asistente.TipoPaso.Fondos));
+        var cambiar = new Button { Content = "Elegir otro fondo" };
+        cambiar.Click += (_, _) => Servicios.Ventana?.IrAPaso(Servicios.Asistente.Pasos.ToList().FindIndex(x => x.Tipo == Core.Asistente.TipoPaso.Fondos));
         fila.Children.Add(cambiar);
         p.Children.Add(fila);
         return p;
@@ -168,10 +211,20 @@ public sealed partial class GestionPagina : Page
         b.Click += async (_, _) =>
         {
             b.IsEnabled = false;
-            var r = await accion();
-            _estado.Text = r.Exito ? $"✓ {texto}: hecho."
-                : r.CodigoSalida == ResultadoProceso.NoEncontrado ? "⚠ Lively Wallpaper no está instalado." : $"⚠ {texto}: código {r.CodigoSalida}.";
-            b.IsEnabled = true;
+            try
+            {
+                var r = await accion();
+                _estado.Text = r.Exito ? $"✓ {texto}: hecho."
+                    : r.CodigoSalida == ResultadoProceso.NoEncontrado ? "⚠ Lively Wallpaper no está instalado." : $"⚠ {texto}: {Ui.TextoError(r)}";
+            }
+            catch (Exception ex)
+            {
+                _estado.Text = $"⚠ {texto}: {ex.Message}";
+            }
+            finally
+            {
+                b.IsEnabled = true;
+            }
         };
         return b;
     }
@@ -208,7 +261,7 @@ public sealed partial class GestionPagina : Page
             var variantes = new StackPanel { Spacing = 2 };
             foreach (var v in skin.Variantes)
             {
-                var interruptor = new ToggleSwitch { Header = $"{v.Config} · {Path.GetFileNameWithoutExtension(v.Archivo)}", IsOn = v.Activa };
+                var interruptor = new ToggleSwitch { Header = $"{v.Config} · {Path.GetFileNameWithoutExtension(v.Archivo)}", IsOn = v.Activa, OnContent = "Activa", OffContent = "Apagada" };
                 interruptor.Toggled += async (_, _) =>
                 {
                     try
@@ -236,28 +289,40 @@ public sealed partial class GestionPagina : Page
     private StackPanel CrearAtajos()
     {
         var p = new StackPanel { Spacing = 8 };
-        var fila = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var fila = new PanelFlujo();
 
         var terminal = new Button { Content = "Abrir la terminal" };
         terminal.Click += (_, _) => Servicios.Abrir("wt.exe");
         fila.Children.Add(terminal);
 
         var ubuntu = new Button { Content = $"Abrir {Servicios.OpcionesAvanzadas.Distro}" };
-        ubuntu.Click += (_, _) => Servicios.Abrir("wsl.exe", $"-d {CatalogoDistros.Validar(Servicios.OpcionesAvanzadas.Distro)}");
-        fila.Children.Add(ubuntu);
+        ubuntu.Click += (_, _) =>
+        {
+            if (CatalogoDistros.EsValido(Servicios.OpcionesAvanzadas.Distro))
+                Servicios.Abrir("wsl.exe", $"-d {Servicios.OpcionesAvanzadas.Distro}");
+        };
+        // Solo si WSL está instalado (wsl.exe existe en System32 aunque no haya distros, y entonces lo explica él mismo).
+        if (File.Exists(Path.Combine(Environment.SystemDirectory, "wsl.exe"))) fila.Children.Add(ubuntu);
 
-        var sandbox = new Button { Content = "Abrir Windows Sandbox" };
-        sandbox.Click += (_, _) => Servicios.Abrir(Environment.ExpandEnvironmentVariables(ConfiguradorAvanzado.EjecutableSandboxPublico));
-        fila.Children.Add(sandbox);
+        // Windows Sandbox solo existe si está activado (Pro, Enterprise o Education).
+        var rutaSandbox = Environment.ExpandEnvironmentVariables(ConfiguradorAvanzado.EjecutableSandboxPublico);
+        if (File.Exists(rutaSandbox))
+        {
+            var sandbox = new Button { Content = "Abrir Windows Sandbox" };
+            sandbox.Click += (_, _) => Servicios.Abrir(rutaSandbox);
+            fila.Children.Add(sandbox);
+        }
         p.Children.Add(fila);
 
-        var deshacer = new Button { Content = "Deshacer los cambios de Windows (tema, transparencias, acento)" };
+        var deshacer = new Button { Content = "Deshacer cambios de Windows" };
+        ToolTipService.SetToolTip(deshacer, "Tema, transparencias y color de acento como estaban antes");
         deshacer.IsEnabled = Servicios.Windows.HayRespaldo;
         deshacer.Click += async (_, _) =>
         {
             if (!await Ui.ConfirmarAsync(XamlRoot, "¿Deshacer los cambios de Windows?",
                     "Se vuelven a poner el tema, las transparencias y el color de acento que tenías antes de usar la app.", "Deshacer")) return;
-            _estado.Text = Servicios.Windows.Restaurar() ? "✓ Ajustes de Windows restaurados." : "No había cambios que deshacer.";
+            try { _estado.Text = await Task.Run(Servicios.Windows.Restaurar) ? "✓ Ajustes de Windows restaurados." : "No había cambios que deshacer."; }
+            catch (Exception ex) { _estado.Text = $"⚠ No se pudieron restaurar: {ex.Message}"; }
         };
         p.Children.Add(deshacer);
         return p;

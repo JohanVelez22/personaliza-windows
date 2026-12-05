@@ -9,7 +9,7 @@ public static class SitiosRecomendados
     [
         new("DesktopHut", "Fondos animados en 4K", "https://www.desktophut.com/"),
         new("MotionBGs", "Fondos animados", "https://motionbgs.com/"),
-        new("Moewalls", "Fondos animados, mucho anime", "https://moewalls.com/"),
+        new("MoeWalls", "Fondos animados, mucho anime", "https://moewalls.com/"),
         new("Wallhaven", "Imágenes en 4K y ultrawide", "https://wallhaven.cc/"),
     ];
 

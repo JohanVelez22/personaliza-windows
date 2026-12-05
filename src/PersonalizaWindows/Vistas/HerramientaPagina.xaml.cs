@@ -24,16 +24,10 @@ public sealed partial class HerramientaPagina : Page
         Cuerpo.Children.Add(Ui.Parrafo(paso.Subtitulo));
         Cuerpo.Children.Add(new TarjetaHerramienta(herramienta));
 
-        var (sitios, nota) = paso.Tipo switch
-        {
-            TipoPaso.Fondos => (SitiosRecomendados.Fondos,
-                "Próximamente: galería de fondos con vista previa y aplicación en un clic. " +
-                "Por ahora, descarga un video desde estos sitios y ábrelo con Lively."),
-            TipoPaso.Widgets => (SitiosRecomendados.Widgets,
-                "Próximamente: galería de skins famosas (Mond, Elegance 2, Sonder…) que se instalan y activan solas."),
-            _ => (SitiosRecomendados.Barra,
-                "Próximamente: lista de mods con interruptores (barra transparente, iconos centrados, menú Inicio)."),
-        };
+        // Este paso solo se usa para "Barra y ventanas": Fondos y Widgets tienen su propia página.
+        var sitios = SitiosRecomendados.Barra;
+        const string nota = "Los mods se eligen dentro de Windhawk: busca, por ejemplo, barra transparente, iconos centrados o menú Inicio clásico, " +
+            "y actívalos con un clic. Cada mod se puede apagar cuando quieras.";
         Cuerpo.Children.Add(Ui.Subtitulo("Contenido"));
         Cuerpo.Children.Add(Ui.Parrafo(nota));
         Cuerpo.Children.Add(Ui.Sitios(sitios));

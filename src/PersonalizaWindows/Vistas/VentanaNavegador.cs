@@ -17,13 +17,19 @@ internal sealed class VentanaNavegador : Window
     {
         Title = $"{titulo} · WolfCore Engine";
         SystemBackdrop = new Microsoft.UI.Xaml.Media.MicaBackdrop();
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1200, 820));
-        AppWindow.SetIcon("Assets/icono.ico");
+        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(AppWindow.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Primary).WorkArea;
+        int ancho = Math.Min(1200, area.Width), alto = Math.Min(820, area.Height);
+        AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - ancho) / 2, area.Y + (area.Height - alto) / 2, ancho, alto));
+        AppWindow.SetIcon(Path.Combine(Servicios.CarpetaAssets, "icono.ico"));
 
         var atras = new Button { Content = new SymbolIcon(Symbol.Back) };
         atras.Click += (_, _) => { if (_web.CanGoBack) _web.GoBack(); };
+        atras.KeyboardAccelerators.Add(new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = Windows.System.VirtualKey.Left, Modifiers = Windows.System.VirtualKeyModifiers.Menu });
         var recargar = new Button { Content = new SymbolIcon(Symbol.Refresh) };
         recargar.Click += (_, _) => _web.Reload();
+        recargar.KeyboardAccelerators.Add(new Microsoft.UI.Xaml.Input.KeyboardAccelerator { Key = Windows.System.VirtualKey.F5 });
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(atras, "Atrás");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(recargar, "Recargar");
         ToolTipService.SetToolTip(atras, "Atrás");
         ToolTipService.SetToolTip(recargar, "Recargar");
 

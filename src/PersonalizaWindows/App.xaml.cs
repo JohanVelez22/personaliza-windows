@@ -20,7 +20,13 @@ public partial class App : Application
 
         InitializeComponent();
         var registro = Path.Combine(Path.GetTempPath(), "PersonalizaWindows-error.txt");
-        UnhandledException += (_, e) => File.AppendAllText(registro, e.Exception + Environment.NewLine);
+        // Un error inesperado en un botón no debe cerrar la app: se anota, se avisa abajo y se sigue.
+        UnhandledException += (_, e) =>
+        {
+            e.Handled = true;
+            Servicios.Registrar(e.Exception.ToString());
+            Servicios.Avisar($"⚠ Algo falló: {e.Exception.Message} (detalles en %TEMP%\\PersonalizaWindows-error.txt)");
+        };
         DebugSettings.IsXamlResourceReferenceTracingEnabled = true;
         DebugSettings.XamlResourceReferenceFailed += (_, e) => File.AppendAllText(registro, "Recurso: " + e.Message + Environment.NewLine);
         DebugSettings.BindingFailed += (_, e) => File.AppendAllText(registro, "Binding: " + e.Message + Environment.NewLine);

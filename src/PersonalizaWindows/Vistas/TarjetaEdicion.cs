@@ -53,7 +53,7 @@ internal sealed class TarjetaEdicion : StackPanel
         Children.Add(aviso);
 
         var conClave = new RadioButton { Content = "Tengo una clave de Windows Pro (la que compré)", GroupName = "pro", IsChecked = true };
-        var sinClave = new RadioButton { Content = "Cambiar ahora sin clave: Pro quedará sin activar hasta que compre una", GroupName = "pro" };
+        var sinClave = new RadioButton { Content = "Cambiar ahora sin clave (Pro quedará sin activar hasta que pongas una clave válida)", GroupName = "pro" };
         var clave = new TextBox { Header = "Clave de producto de Windows Pro", PlaceholderText = "XXXXX-XXXXX-XXXXX-XXXXX-XXXXX", MaxLength = 29, MaxWidth = 380, HorizontalAlignment = HorizontalAlignment.Left };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(clave, "Clave de producto de Windows Pro");
         var entiendo = new CheckBox { Content = new TextBlock { TextWrapping = TextWrapping.Wrap,
@@ -97,7 +97,7 @@ internal sealed class TarjetaEdicion : StackPanel
         Children.Add(opciones);
         Children.Add(clave);
         Children.Add(entiendo);
-        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var botones = new PanelFlujo();
         botones.Children.Add(pasar);
         botones.Children.Add(BotonActivacion("Comprar Pro en Activación de Windows"));
         Children.Add(botones);

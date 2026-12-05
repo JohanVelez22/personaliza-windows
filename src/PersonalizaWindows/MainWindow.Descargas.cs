@@ -17,7 +17,7 @@ public sealed partial class MainWindow
 
     private void VigilarDescargas()
     {
-        var descargas = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        var descargas = CarpetaDescargas();
         if (!Directory.Exists(descargas)) return;
 
         _vigilante = new FileSystemWatcher(descargas)
@@ -30,6 +30,34 @@ public sealed partial class MainWindow
         _vigilante.Created += (_, e) => AlAparecer(e.FullPath);
         _vigilante.Renamed += (_, e) => AlAparecer(e.FullPath);
         Closed += (_, _) => _vigilante?.Dispose();
+    }
+
+    /// <summary>La carpeta Descargas real, aunque el usuario la haya movido (otra unidad, OneDrive).</summary>
+    private static string CarpetaDescargas()
+    {
+        const string Id = "{374DE290-123F-4565-9164-39C4925E467B}"; // FOLDERID_Downloads
+        try
+        {
+            using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders");
+            if (k?.GetValue(Id) is string ruta && Directory.Exists(Environment.ExpandEnvironmentVariables(ruta)))
+                return Environment.ExpandEnvironmentVariables(ruta);
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { }
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+    }
+
+    /// <summary>Algunos navegadores escriben con el nombre final: se comprueba que ya nadie lo esté escribiendo.</summary>
+    private bool DescargaCompleta(string ruta)
+    {
+        try
+        {
+            using var f = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.None);
+            if (f.Length > 0) return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        MostrarAviso("La descarga aún no terminó", "Espera a que acabe y vuelve a pulsar el botón.", InfoBarSeverity.Warning,
+            AvisoDescarga.ActionButton);
+        return false;
     }
 
     private void AlAparecer(string ruta)
@@ -46,13 +74,20 @@ public sealed partial class MainWindow
         if (extension == ".rmskin")
         {
             boton.Content = "Instalar skin";
-            boton.Click += async (_, _) => await InstalarRmskinAsync(ruta);
+            boton.Click += async (_, _) =>
+            {
+                if (!DescargaCompleta(ruta)) return;
+                // Las skins pueden ejecutar programas (acciones de Rainmeter), aunque no traigan plugins.
+                if (!await Ui.ConfirmarAsync(Raiz.XamlRoot, $"¿Instalar {nombre}?",
+                        "Las skins de Rainmeter pueden ejecutar programas. Instálala solo si confías en quien la publicó.", "Instalar")) return;
+                await InstalarRmskinAsync(ruta);
+            };
             MostrarAviso("Nueva skin en Descargas", nombre, InfoBarSeverity.Informational, boton);
         }
         else
         {
             boton.Content = "Poner de fondo con Lively";
-            boton.Click += async (_, _) => await AplicarFondoAsync(ruta);
+            boton.Click += async (_, _) => { if (DescargaCompleta(ruta)) await AplicarFondoAsync(ruta); };
             MostrarAviso("Nuevo fondo en Descargas", nombre, InfoBarSeverity.Informational, boton);
         }
     }
@@ -83,7 +118,7 @@ public sealed partial class MainWindow
                 var conPlugins = new Button { Content = "Instalar también sus plugins" };
                 conPlugins.Click += async (_, _) => await InstalarRmskinAsync(ruta, incluirPlugins: true);
                 MostrarAviso($"{r.Info.Nombre} instalada",
-                    "Trae plugins (programas DLL). Por seguridad no se instalaron: hazlo solo si confías en quien la publicó.",
+                    "Trae plugins (programas DLL) que no se instalaron. Sin ellos puede que no funcione del todo; instálalos solo si confías en quien la publicó.",
                     InfoBarSeverity.Warning, conPlugins);
             }
             else
@@ -110,7 +145,9 @@ public sealed partial class MainWindow
                 return;
             }
         }
-        var r = await Servicios.Lively.PonerAsync(ruta);
+        Core.Sistema.ResultadoProceso r;
+        try { r = await Servicios.Lively.PonerAsync(ruta); }
+        catch (Exception ex) { MostrarAviso("Lively no pudo ponerlo", ex.Message, InfoBarSeverity.Error); return; }
         MostrarAviso(r.Exito ? "Fondo aplicado" : "Lively no pudo ponerlo", Path.GetFileName(ruta),
             r.Exito ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
     }

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 256 296">
+  <title>WolfCore Engine</title>
+  <path d="M120,50 L100,47 L86,50 L64,6 L56,62 L52,98 L38,116 L50,126 L30,152 L48,154 L36,182 L52,184 L52,212 L62,204 L68,236 L78,224 L90,258 L102,240 L120,268 L138,240 L150,258 L162,224 L172,236 L178,204 L188,212 L188,184 L204,182 L192,154 L210,152 L190,126 L202,116 L188,98 L184,62 L176,6 L154,50 L140,47 Z" fill="#1F4FA8" stroke="#1F4FA8" stroke-width="14" stroke-linejoin="round"/>
+  <g stroke="#121214" stroke-width="1.8" stroke-linejoin="round">
+    <path id="silueta" d="M120,50 L100,47 L86,50 L64,6 L56,62 L52,98 L38,116 L50,126 L30,152 L48,154 L36,182 L52,184 L52,212 L62,204 L68,236 L78,224 L90,258 L102,240 L120,268 L138,240 L150,258 L162,224 L172,236 L178,204 L188,212 L188,184 L204,182 L192,154 L210,152 L190,126 L202,116 L188,98 L184,62 L176,6 L154,50 L140,47 Z" fill="#B80C16"/>
+    <path id="faceta0i" d="M120,50 L100,47 L101,72 L120,80 Z" fill="#F5333A"/>
+    <path id="faceta0d" d="M120,50 L140,47 L139,72 L120,80 Z" fill="#F5333A"/>
+    <path id="faceta1i" d="M100,47 L86,50 L82,80 L101,72 Z" fill="#E8141E"/>
+    <path id="faceta1d" d="M140,47 L154,50 L158,80 L139,72 Z" fill="#E8141E"/>
+    <path id="faceta2i" d="M86,50 L64,6 L56,62 L82,80 Z" fill="#B80C16"/>
+    <path id="faceta2d" d="M154,50 L176,6 L184,62 L158,80 Z" fill="#B80C16"/>
+    <path id="faceta3i" d="M120,80 L101,72 L106,104 L112,122 L120,138 Z" fill="#FF4A4F"/>
+    <path id="faceta3d" d="M120,80 L139,72 L134,104 L128,122 L120,138 Z" fill="#FF4A4F"/>
+    <path id="faceta4i" d="M101,72 L82,80 L78,98 L106,104 Z" fill="#D0101A"/>
+    <path id="faceta4d" d="M139,72 L158,80 L162,98 L134,104 Z" fill="#D0101A"/>
+    <path id="faceta5i" d="M56,62 L52,98 L72,124 L78,98 L82,80 Z" fill="#E8141E"/>
+    <path id="faceta5d" d="M184,62 L188,98 L168,124 L162,98 L158,80 Z" fill="#E8141E"/>
+    <path id="faceta6i" d="M52,98 L38,116 L50,126 L72,124 Z" fill="#B80C16"/>
+    <path id="faceta6d" d="M188,98 L202,116 L190,126 L168,124 Z" fill="#B80C16"/>
+    <path id="faceta7i" d="M50,126 L30,152 L48,154 L68,158 L72,124 Z" fill="#D0101A"/>
+    <path id="faceta7d" d="M190,126 L210,152 L192,154 L172,158 L168,124 Z" fill="#D0101A"/>
+    <path id="faceta8i" d="M48,154 L36,182 L52,184 L68,158 Z" fill="#C40E18"/>
+    <path id="faceta8d" d="M192,154 L204,182 L188,184 L172,158 Z" fill="#C40E18"/>
+    <path id="faceta9i" d="M52,184 L52,212 L62,204 L82,194 L68,158 Z" fill="#E8141E"/>
+    <path id="faceta9d" d="M188,184 L188,212 L178,204 L158,194 L172,158 Z" fill="#E8141E"/>
+    <path id="faceta10i" d="M62,204 L68,236 L78,224 L82,194 Z" fill="#B80C16"/>
+    <path id="faceta10d" d="M178,204 L172,236 L162,224 L158,194 Z" fill="#B80C16"/>
+    <path id="faceta11i" d="M78,224 L90,258 L102,240 L100,214 L82,194 Z" fill="#D0101A"/>
+    <path id="faceta11d" d="M162,224 L150,258 L138,240 L140,214 L158,194 Z" fill="#D0101A"/>
+    <path id="faceta12i" d="M78,98 L72,124 L92,130 L106,104 Z" fill="#F5333A"/>
+    <path id="faceta12d" d="M162,98 L168,124 L148,130 L134,104 Z" fill="#F5333A"/>
+    <path id="faceta13i" d="M106,104 L92,130 L106,148 L112,122 Z" fill="#E8141E"/>
+    <path id="faceta13d" d="M134,104 L148,130 L134,148 L128,122 Z" fill="#E8141E"/>
+    <path id="faceta14i" d="M112,122 L106,148 L120,138 Z" fill="#C40E18"/>
+    <path id="faceta14d" d="M128,122 L134,148 L120,138 Z" fill="#C40E18"/>
+    <path id="faceta15i" d="M72,124 L68,158 L84,158 L92,130 Z" fill="#B80C16"/>
+    <path id="faceta15d" d="M168,124 L172,158 L156,158 L148,130 Z" fill="#B80C16"/>
+    <path id="faceta16i" d="M92,130 L84,158 L102,172 L106,148 Z" fill="#F5333A"/>
+    <path id="faceta16d" d="M148,130 L156,158 L138,172 L134,148 Z" fill="#F5333A"/>
+    <path id="faceta17i" d="M68,158 L82,194 L106,192 L102,172 L84,158 Z" fill="#C40E18"/>
+    <path id="faceta17d" d="M172,158 L158,194 L134,192 L138,172 L156,158 Z" fill="#C40E18"/>
+    <path id="faceta18i" d="M82,194 L100,214 L106,192 Z" fill="#B80C16"/>
+    <path id="faceta18d" d="M158,194 L140,214 L134,192 Z" fill="#B80C16"/>
+    <path id="orejai" d="M80,56 L66,20 L62,74 Z" fill="#2A2A2E"/>
+    <path id="orejad" d="M160,56 L174,20 L178,74 Z" fill="#2A2A2E"/>
+    <path id="cuelloi" d="M98,190 L120,252 L120,198 Z" fill="#FFFFFF"/>
+    <path id="corbatai" d="M120,202 L113,214 L120,250 Z" fill="#8A8F98"/>
+    <path id="cuellod" d="M142,190 L120,252 L120,198 Z" fill="#FFFFFF"/>
+    <path id="corbatad" d="M120,202 L127,214 L120,250 Z" fill="#8A8F98"/>
+    <path id="boca" d="M120,162 L101,165 L95,177 L108,194 L120,198 L132,194 L145,177 L139,165 Z" fill="#121214"/>
+    <path id="dientes" d="M120,171 L104,169 L109,175 L120,176 L131,175 L136,169 Z" fill="#FFFFFF"/>
+    <path id="nariz" d="M120,142 L108,147 L111,157 L120,160 L129,157 L132,147 Z" fill="#121214"/>
+    <path id="ojoi" d="M105,107 L80,99 L88,110 L102,113 Z" fill="#121214"/>
+    <path id="ojod" d="M135,107 L160,99 L152,110 L138,113 Z" fill="#121214"/>
+  </g>
+  <circle cx="120" cy="210" r="1.6" fill="#FFFFFF" stroke="#121214" stroke-width=".8"/>
+  <circle cx="120" cy="217" r="1.6" fill="#FFFFFF" stroke="#121214" stroke-width=".8"/>
+  <circle cx="120" cy="224" r="1.6" fill="#FFFFFF" stroke="#121214" stroke-width=".8"/>
+  <circle cx="120" cy="231" r="1.6" fill="#FFFFFF" stroke="#121214" stroke-width=".8"/>
+  <circle cx="120" cy="238" r="1.6" fill="#FFFFFF" stroke="#121214" stroke-width=".8"/>
+</svg>

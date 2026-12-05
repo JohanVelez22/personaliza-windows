@@ -24,7 +24,7 @@ public sealed partial class WidgetsPagina : Page
         Cuerpo.Children.Add(new TarjetaHerramienta(CatalogoHerramientas.Rainmeter));
 
         Cuerpo.Children.Add(Ui.Subtitulo("Skins famosas"));
-        var galeria = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 290, ItemHeight = 470 };
+        var galeria = new VariableSizedWrapGrid { Orientation = Orientation.Horizontal, ItemWidth = 290, ItemHeight = 500 };
         foreach (var skin in CatalogoSkins.Todas)
             galeria.Children.Add(CrearTarjeta(skin));
         Cuerpo.Children.Add(galeria);
@@ -47,18 +47,21 @@ public sealed partial class WidgetsPagina : Page
         panel.Children.Add(titulo);
         panel.Children.Add(Ui.Parrafo($"de {skin.Autor} · {skin.Estilo}"));
         var descripcion = Ui.Parrafo(skin.Descripcion);
-        descripcion.Height = 44;
+        descripcion.Height = 60;
+        descripcion.MaxLines = 3;
+        descripcion.TextTrimming = TextTrimming.CharacterEllipsis;
+        ToolTipService.SetToolTip(descripcion, skin.Descripcion);
         panel.Children.Add(descripcion);
         panel.Children.Add(Ui.Parrafo($"Licencia: {skin.Licencia}"));
 
         var estado = Ui.Parrafo(string.Empty);
         var barra = new ProgressBar { Visibility = Visibility.Collapsed };
-        var botones = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
+        var botones = new PanelFlujo { Margin = new Thickness(0, 6, 0, 0) };
 
         if (skin.DescargaDirecta)
         {
-            var instalar = new Button { Content = "Instalar", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
-            var elegida = Ui.Casilla("Incluir en Aplicar todo", Servicios.SkinsElegidas.Contains(skin.Clave), marcada =>
+            var instalar = new Button { Content = "Instalar" };
+            var elegida = Ui.Casilla("Incluir en «Aplicar todo»", Servicios.SkinsElegidas.Contains(skin.Clave), marcada =>
             {
                 if (marcada) Servicios.SkinsElegidas.Add(skin.Clave); else Servicios.SkinsElegidas.Remove(skin.Clave);
             });

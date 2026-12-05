@@ -122,6 +122,17 @@ internal static class Ui
         Child = contenido,
     };
 
+    /// <summary>Explica en una línea por qué falló un programa externo (mismo formato en toda la app).</summary>
+    public static string TextoError(Core.Sistema.ResultadoProceso r) => r.CodigoSalida switch
+    {
+        Core.Sistema.ResultadoProceso.TiempoAgotado => string.IsNullOrWhiteSpace(r.Errores) ? "no respondió a tiempo y se cerró." : r.Errores.Trim(),
+        Core.Sistema.ResultadoProceso.NoEncontrado => "no está instalado o no se pudo abrir.",
+        Core.Sistema.ResultadoProceso.RequiereAdmin => "necesita permiso de administrador.",
+        _ => string.IsNullOrWhiteSpace(r.Errores)
+            ? $"terminó con código 0x{r.CodigoSalida:X8}."
+            : $"{r.Errores.Trim().Split('\n')[0]} (código 0x{r.CodigoSalida:X8})",
+    };
+
     /// <summary>Degradado de dos colores #RRGGBB.</summary>
     public static LinearGradientBrush Degradado(string desde, string hasta)
     {
@@ -165,7 +176,23 @@ internal static class Ui
             CloseButtonText = "Cancelar",
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = raiz,
+            Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"],
         };
         return await dialogo.ShowAsync() == ContentDialogResult.Primary;
+    }
+
+    /// <summary>Aviso con un solo botón (errores que el usuario debe leer).</summary>
+    public static async Task InformarAsync(XamlRoot raiz, string titulo, string mensaje)
+    {
+        var dialogo = new ContentDialog
+        {
+            Title = titulo,
+            Content = new TextBlock { Text = mensaje, TextWrapping = TextWrapping.Wrap },
+            CloseButtonText = "Entendido",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = raiz,
+            Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"],
+        };
+        await dialogo.ShowAsync();
     }
 }

@@ -27,7 +27,7 @@ internal static class Servicios
 
     public static InstaladorSkins Skins { get; } = new(Descargador, Procesos, Archivos);
 
-    public static ConfiguradorTerminal Terminal { get; } = new(Instalador, Procesos, Archivos);
+    public static ConfiguradorTerminal Terminal { get; } = new(Instalador, Procesos, Archivos) { InstalarCompartido = h => InstalarAsync(h) };
 
     public static AjustesWindows Windows { get; } = new(new RegistroWindows(), Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "respaldo-windows.json"));
@@ -52,7 +52,22 @@ internal static class Servicios
 
     /// <summary>Lectura del equipo compartida entre pantallas (se hace una sola vez, tarda unos segundos).</summary>
     private static Task<InfoEquipo?>? _infoEquipo;
-    public static Task<InfoEquipo?> InfoEquipoAsync() => _infoEquipo ??= Equipo.LeerAsync();
+    public static async Task<InfoEquipo?> InfoEquipoAsync()
+    {
+        _infoEquipo ??= Equipo.LeerAsync();
+        try
+        {
+            var info = await _infoEquipo;
+            if (info is null) _infoEquipo = null; // si falló la lectura, la próxima página lo intenta otra vez
+            return info;
+        }
+        catch (Exception ex)
+        {
+            _infoEquipo = null;
+            Registrar("Equipo: " + ex.Message);
+            return null;
+        }
+    }
 
     /// <summary>Carpeta Assets junto al .exe (fondos propios y vistas previas).</summary>
     public static string CarpetaAssets { get; } = Path.Combine(AppContext.BaseDirectory, "Assets");
@@ -79,7 +94,14 @@ internal static class Servicios
         return k?.GetValue("EditionID") as string;
     }
 
-    public static void Abrir(string programa, string argumentos = "") => Procesos.Iniciar(programa, argumentos);
+    public static async void Abrir(string programa, string argumentos = "")
+    {
+        if (!await Procesos.IniciarAsync(programa, argumentos))
+            Avisar($"No se pudo abrir {Path.GetFileName(programa)}. Puede que no esté instalado en este equipo.");
+    }
+
+    /// <summary>"Aplicar todo" en marcha (una sola vez aunque se vuelva a la página del Resumen).</summary>
+    public static Task? AplicandoTodo { get; set; }
 
     /// <summary>Lo elegido en cada paso; el Resumen lo aplica todo junto.</summary>
     public static OpcionesAvanzadas OpcionesAvanzadas { get; } = new();

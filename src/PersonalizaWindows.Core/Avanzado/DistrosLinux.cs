@@ -66,9 +66,12 @@ public static class CatalogoDistros
     }
 
     /// <summary>Un nombre de distro solo lleva letras, números, '.', '-' y '_' (evita inyectar argumentos a wsl.exe).</summary>
+    public static bool EsValido(string id) =>
+        !string.IsNullOrWhiteSpace(id) && id.Length <= 64 && id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_');
+
     public static string Validar(string id)
     {
-        if (string.IsNullOrWhiteSpace(id) || id.Length > 64 || !id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_'))
+        if (!EsValido(id))
             throw new ArgumentException($"Nombre de distribución no válido: '{id}'.", nameof(id));
         return id;
     }
@@ -97,7 +100,7 @@ public static class CatalogoDistros
             if (corte <= 0) continue;
             var id = t[..corte].Trim().TrimStart('*').Trim();
             var nombre = t[corte..].Trim();
-            if (id.All(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '_')) r.Add(Crear(id, nombre));
+            if (EsValido(id)) r.Add(Crear(id, nombre));
         }
         return r;
     }
@@ -105,5 +108,5 @@ public static class CatalogoDistros
     /// <summary>Lee "wsl --list --quiet": una distro instalada por línea.</summary>
     public static IReadOnlyList<string> LeerInstaladas(string salida) =>
         salida.Replace("\0", string.Empty).Replace("\r", string.Empty).Split('\n')
-            .Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("docker-desktop", StringComparison.OrdinalIgnoreCase)).ToList();
+            .Select(l => l.Trim()).Where(l => EsValido(l) && !l.StartsWith("docker-desktop", StringComparison.OrdinalIgnoreCase)).ToList();
 }

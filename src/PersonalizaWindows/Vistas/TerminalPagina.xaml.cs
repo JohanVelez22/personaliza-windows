@@ -76,7 +76,7 @@ public sealed partial class TerminalPagina : Page
         opciones.Children.Add(Ui.Interruptor("Comandos al estilo Linux (ll, touch, which, grep)", _o.ComandosLinux, v => _o.ComandosLinux = v));
         Cuerpo.Children.Add(Ui.Tarjeta(opciones));
 
-        var aplicar = new Button { Content = "Aplicar a la terminal ahora", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
+        var aplicar = new Button { Content = "Aplicar ahora", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         aplicar.Click += async (_, _) =>
         {
             aplicar.IsEnabled = false;
