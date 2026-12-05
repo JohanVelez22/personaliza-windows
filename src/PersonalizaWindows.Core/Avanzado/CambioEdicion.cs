@@ -85,7 +85,7 @@ public sealed class CambioEdicion(IEjecutorProcesos procesos)
     /// <summary>Funciones que Pro añade y que esta app puede encender después.</summary>
     public static IReadOnlyList<(string Nombre, string Para)> FuncionesPro { get; } =
     [
-        ("Windows Sandbox", "Probar programas en un Windows desechable."),
+        ("Windows Sandbox", "Entorno de pruebas aislado para programas y juegos."),
         ("Hyper-V", "Máquinas virtuales completas."),
         ("BitLocker", "Cifrar el disco."),
         ("Directivas de grupo (gpedit)", "Ajustes avanzados de Windows."),

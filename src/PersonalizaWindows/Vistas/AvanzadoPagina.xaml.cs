@@ -35,8 +35,8 @@ public sealed partial class AvanzadoPagina : Page
     private StackPanel CrearSandbox()
     {
         var p = new StackPanel { Spacing = 8 };
-        p.Children.Add(Ui.Interruptor("Windows Sandbox: un Windows desechable para probar programas", _o.Sandbox, v => _o.Sandbox = v));
-        p.Children.Add(Ui.Parrafo("Se abre como una ventana con un Windows limpio. Lo que instales ahí no toca tu PC y se borra al cerrarla. " +
+        p.Children.Add(Ui.Interruptor("Windows Sandbox: entorno de pruebas aislado para programas y juegos", _o.Sandbox, v => _o.Sandbox = v));
+        p.Children.Add(Ui.Parrafo("Se abre en una ventana con un Windows limpio y aislado de tu equipo: ideal para probar programas, instaladores o juegos sin riesgo. Al cerrarla, todo vuelve a quedar como nuevo (los juegos muy exigentes pueden ir lentos, porque la gráfica es virtual). " +
             "No hace falta crear máquinas virtuales. Requiere Windows Pro, Enterprise o Education y la virtualización activada en la BIOS."));
         p.Children.Add(_estadoSandbox);
 
