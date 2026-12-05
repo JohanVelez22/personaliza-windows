@@ -231,7 +231,7 @@ public class ScriptLinuxRealTests(Xunit.Abstractions.ITestOutputHelper salida)
     public async Task Las_herramientas_van_a_la_distro_elegida()
     {
         var procesos = new ProcesosFalsos { Responder = (_, _) => new ResultadoProceso(0, "RESULTADO cmatrix ok\nRESULTADO fin ok\n", "") };
-        var o = new OpcionesAvanzadas { Distro = "Debian" };
+        var o = new OpcionesAvanzadas { Distro = "Debian", Shell = ShellLinux.Ninguno };
         o.HerramientasLinux.Clear();
         o.HerramientasLinux.Add("cmatrix");
         var tareas = await new ConfiguradorAvanzado(procesos, new ArchivosFalsos { Temporal = @"C:\Temp" }).InstalarHerramientasAsync(o);
