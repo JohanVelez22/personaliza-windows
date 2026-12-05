@@ -132,7 +132,7 @@ public class CursoresTests
         Assert.Equal(CatalogoCursores.Paquetes.Count, CatalogoCursores.Paquetes.Select(p => p.Id).Distinct().Count());
         Assert.All(CatalogoCursores.Paquetes, p =>
         {
-            Assert.StartsWith("https://github.com/ful1e5/", p.Url);
+            Assert.True(p.Url.StartsWith("https://github.com/ful1e5/") || p.Url.StartsWith("https://github.com/alvatip/"), p.Url);
             Assert.Matches("^[0-9a-f]{64}$", p.Sha256);
             Assert.True(p.Tamano > 0);
         });
