@@ -54,8 +54,11 @@ public sealed partial class WindowsPagina : Page
         Cuerpo.Children.Add(resultado);
 
         Cuerpo.Children.Add(Ui.Subtitulo("Fuentes"));
-        Cuerpo.Children.Add(Ui.Parrafo("Fuentes libres recomendadas (Inter, Poppins, JetBrains Mono, Montserrat). Se abren aquí dentro para descargarlas; " +
-            "la terminal ya instala Meslo Nerd Font en el paso anterior."));
+        Cuerpo.Children.Add(Ui.Parrafo("Fuentes libres de Google Fonts para tus documentos, diseños y apps. Se instalan solo para tu usuario, " +
+            "sin permisos de administrador, y quedan disponibles al momento en Word, Photoshop, Figma y demás. " +
+            "Las fuentes con iconos para la terminal están en el paso Terminal."));
+        Cuerpo.Children.Add(new GaleriaFuentes(Core.Fuentes.TipoFuente.Texto));
+        Cuerpo.Children.Add(Ui.Parrafo("¿Buscas otra? Explora los catálogos completos:"));
         Cuerpo.Children.Add(Ui.Sitios(
         (SitioRecomendado[])[
             new("Google Fonts", "Fuentes libres", "https://fonts.google.com/"),

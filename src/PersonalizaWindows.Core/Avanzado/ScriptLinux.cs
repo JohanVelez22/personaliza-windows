@@ -12,7 +12,7 @@ public static class ScriptLinux
     public const string MarcaInicio = "# >>> PersonalizaWindows >>>";
     public const string MarcaFin = "# <<< PersonalizaWindows <<<";
 
-    public static string Generar(IEnumerable<HerramientaLinux> herramientas, bool fastfetchAlAbrir)
+    public static string Generar(IEnumerable<HerramientaLinux> herramientas, bool fastfetchAlAbrir, string scriptShell = "")
     {
         var lista = herramientas.ToList();
         var b = new StringBuilder();
@@ -113,9 +113,14 @@ public static class ScriptLinux
             b.Append("if [ -t 1 ] && command -v fastfetch >/dev/null 2>&1; then fastfetch; elif [ -t 1 ] && command -v neofetch >/dev/null 2>&1; then neofetch; fi\n");
         b.Append(MarcaFin + "\n");
         b.Append("FIN\n");
+        b.Append(scriptShell);
         b.Append("echo \"RESULTADO fin ok\"\n");
         return b.ToString();
     }
+
+    /// <summary>Valor tal cual de una línea "RESULTADO id valor" (p. ej. "sinusuario"), o null.</summary>
+    public static string? LeerEstado(string salida, string id) =>
+        salida.Split('\n').Select(l => l.Trim().Split(' ')).LastOrDefault(p => p.Length == 3 && p[0] == "RESULTADO" && p[1] == id)?[2];
 
     /// <summary>Lee las líneas "RESULTADO id ok|falta" del script.</summary>
     public static IReadOnlyDictionary<string, bool> LeerResultados(string salida)

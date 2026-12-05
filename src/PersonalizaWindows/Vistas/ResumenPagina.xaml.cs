@@ -78,6 +78,7 @@ public sealed partial class ResumenPagina : Page
         var partes = new List<string>();
         if (o.Acrilico) partes.Add($"acrílico al {o.Opacidad}%");
         if (o.OhMyPosh) partes.Add($"Oh My Posh ({o.TemaOhMyPosh})");
+        if (o.FuenteNerd && Core.Fuentes.CatalogoFuentes.Buscar(o.FuenteTerminal) is { } fuente) partes.Add($"fuente {fuente.Nombre}");
         if (o.Iconos) partes.Add("iconos");
         if (o.Autocompletado) partes.Add("autocompletado");
         if (o.Fastfetch) partes.Add("fastfetch");
@@ -100,6 +101,13 @@ public sealed partial class ResumenPagina : Page
         var partes = new List<string>();
         if (o.Sandbox) partes.Add("Windows Sandbox");
         if (o.Wsl) partes.Add($"WSL con {o.Distro} y {o.HerramientasLinux.Count} herramientas de terminal");
+        if (o.Wsl && o.Shell != Core.Avanzado.ShellLinux.Ninguno)
+            partes.Add(o.Shell switch
+            {
+                Core.Avanzado.ShellLinux.OhMyZsh => $"Oh My Zsh ({o.TemaZsh})",
+                Core.Avanzado.ShellLinux.OhMyBash => $"Oh My Bash ({o.TemaBash})",
+                _ => "Oh My Posh",
+            });
         return string.Join(", ", partes);
     }
 

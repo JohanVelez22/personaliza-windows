@@ -24,6 +24,9 @@ public sealed class ConfiguradorTerminal(
     /// </summary>
     public Func<Herramienta, Task<EstadoInstalacion>>? InstalarCompartido { get; init; }
 
+    /// <summary>Instalador de fuentes de la app (Nerd Fonts). Sin él se usa "oh-my-posh font install meslo".</summary>
+    public Fuentes.InstaladorFuentes? InstaladorFuentes { get; init; }
+
     public async Task<IReadOnlyList<TareaTerminal>> AplicarAsync(OpcionesTerminal o,
         IProgress<TareaTerminal>? progreso = null, CancellationToken cancelacion = default)
     {
@@ -47,15 +50,26 @@ public sealed class ConfiguradorTerminal(
         var pwsh = Ejecutable(CatalogoHerramientas.PowerShell, "pwsh");
         var omp = Ejecutable(CatalogoHerramientas.OhMyPosh, "oh-my-posh");
 
-        // 2. Oh My Posh: fuente con iconos y tema guardado en local (arranca más rápido y sin internet)
-        string? rutaTema = null;
-        if (o.OhMyPosh)
+        // 2. Fuente con iconos (Nerd Font) elegida por el usuario: la instala la propia app, sin administrador.
+        if (o.FuenteNerd)
         {
-            if (o.FuenteNerd)
+            var fuente = Fuentes.CatalogoFuentes.Buscar(o.FuenteTerminal) ?? Fuentes.CatalogoFuentes.Buscar(Fuentes.CatalogoFuentes.IdPorDefecto)!;
+            if (InstaladorFuentes is { } fuentes)
+            {
+                var r = await fuentes.InstalarAsync(fuente, cancelacion: cancelacion).ConfigureAwait(false);
+                Anotar(new($"Fuente con iconos ({fuente.Nombre})", r.Exito, r.Mensaje));
+            }
+            else if (o.OhMyPosh)
             {
                 var r = await procesos.EjecutarAsync(omp, "font install meslo", Limite, cancelacion).ConfigureAwait(false);
                 Anotar(new("Fuente con iconos (Meslo Nerd Font)", r.Exito, r.Exito ? "Instalada para tu usuario." : Error(r)));
             }
+        }
+
+        // 3. Oh My Posh: tema guardado en local (arranca más rápido y sin internet)
+        string? rutaTema = null;
+        if (o.OhMyPosh)
+        {
 
             var carpeta = archivos.ExpandirVariables(CarpetaTema);
             var destino = Path.Combine(carpeta, $"{o.TemaOhMyPosh}.omp.json");
@@ -68,7 +82,7 @@ public sealed class ConfiguradorTerminal(
                 e.Exito ? "Guardado en tu equipo." : "Se usará desde internet (no se pudo guardar copia local)."));
         }
 
-        // 3. Iconos al listar archivos
+        // 4. Iconos al listar archivos
         if (o.Iconos)
         {
             const string script =
@@ -80,7 +94,7 @@ public sealed class ConfiguradorTerminal(
             Anotar(new("Iconos al listar (Terminal-Icons)", r.Exito, r.Exito ? "Instalado." : Error(r)));
         }
 
-        // 4. Perfil de PowerShell 7
+        // 5. Perfil de PowerShell 7
         var perfil = await RutaPerfilAsync(pwsh, cancelacion).ConfigureAwait(false);
         try
         {
@@ -93,7 +107,7 @@ public sealed class ConfiguradorTerminal(
             Anotar(new("Perfil de PowerShell", false, ex.Message));
         }
 
-        // 5. Transparencia, fuente y perfil por defecto de Windows Terminal
+        // 6. Transparencia, fuente y perfil por defecto de Windows Terminal
         Anotar(AjustarWindowsTerminal(o));
 
         return tareas;

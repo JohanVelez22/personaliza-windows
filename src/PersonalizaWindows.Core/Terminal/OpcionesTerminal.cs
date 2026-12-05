@@ -8,6 +8,9 @@ public sealed class OpcionesTerminal
     public bool OhMyPosh { get; set; } = true;
     public string TemaOhMyPosh { get; set; } = TemasOhMyPosh.Todos[0].Id;
     public bool FuenteNerd { get; set; } = true;
+
+    /// <summary>Id de la Nerd Font del catálogo (Fuentes.CatalogoFuentes) que usará la terminal.</summary>
+    public string FuenteTerminal { get; set; } = Fuentes.CatalogoFuentes.IdPorDefecto;
     public bool Iconos { get; set; } = true;
     public bool Autocompletado { get; set; } = true;
     public bool Fastfetch { get; set; } = true;

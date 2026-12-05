@@ -118,14 +118,62 @@ public sealed partial class AvanzadoPagina : Page
             _estadoWsl.Text = instalada ? $"✓ {d.Nombre} ya está instalada."
                 : _estado.WslInstalado ? $"WSL está instalado, pero falta {d.Nombre}." : "WSL sin instalar.";
         _instalarLinux.IsEnabled = instalada && d.AdmiteHerramientas;
-        _instalarLinux.Content = $"Instalar herramientas en {d.Nombre}";
+        _instalarLinux.Content = $"Instalar en {d.Nombre}";
         ToolTipService.SetToolTip(_instalarLinux, instalada ? null : $"Primero instala {d.Nombre}, reinicia y ábrela una vez.");
     }
 
     private StackPanel CrearHerramientas()
     {
         var p = new StackPanel { Spacing = 6 };
-        p.Children.Add(Ui.Subtitulo("Herramientas de terminal para Linux"));
+        p.Children.Add(Ui.Subtitulo("Aspecto de la terminal de Linux"));
+        p.Children.Add(Ui.Parrafo("Se instala para tu usuario de Linux, con autocompletado y colores de sintaxis en zsh. " +
+            "Usa la fuente con iconos que elijas en el paso Terminal."));
+        var shells = new RadioButtons { MaxColumns = 2 };
+        (ShellLinux Tipo, string Texto)[] opciones =
+        [
+            (ShellLinux.OhMyZsh, "Oh My Zsh (zsh con temas y plugins)"),
+            (ShellLinux.OhMyBash, "Oh My Bash (bash con temas)"),
+            (ShellLinux.OhMyPosh, "Oh My Posh (el mismo tema que en Windows)"),
+            (ShellLinux.Ninguno, "Dejarla como está"),
+        ];
+        foreach (var (_, texto) in opciones) shells.Items.Add(texto);
+        shells.SelectedIndex = Array.FindIndex(opciones, x => x.Tipo == _o.Shell);
+        var temas = new ComboBox { Header = "Tema", MinWidth = 320 };
+        var notaTema = Ui.Parrafo(string.Empty);
+        void LlenarTemas()
+        {
+            temas.SelectionChanged -= AlElegirTema;
+            temas.Items.Clear();
+            var lista = CatalogoShells.Temas(_o.Shell);
+            foreach (var t in lista) temas.Items.Add($"{t.Nombre} · {t.Descripcion}");
+            temas.Visibility = lista.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            temas.SelectedIndex = Math.Max(0, lista.ToList().FindIndex(t => t.Id == _o.TemaShell));
+            notaTema.Text = _o.Shell switch
+            {
+                ShellLinux.OhMyPosh => $"Tema: {Servicios.OpcionesTerminal.TemaOhMyPosh} (se cambia en el paso Terminal, con su vista previa).",
+                ShellLinux.Ninguno => "No se toca la configuración de tu shell.",
+                _ => string.Empty,
+            };
+            temas.SelectionChanged += AlElegirTema;
+        }
+        void AlElegirTema(object? _, SelectionChangedEventArgs __)
+        {
+            var lista = CatalogoShells.Temas(_o.Shell);
+            if (temas.SelectedIndex < 0 || temas.SelectedIndex >= lista.Count) return;
+            if (_o.Shell == ShellLinux.OhMyBash) _o.TemaBash = lista[temas.SelectedIndex].Id;
+            else _o.TemaZsh = lista[temas.SelectedIndex].Id;
+        }
+        shells.SelectionChanged += (_, _) =>
+        {
+            if (shells.SelectedIndex < 0) return;
+            _o.Shell = opciones[shells.SelectedIndex].Tipo;
+            LlenarTemas();
+        };
+        LlenarTemas();
+        p.Children.Add(shells);
+        p.Children.Add(temas);
+        p.Children.Add(notaTema);
+        p.Children.Add(Ui.Subtitulo("Herramientas vistosas para Linux"));
         p.Children.Add(Ui.Parrafo("Las más populares para presumir la terminal. Se instalan dentro de la distribución elegida y quedan con atajos: " +
             "matrix, reloj, lava, bonsai, acuario y tuberias."));
 
@@ -208,6 +256,7 @@ public sealed partial class AvanzadoPagina : Page
     internal static async Task InstalarHerramientasAsync(StackPanel lista)
     {
         lista.Children.Clear();
+        Servicios.OpcionesAvanzadas.TemaOhMyPosh = Servicios.OpcionesTerminal.TemaOhMyPosh; // el mismo tema en Windows y en Linux
         var anillo = new ProgressRing { IsActive = true, Width = 24, Height = 24, HorizontalAlignment = HorizontalAlignment.Left };
         lista.Children.Add(Ui.Parrafo($"Instalando dentro de {Servicios.OpcionesAvanzadas.Distro} (puede tardar unos minutos)…"));
         lista.Children.Add(anillo);

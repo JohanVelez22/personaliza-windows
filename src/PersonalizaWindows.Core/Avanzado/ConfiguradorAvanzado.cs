@@ -14,6 +14,16 @@ public sealed class OpcionesAvanzadas
 
     /// <summary>Distribución de WSL elegida (nombre de wsl.exe).</summary>
     public string Distro { get; set; } = CatalogoDistros.PorDefecto;
+
+    /// <summary>Aspecto de la terminal de Linux: Oh My Zsh (por defecto), Oh My Bash, Oh My Posh o nada.</summary>
+    public ShellLinux Shell { get; set; } = ShellLinux.OhMyZsh;
+    public string TemaZsh { get; set; } = "agnoster";
+    public string TemaBash { get; set; } = "powerline";
+
+    /// <summary>Tema de Oh My Posh para Linux (el mismo que el de Windows si se elige en el paso Terminal).</summary>
+    public string TemaOhMyPosh { get; set; } = "atomic";
+
+    public string TemaShell => Shell == ShellLinux.OhMyBash ? TemaBash : TemaZsh;
 }
 
 public sealed record EstadoAvanzado(bool EdicionPermiteSandbox, bool SandboxActivo, bool WslInstalado, IReadOnlyList<string> Instaladas)
@@ -138,12 +148,13 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
     {
         var elegidas = CatalogoLinux.Todas.Where(h => o.HerramientasLinux.Contains(h.Id)).ToList();
         var tareas = new List<TareaTerminal>();
-        if (elegidas.Count == 0) return tareas;
+        if (elegidas.Count == 0 && o.Shell == ShellLinux.Ninguno) return tareas;
 
         var carpeta = Path.Combine(archivos.CarpetaTemporal(), Guid.NewGuid().ToString("N"));
         archivos.CrearCarpeta(carpeta);
         var script = Path.Combine(carpeta, "instalar.sh");
-        archivos.EscribirConRespaldo(script, ScriptLinux.Generar(elegidas, o.LogoAlAbrirLinux));
+        archivos.EscribirConRespaldo(script, ScriptLinux.Generar(elegidas, o.LogoAlAbrirLinux,
+            CatalogoShells.Script(o.Shell, o.TemaShell, o.TemaOhMyPosh)));
 
         var r = await procesos.EjecutarAsync("wsl.exe", $"-d {CatalogoDistros.Validar(o.Distro)} -u root -- bash \"{RutaWsl(script)}\"",
             TimeSpan.FromMinutes(30), cancelacion).ConfigureAwait(false);
@@ -160,6 +171,19 @@ public sealed class ConfiguradorAvanzado(IEjecutorProcesos procesos, ISistemaArc
         {
             var ok = resultados.GetValueOrDefault(h.Id);
             var t = new TareaTerminal(h.Nombre, ok, ok ? $"Listo. Pruébalo con: {h.Comando}" : $"No está disponible en {o.Distro}.");
+            tareas.Add(t); progreso?.Report(t);
+        }
+        if (o.Shell != ShellLinux.Ninguno)
+        {
+            var nombre = o.Shell switch { ShellLinux.OhMyZsh => "Oh My Zsh", ShellLinux.OhMyBash => "Oh My Bash", _ => "Oh My Posh" };
+            var estado = ScriptLinux.LeerEstado(r.Salida.Replace("\0", string.Empty), "shell");
+            var t = estado switch
+            {
+                "ok" => new TareaTerminal(nombre, true, $"Listo: abre {o.Distro} y verás la terminal nueva" +
+                    (o.Shell == ShellLinux.OhMyPosh ? "." : $" con el tema {o.TemaShell}.")),
+                "sinusuario" => new TareaTerminal(nombre, false, $"Primero abre {o.Distro} una vez y crea tu usuario; después vuelve a aplicar."),
+                _ => new TareaTerminal(nombre, false, "No se pudo instalar (revisa la conexión a internet de Linux)."),
+            };
             tareas.Add(t); progreso?.Report(t);
         }
         return tareas;

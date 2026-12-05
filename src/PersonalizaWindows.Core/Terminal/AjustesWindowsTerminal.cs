@@ -56,10 +56,10 @@ public static class AjustesWindowsTerminal
             defaults["opacity"] = 100;
         }
 
-        if (o.OhMyPosh && o.FuenteNerd)
+        if (o.FuenteNerd)
         {
             var fuente = defaults["font"] as JsonObject ?? (JsonObject)(defaults["font"] = new JsonObject());
-            fuente["face"] = FuenteNerd;
+            fuente["face"] = Fuentes.CatalogoFuentes.Buscar(o.FuenteTerminal)?.Familia ?? FuenteNerd;
         }
 
         if (o.InstalarPowerShell7 && hayPowerShell7)

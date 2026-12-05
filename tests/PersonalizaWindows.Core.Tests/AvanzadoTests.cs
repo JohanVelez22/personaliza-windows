@@ -129,6 +129,41 @@ public class ScriptLinuxRealTests(Xunit.Abstractions.ITestOutputHelper salida)
         Assert.True(File.Exists("/etc/profile.d/personaliza-windows.sh"));
     }
 
+    [Theory]
+    [InlineData(ShellLinux.OhMyZsh)]
+    [InlineData(ShellLinux.OhMyBash)]
+    [InlineData(ShellLinux.OhMyPosh)]
+    public async Task Instala_cada_shell_para_el_usuario_de_Linux(ShellLinux shell)
+    {
+        if (!OperatingSystem.IsLinux() || Environment.GetEnvironmentVariable("PW_PRUEBA_LINUX") != "1") return;
+        var procesos = new EjecutorProcesos();
+        // WSL crea el usuario 1000 al abrir la distro por primera vez: aquí se crea a mano.
+        var u = await procesos.EjecutarAsync("bash", "-c \"getent passwd 1000 || useradd -m -u 1000 -s /bin/bash lobo\"", TimeSpan.FromMinutes(1));
+        salida.WriteLine($"usuario: {u.CodigoSalida} {u.Salida} {u.Errores}");
+
+        var ruta = Path.Combine(Path.GetTempPath(), $"pw-shell-{shell}.sh");
+        await File.WriteAllTextAsync(ruta, ScriptLinux.Generar([], false, CatalogoShells.Script(shell, shell == ShellLinux.OhMyBash ? "powerline" : "agnoster", "atomic")));
+        var r = await procesos.EjecutarAsync("bash", ruta, TimeSpan.FromMinutes(10));
+        salida.WriteLine(r.Salida);
+        salida.WriteLine(r.Errores);
+        Assert.Equal("ok", ScriptLinux.LeerEstado(r.Salida, "shell"));
+
+        var casa = (await procesos.EjecutarAsync("bash", "-c \"getent passwd 1000 | cut -d: -f6\"")).Salida.Trim();
+        switch (shell)
+        {
+            case ShellLinux.OhMyZsh:
+                Assert.Contains("ZSH_THEME=\"agnoster\"", await File.ReadAllTextAsync(Path.Combine(casa, ".zshrc")));
+                Assert.True(Directory.Exists(Path.Combine(casa, ".oh-my-zsh", "custom", "plugins", "zsh-autosuggestions")));
+                break;
+            case ShellLinux.OhMyBash:
+                Assert.Contains("OSH_THEME=\"powerline\"", await File.ReadAllTextAsync(Path.Combine(casa, ".bashrc")));
+                break;
+            case ShellLinux.OhMyPosh:
+                Assert.Contains("oh-my-posh init bash", await File.ReadAllTextAsync(Path.Combine(casa, ".bashrc")));
+                break;
+        }
+    }
+
     [Fact]
     public void Lee_la_lista_de_distros_de_wsl_en_UTF16()
     {

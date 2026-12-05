@@ -69,12 +69,18 @@ public sealed partial class TerminalPagina : Page
         opciones.Children.Add(vistaTema);
         MostrarTema();
 
-        opciones.Children.Add(Ui.Interruptor("Fuente con iconos (Meslo Nerd Font)", _o.FuenteNerd, v => _o.FuenteNerd = v));
         opciones.Children.Add(Ui.Interruptor("Iconos de carpetas y archivos al listar (Terminal-Icons)", _o.Iconos, v => { _o.Iconos = v; Actualizar(); }));
         opciones.Children.Add(Ui.Interruptor("Autocompletar con el historial mientras escribes", _o.Autocompletado, v => { _o.Autocompletado = v; Actualizar(); }));
         opciones.Children.Add(Ui.Interruptor("Logo ASCII y datos del equipo al abrir (fastfetch)", _o.Fastfetch, v => { _o.Fastfetch = v; Actualizar(); }));
         opciones.Children.Add(Ui.Interruptor("Comandos al estilo Linux (ll, touch, which, grep)", _o.ComandosLinux, v => _o.ComandosLinux = v));
         Cuerpo.Children.Add(Ui.Tarjeta(opciones));
+
+        // Fuentes con iconos: se instalan aquí mismo y se elige cuál usará la terminal.
+        Cuerpo.Children.Add(Ui.Subtitulo("Fuente de la terminal"));
+        Cuerpo.Children.Add(Ui.Parrafo("Oh My Posh y los iconos de archivos necesitan una \"Nerd Font\" (fuente con iconos). " +
+            "Elige la que más te guste: se instala para tu usuario al aplicar, o ahora mismo con su botón."));
+        Cuerpo.Children.Add(Ui.Interruptor("Instalar y usar la fuente elegida en la terminal", _o.FuenteNerd, v => _o.FuenteNerd = v));
+        Cuerpo.Children.Add(new GaleriaFuentes(Core.Fuentes.TipoFuente.Terminal, _o.FuenteTerminal, id => _o.FuenteTerminal = id));
 
         var aplicar = new Button { Content = "Aplicar ahora", Style = (Style)Application.Current.Resources["AccentButtonStyle"] };
         aplicar.Click += async (_, _) =>

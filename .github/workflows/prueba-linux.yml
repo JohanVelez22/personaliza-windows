@@ -23,11 +23,11 @@ jobs:
           - imagen: kalilinux/kali-rolling
             preparar: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl git libicu-dev
           - imagen: fedora:latest
-            preparar: dnf install -y ca-certificates curl git libicu tar gzip findutils
+            preparar: dnf install -y ca-certificates curl git libicu tar gzip findutils shadow-utils util-linux
           - imagen: archlinux:latest
-            preparar: pacman -Syu --noconfirm ca-certificates curl git icu tar gzip
+            preparar: pacman -Syu --noconfirm ca-certificates curl git icu tar gzip shadow util-linux
           - imagen: opensuse/tumbleweed
-            preparar: zypper --non-interactive install ca-certificates curl git libicu tar gzip findutils
+            preparar: zypper --non-interactive install ca-certificates curl git libicu tar gzip findutils shadow util-linux
     container:
       image: ${{ matrix.imagen }}
       # La imagen de openSUSE no declara PATH: sin esto, al añadir .NET al PATH desaparece /bin y no hay "sh".

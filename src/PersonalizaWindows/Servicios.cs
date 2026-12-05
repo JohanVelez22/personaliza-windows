@@ -27,7 +27,14 @@ internal static class Servicios
 
     public static InstaladorSkins Skins { get; } = new(Descargador, Procesos, Archivos);
 
-    public static ConfiguradorTerminal Terminal { get; } = new(Instalador, Procesos, Archivos) { InstalarCompartido = h => InstalarAsync(h) };
+    /// <summary>Fuentes (Nerd Fonts y Google Fonts) instaladas para el usuario, sin administrador.</summary>
+    public static Core.Fuentes.InstaladorFuentes Fuentes { get; } = new(Http, Procesos, new Core.Fuentes.RegistroFuentesWindows());
+
+    public static ConfiguradorTerminal Terminal { get; } = new(Instalador, Procesos, Archivos)
+    {
+        InstalarCompartido = h => InstalarAsync(h),
+        InstaladorFuentes = Fuentes,
+    };
 
     public static AjustesWindows Windows { get; } = new(new RegistroWindows(), Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PersonalizaWindows", "respaldo-windows.json"));

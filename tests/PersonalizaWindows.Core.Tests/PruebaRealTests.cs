@@ -125,3 +125,27 @@ public class PruebaRealTests(ITestOutputHelper salida)
         public void Report(EstadoInstalacion value) => accion(value);
     }
 }
+
+/// <summary>Instala de verdad fuentes para el usuario en un Windows limpio (Nerd Font con tar.xz y una de Google Fonts).</summary>
+[Trait("Category", "Integracion")]
+public class FuentesRealTests(ITestOutputHelper salida)
+{
+    [Theory]
+    [InlineData("hack")]
+    [InlineData("outfit")]
+    public async Task Instala_la_fuente_para_el_usuario(string id)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        var registro = new PersonalizaWindows.Core.Fuentes.RegistroFuentesWindows();
+        var instalador = new PersonalizaWindows.Core.Fuentes.InstaladorFuentes(new HttpClient(), new EjecutorProcesos(), registro);
+        var f = PersonalizaWindows.Core.Fuentes.CatalogoFuentes.Buscar(id)!;
+
+        var r = await instalador.InstalarAsync(f);
+        salida.WriteLine($"{r.Mensaje} (vía: {instalador.UltimaVia ?? "archivos sueltos"})");
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.True(instalador.EstaInstalada(f));
+        Assert.Contains(registro.Instaladas(), n => n.StartsWith(f.Familia));
+        Assert.NotEmpty(Directory.EnumerateFiles(registro.Carpeta, "*.?tf"));
+    }
+}
