@@ -31,7 +31,7 @@ internal sealed class GaleriaFuentes : StackPanel
         var panel = new StackPanel { Spacing = 4 };
         var vista = Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "VistasPrevias", "fuentes", f.Id + ".png"), 640);
         vista.Stretch = Stretch.Uniform;
-        panel.Children.Add(new Border { CornerRadius = new CornerRadius(6), Child = vista, Height = 76 });
+        panel.Children.Add(new Border { CornerRadius = new CornerRadius(6), Child = vista }); // ocupa todo el ancho de la tarjeta, sin deformarse
         var titulo = Ui.Subtitulo(f.Nombre);
         titulo.Margin = new Thickness(0, 4, 0, 0);
         panel.Children.Add(titulo);
