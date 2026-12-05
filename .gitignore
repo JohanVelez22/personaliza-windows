@@ -8,3 +8,4 @@ BundleArtifacts/
 TestResults/
 publish/
 herramientas/instalador/salida/
+__pycache__/

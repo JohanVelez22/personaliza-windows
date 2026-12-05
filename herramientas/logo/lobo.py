@@ -1,14 +1,13 @@
-"""Lobo de WolfCore Engine en trazos (line art), calcado del logo original.
-
-Lee trazos.json (salida de trazar.py) y genera:
-  - Assets/logo.svg           (vector, solo líneas en azul)
-  - Assets/logo.png           (512 px, fondo transparente)
-  - Assets/icono.ico          (16..256 px, trazo más grueso en tamaños pequeños)
-  - Vistas/GeometriaLobo.g.cs (los mismos trazos para la animación de inicio)
-
-Uso: python3 herramientas/logo/lobo.py [px de prueba]
 """
-import json, math, os, sys
+Logo de WolfCore Engine a partir de geometria.py (dibujo geométrico simétrico hecho a mano,
+inspirado en el lobo original del usuario: original.jpg). Genera:
+  - Assets/logo.svg, logo.png, logo-mosaico.png e icono.ico
+  - Vistas/GeometriaLobo.g.cs (los mismos trazos para la animación de inicio)
+Todas las líneas son rectas entre vértices compartidos: no hay temblores ni extremos sueltos,
+y la mitad derecha es el espejo exacto de la izquierda.
+Uso: python3 lobo.py [tamaño-de-prueba]
+"""
+import importlib.util, math, os, sys
 from PIL import Image, ImageDraw
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -18,207 +17,57 @@ APP = os.path.join(RAIZ, "src", "PersonalizaWindows")
 COLOR_SILUETA = "#2F7BFF"   # azul eléctrico
 COLOR_LINEAS = "#5CB8FF"    # azul claro
 COLOR_DETALLE = "#9AD8FF"   # ojos, nariz y boca
-GROSOR_SILUETA, GROSOR_LINEA = 3.2, 1.4
+GROSOR_SILUETA = 4.5
+GROSOR_LINEA = 2.2
 MARGEN = 6
 
-datos = json.load(open(os.path.join(AQUI, "trazos.json")))
-K = datos["K"]
+_spec = importlib.util.spec_from_file_location("geometria", os.path.join(AQUI, "geometria.py"))
+G = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(G)
 
 
-def largo(p):
-    return sum(math.dist(p[i], p[i + 1]) for i in range(len(p) - 1))
+def espejo(p):
+    return (2 * G.C - p[0], p[1])
 
 
-def cerrada(p):
-    return len(p) > 2 and math.dist(p[0], p[-1]) < 1.5
+def completar(mitad):
+    """Mitad izquierda (de arriba abajo por el centro) + su espejo, sin repetir los puntos del eje."""
+    return list(mitad) + [espejo(p) for p in reversed(mitad) if p[0] != G.C]
 
 
-# Escala a píxeles de la imagen original y quita los anillos pequeños del esqueleto (botones: se dibujan aparte).
-lineas = [[(x / K, y / K) for x, y in l] for l in datos["lineas"]]
-lineas = [l for l in lineas if not (cerrada(l) and largo(l) < 30)]
-lineas = [l for l in lineas if not all(abs(x - 200) < 9 and y > 330 for x, y in l)]  # restos de los botones
-zonas = [[(x / K, y / K) for x, y in z] for z in datos["zonas"]]
-
-
-
-# Ojos, nariz y boca dibujados a mano sobre el original (coordenadas en píxeles de original.jpg, eje de simetría x = 200):
-# el calco automático de estas piezas pequeñas salía tembloroso; así quedan con lados rectos y simétricas.
-def espejo(q):
-    return [(400 - x, y) for x, y in reversed(q)]
-
-
-OJO = [(141, 197), (173, 197), (178, 213), (158, 212), (148, 205)]
-NARIZ = [(180, 270), (188, 266), (200, 269), (212, 266), (220, 270),
-         (217, 282), (205, 297), (200, 300), (195, 297), (183, 282)]
-BOCA = [(181, 305), (190, 304), (200, 302), (210, 304), (219, 305), (213, 310), (187, 310)]
-LABIO = [(185, 311), (215, 311), (209, 321), (191, 321)]
-PIEZAS = [OJO, espejo(OJO), NARIZ]
-
-
-def caja(q):
-    xs = [x for x, _ in q]; ys = [y for _, y in q]
-    return min(xs), min(ys), max(xs), max(ys)
-
-
-def dentro(q, c, margen=2):
-    return all(c[0] - margen <= x <= c[2] + margen and c[1] - margen <= y <= c[3] + margen for x, y in q)
-
-
-for pieza in PIEZAS:
-    cp = caja(pieza)
-    centro_p = ((cp[0] + cp[2]) / 2, (cp[1] + cp[3]) / 2)
-    k = min(range(len(zonas)), key=lambda i: math.dist(centro_p, ((caja(zonas[i])[0] + caja(zonas[i])[2]) / 2, (caja(zonas[i])[1] + caja(zonas[i])[3]) / 2)))
-    zonas[k] = [tuple(map(float, v)) for v in pieza]
-# La boca: se quitan los trazos calcados de esa zona y se ponen los dos polígonos.
-caja_boca = (178, 300, 222, 323)
-lineas = [l for l in lineas if not dentro(l, caja_boca)]
-zonas += [[tuple(map(float, v)) for v in BOCA], [tuple(map(float, v)) for v in LABIO]]
-silueta = [(x / K, y / K) for x, y in datos["silueta"]]
-BOTONES = [(200, 338 + i * 12.5, 2.6) for i in range(6)]
-
-
-# --- Pulido: el esqueleto deja trazos temblorosos; el dibujo original es low-poly (todo rectas). ---
-def rdp(q, eps):
-    if len(q) < 3:
-        return list(q)
-    (ax, ay), (bx, by) = q[0], q[-1]
-    L = math.hypot(bx - ax, by - ay) or 1e-9
-    dist = [abs((bx - ax) * (ay - y) - (ax - x) * (by - ay)) / L for x, y in q[1:-1]]
-    i = max(range(len(dist)), key=dist.__getitem__)
-    if dist[i] <= eps:
-        return [q[0], q[-1]]
-    return rdp(q[:i + 2], eps)[:-1] + rdp(q[i + 1:], eps)
-
-
-def angulo(a, b, c):
-    v1 = (b[0] - a[0], b[1] - a[1]); v2 = (c[0] - b[0], c[1] - b[1])
-    n = math.hypot(*v1) * math.hypot(*v2) or 1e-9
-    return math.degrees(math.acos(max(-1, min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / n))))
-
-
-def fusionar(q, grados, cerrar=False):
-    """Quita los vértices donde la línea apenas se dobla: dos tramos casi alineados pasan a ser una recta."""
-    q = list(q)
-    cambio = True
-    while cambio and len(q) > (3 if cerrar else 2):
-        cambio = False
-        rango = range(len(q)) if cerrar else range(1, len(q) - 1)
-        for i in rango:
-            a, b, c = q[i - 1], q[i], q[(i + 1) % len(q)]
-            if angulo(a, b, c) < grados or math.dist(a, b) < 1.2:
-                del q[i]; cambio = True; break
-    return q
-
-
-def enderezar(q, eps, grados, cerrar=False):
-    if cerrar:
-        # Corta el anillo por el punto más alejado del inicio para que RDP no lo colapse.
-        j = max(range(len(q)), key=lambda k: math.dist(q[0], q[k]))
-        q = rdp(q[:j + 1], eps)[:-1] + rdp(q[j:] + [q[0]], eps)[:-1]
-    else:
-        q = rdp(q, eps)
-    return fusionar(q, grados, cerrar)
-
-
-def proyectar(p, a, b):
-    dx, dy = b[0] - a[0], b[1] - a[1]
-    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ((dx * dx + dy * dy) or 1e-9)))
-    return (a[0] + t * dx, a[1] + t * dy)
-
-
-silueta = enderezar(silueta, 1.1, 9, cerrar=True)
-zonas = [z if len(z) <= 13 and all(float(x).is_integer() for x, _ in z) else enderezar(z, 1.7, 24, cerrar=True) for z in zonas]
-lineas = [enderezar(l, 2.2, 20) for l in lineas]
-lineas = [l for l in lineas if largo(l) >= 4]
-
-
-def direccion(a, b):
-    n = math.dist(a, b) or 1e-9
-    return ((b[0] - a[0]) / n, (b[1] - a[1]) / n)
-
-
-def alineados(u, v, grados):
-    return u[0] * v[0] + u[1] * v[1] > math.cos(math.radians(grados))
-
-
-# Une los trazos cortados en dos (el calco deja huecos donde la línea original era fina): mismo rumbo y hueco corto.
-unido = True
-while unido:
-    unido = False
-    for i in range(len(lineas)):
-        for j in range(len(lineas)):
-            if i == j:
-                continue
-            a, b = lineas[i], lineas[j]
-            fin, ini = a[-1], b[0]
-            for bb in (b, b[::-1]):
-                ini = bb[0]
-                hueco = math.dist(fin, ini)
-                if 0 < hueco < 12 and alineados(direccion(a[-2], fin), direccion(ini, bb[1]), 22) and \
-                        alineados(direccion(a[-2], fin), direccion(fin, ini), 25):
-                    lineas[i] = a + bb
-                    del lineas[j]
-                    unido = True
-                    break
-            if unido:
-                break
-        if unido:
-            break
-lineas = [enderezar(l, 2.2, 20) for l in lineas]
-
-# Une los extremos cercanos en un mismo nudo (las uniones quedan limpias, sin escalones).
-extremos = [(i, k) for i, l in enumerate(lineas) for k in (0, -1)]
-grupos = []
-for i, k in extremos:
-    p = lineas[i][k]
-    for g in grupos:
-        if math.dist(p, g["c"]) < 4.0:
-            g["m"].append((i, k)); n = len(g["m"])
-            g["c"] = ((g["c"][0] * (n - 1) + p[0]) / n, (g["c"][1] * (n - 1) + p[1]) / n); break
-    else:
-        grupos.append({"c": p, "m": [(i, k)]})
-for g in grupos:
-    for i, k in g["m"]:
-        lineas[i][k] = g["c"]
-
-# Los extremos sueltos que casi tocan otra línea o la silueta se apoyan exactamente en ella (uniones en T).
-def apoyar(p, propia):
-    mejor, dmin = p, 4.0
-    tramos = [(silueta[j], silueta[(j + 1) % len(silueta)]) for j in range(len(silueta))]
-    tramos += [(l[j], l[j + 1]) for n, l in enumerate(lineas) if n != propia for j in range(len(l) - 1)]
-    for a, b in tramos:
-        c = proyectar(p, a, b)
-        d_ = math.dist(p, c)
-        if 0.05 < d_ < dmin:
-            mejor, dmin = c, d_
-    return mejor
-
-
-for i, l in enumerate(lineas):
-    for k in (0, -1):
-        l[k] = apoyar(l[k], i)
-lineas = [fusionar(l, 16) for l in lineas]
+silueta = completar([G.P[n] for n in G.SIL])
+lineas, vistas = [], set()
+for a, b in G.AR:
+    for f in (lambda p: p, espejo):
+        l = [f(G.P[a]), f(G.P[b])]
+        clave = tuple(sorted(l))
+        if clave not in vistas:
+            vistas.add(clave)
+            lineas.append(l)
+ojo = [G.P[n] for n in G.OJO]
+pupila = list(G.PUPILA)
+zonas = [ojo, [espejo(p) for p in ojo], pupila, [espejo(p) for p in pupila], list(G.NARIZ), list(G.BOCA)]
+BOTONES = list(G.BOTONES)
 
 x0 = min(x for x, _ in silueta) - MARGEN
 y0 = min(y for _, y in silueta) - MARGEN
 ANCHO = round(max(x for x, _ in silueta) + MARGEN - x0, 1)
 ALTO = round(max(y for _, y in silueta) + MARGEN - y0, 1)
-mover = lambda q: [(round(x - x0, 1), round(y - y0, 1)) for x, y in q]
+mover = lambda q: [(round(x - x0, 2), round(y - y0, 2)) for x, y in q]
 lineas = [mover(l) for l in lineas]
 zonas = [mover(z) for z in zonas]
 silueta = mover(silueta)
-BOTONES = [(round(x - x0, 1), round(y - y0, 1), r) for x, y, r in BOTONES]
+BOTONES = [(round(x - x0, 2), round(y - y0, 2), r) for x, y, r in BOTONES]
 # Orden de dibujo: de arriba abajo (así se "dibuja" la cabeza en la animación).
-lineas.sort(key=lambda l: min(y for _, y in l))
-zonas.sort(key=lambda z: min(y for _, y in z))
+lineas.sort(key=lambda l: (min(y for _, y in l), min(x for x, _ in l)))
 
 
 def centro(q):
     return (sum(x for x, _ in q) / len(q), sum(y for _, y in q) / len(q))
 
 
-# Los ojos: las dos zonas cerradas a la altura de los ojos, una a cada lado.
-ojos = sorted([z for z in zonas if abs(centro(z)[1] - (205 - y0)) < 25], key=lambda z: centro(z)[0])
+ojos = zonas[:2]
+pupilas = zonas[2:4]
 
 
 def d(q, cerrar=False):
@@ -232,7 +81,7 @@ def svg():
          f'  <g id="lineas" stroke="{COLOR_LINEAS}" stroke-width="{GROSOR_LINEA}">']
     l += [f'    <path d="{d(q)}"/>' for q in lineas]
     l += ["  </g>", f'  <g id="detalles" stroke="{COLOR_DETALLE}" stroke-width="{GROSOR_LINEA}">']
-    l += [f'    <path d="{d(q, True)}"/>' for q in zonas]
+    l += [f'    <path d="{d(q, True)}"' + (f' fill="{COLOR_DETALLE}"' if q in pupilas else "") + "/>" for q in zonas]
     l += [f'    <circle cx="{x:g}" cy="{y:g}" r="{r:g}"/>' for x, y, r in BOTONES]
     l += ["  </g>", "</svg>"]
     return "\n".join(l) + "\n"
@@ -279,6 +128,8 @@ def render(px, fondo=None, mosaico=False):
             trazo(q, COLOR_LINEAS, GROSOR_LINEA)
         for q in zonas:
             trazo(q, COLOR_DETALLE, GROSOR_LINEA, True)
+            if q in pupilas:
+                dr.polygon(T(q), fill=rgb(COLOR_DETALLE))
         for x, y, r in BOTONES:
             (cx, cy), = T([(x, y)])
             dr.ellipse([cx - r * s, cy - r * s, cx + r * s, cy + r * s], outline=rgb(COLOR_DETALLE), width=max(1, round(GROSOR_LINEA * s)))
