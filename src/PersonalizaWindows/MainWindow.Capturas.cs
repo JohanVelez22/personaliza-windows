@@ -33,7 +33,7 @@ public sealed partial class MainWindow
                 Anotar("Intro");
                 var intro = MostrarIntro();
                 await Task.Delay(1500);
-                foreach (var ms in new[] { 650, 1000, 2100 })
+                foreach (var ms in new[] { 700, 1300, 2600 })
                 {
                     intro.Congelar(ms);
                     await Task.Delay(400);

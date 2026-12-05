@@ -1,213 +1,189 @@
-"""Lobo de WolfCore Engine en vector: una sola fuente de verdad.
+"""Lobo de WolfCore Engine en trazos (line art), calcado del logo original.
 
-Define la mitad izquierda del lobo (facetas low-poly) y la refleja sobre x=120,
-así el logo queda simétrico. Genera:
-  - Assets/logo.svg           (vector)
+Lee trazos.json (salida de trazar.py) y genera:
+  - Assets/logo.svg           (vector, solo líneas en azul)
   - Assets/logo.png           (512 px, fondo transparente)
-  - Assets/icono.ico          (16..256 px)
-  - Vistas/GeometriaLobo.g.cs (mismas facetas para la animación de inicio)
+  - Assets/icono.ico          (16..256 px, trazo más grueso en tamaños pequeños)
+  - Vistas/GeometriaLobo.g.cs (los mismos trazos para la animación de inicio)
 
-Uso: python3 herramientas/logo/lobo.py
+Uso: python3 herramientas/logo/lobo.py [px de prueba]
 """
-import math, os, sys
-from PIL import Image, ImageDraw, ImageFilter
+import json, math, os, sys
+from PIL import Image, ImageDraw
 
-RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+AQUI = os.path.dirname(os.path.abspath(__file__))
+RAIZ = os.path.abspath(os.path.join(AQUI, "..", ".."))
 APP = os.path.join(RAIZ, "src", "PersonalizaWindows")
-ANCHO, ALTO, CX = 240, 280, 120
 
-# Paleta
-ROJO = ["#E8141E", "#D0101A", "#F5333A", "#B80C16", "#FF4A4F", "#C40E18"]
-NEGRO, AZUL, OREJA, BLANCO, GRIS = "#121214", "#1F4FA8", "#2A2A2E", "#FFFFFF", "#8A8F98"
+COLOR_SILUETA = "#2F7BFF"   # azul eléctrico
+COLOR_LINEAS = "#5CB8FF"    # azul claro
+COLOR_DETALLE = "#9AD8FF"   # ojos, nariz y boca
+GROSOR_SILUETA, GROSOR_LINEA = 3.4, 1.7
+MARGEN = 6
 
-# Puntos de la mitad izquierda (x <= 120)
-P = {
-    # silueta
-    "A": (120, 50), "B": (100, 47), "C": (86, 50), "D": (64, 6), "E": (56, 62),
-    "F": (52, 98), "G": (38, 116), "H": (50, 126), "I": (30, 152), "J": (48, 154),
-    "K": (36, 182), "L": (52, 184), "M": (52, 212), "N": (62, 204), "O": (68, 236),
-    "Pp": (78, 224), "Q": (90, 258), "R": (102, 240), "S": (120, 268),
-    # interior
-    "T": (120, 80), "U": (101, 72), "V": (82, 80), "W": (106, 104), "X": (78, 98),
-    "Y": (112, 122), "Z": (72, 124), "a": (92, 130), "b": (120, 138), "c": (106, 148),
-    "d": (120, 164), "e": (102, 172), "f": (84, 158), "g": (68, 158), "h": (82, 194),
-    "i": (106, 192), "j": (100, 214), "k": (120, 182),
-    # oreja interior
-    "o1": (80, 56), "o2": (66, 20), "o3": (62, 74),
-}
-
-SILUETA = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N",
-           "O", "Pp", "Q", "R", "S"]
-
-# Facetas: (puntos, color). El orden también es el orden de dibujo.
-FACETAS = [
-    (["A", "B", "U", "T"], 2),
-    (["B", "C", "V", "U"], 0),
-    (["C", "D", "E", "V"], 3),
-    (["T", "U", "W", "Y", "b"], 4),
-    (["U", "V", "X", "W"], 1),
-    (["E", "F", "Z", "X", "V"], 0),
-    (["F", "G", "H", "Z"], 3),
-    (["H", "I", "J", "g", "Z"], 1),
-    (["J", "K", "L", "g"], 5),
-    (["L", "M", "N", "h", "g"], 0),
-    (["N", "O", "Pp", "h"], 3),
-    (["Pp", "Q", "R", "j", "h"], 1),
-    (["X", "Z", "a", "W"], 2),
-    (["W", "a", "c", "Y"], 0),
-    (["Y", "c", "b"], 5),
-    (["Z", "g", "f", "a"], 3),
-    (["a", "f", "e", "c"], 2),
-    (["g", "h", "i", "e", "f"], 5),
-    (["h", "j", "i"], 3),
-]
-
-# Detalles (no se reflejan por separado: se definen con su mitad y se reflejan)
-OREJA_INT = ["o1", "o2", "o3"]
-OJO = [(105, 107), (80, 99), (88, 110), (102, 113)]
-NARIZ = [(120, 142), (108, 147), (111, 157), (120, 160)]
-BOCA = [(120, 162), (101, 165), (95, 177), (108, 194), (120, 198)]
-DIENTES = [(120, 171), (104, 169), (109, 175), (120, 176)]
-CUELLO = [(98, 190), (120, 252), (120, 198)]          # camisa blanca (mitad)
-CORBATA = [(120, 202), (113, 214), (120, 250)]          # sombra gris (mitad)
+datos = json.load(open(os.path.join(AQUI, "trazos.json")))
+K = datos["K"]
 
 
-def espejo(pts):
-    return [(2 * CX - x, y) for x, y in pts]
+def largo(p):
+    return sum(math.dist(p[i], p[i + 1]) for i in range(len(p) - 1))
 
 
-def pts(nombres):
-    return [P[n] for n in nombres]
+def cerrada(p):
+    return len(p) > 2 and math.dist(p[0], p[-1]) < 1.5
 
 
-def figuras():
-    """Lista de (nombre, puntos, relleno) ya con las dos mitades."""
-    sal = []
-    sil = pts(SILUETA)
-    sal.append(("silueta", sil + espejo(sil)[::-1][1:-1], ROJO[3]))
-    for n, (f, c) in enumerate(FACETAS):
-        q = pts(f)
-        sal.append((f"faceta{n}i", q, ROJO[c]))
-        sal.append((f"faceta{n}d", espejo(q), ROJO[c]))
-    for lado, fn in (("i", lambda q: q), ("d", espejo)):
-        sal.append((f"oreja{lado}", fn(pts(OREJA_INT)), OREJA))
-    for lado, fn in (("i", lambda q: q), ("d", espejo)):
-        sal.append((f"cuello{lado}", fn(CUELLO), BLANCO))
-        sal.append((f"corbata{lado}", fn(CORBATA), GRIS))
-    sal.append(("boca", BOCA + espejo(BOCA)[::-1][1:-1], NEGRO))
-    sal.append(("dientes", DIENTES + espejo(DIENTES)[::-1][1:-1], BLANCO))
-    sal.append(("nariz", NARIZ + espejo(NARIZ)[::-1][1:-1], NEGRO))
-    for lado, fn in (("i", lambda q: q), ("d", espejo)):
-        sal.append((f"ojo{lado}", fn(OJO), NEGRO))
-    return sal
+# Escala a píxeles de la imagen original y quita los anillos pequeños del esqueleto (botones: se dibujan aparte).
+lineas = [[(x / K, y / K) for x, y in l] for l in datos["lineas"]]
+lineas = [l for l in lineas if not (cerrada(l) and largo(l) < 30)]
+lineas = [l for l in lineas if not all(abs(x - 200) < 9 and y > 330 for x, y in l)]  # restos de los botones
+zonas = [[(x / K, y / K) for x, y in z] for z in datos["zonas"]]
+silueta = [(x / K, y / K) for x, y in datos["silueta"]]
+BOTONES = [(200, 338 + i * 12.5, 2.6) for i in range(6)]
+
+x0 = min(x for x, _ in silueta) - MARGEN
+y0 = min(y for _, y in silueta) - MARGEN
+ANCHO = round(max(x for x, _ in silueta) + MARGEN - x0, 1)
+ALTO = round(max(y for _, y in silueta) + MARGEN - y0, 1)
+mover = lambda q: [(round(x - x0, 1), round(y - y0, 1)) for x, y in q]
+lineas = [mover(l) for l in lineas]
+zonas = [mover(z) for z in zonas]
+silueta = mover(silueta)
+BOTONES = [(round(x - x0, 1), round(y - y0, 1), r) for x, y, r in BOTONES]
+# Orden de dibujo: de arriba abajo (así se "dibuja" la cabeza en la animación).
+lineas.sort(key=lambda l: min(y for _, y in l))
+zonas.sort(key=lambda z: min(y for _, y in z))
 
 
-def contorno():
-    sil = pts(SILUETA)
-    return sil + espejo(sil)[::-1][1:-1]
+def centro(q):
+    return (sum(x for x, _ in q) / len(q), sum(y for _, y in q) / len(q))
 
 
-def ojos():
-    return [OJO, espejo(OJO)]
+# Los ojos: las dos zonas cerradas a la altura de los ojos, una a cada lado.
+ojos = sorted([z for z in zonas if abs(centro(z)[1] - (205 - y0)) < 25], key=lambda z: centro(z)[0])
 
 
-# ---------- SVG ----------
-def d(q):
-    return "M" + " L".join(f"{x:g},{y:g}" for x, y in q) + " Z"
+def d(q, cerrar=False):
+    return "M" + " L".join(f"{x:g},{y:g}" for x, y in q) + (" Z" if cerrar else "")
 
 
 def svg():
-    lin = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-8 -8 {ANCHO + 16} {ALTO + 16}">',
-           "  <title>WolfCore Engine</title>",
-           f'  <path d="{d(contorno())}" fill="{AZUL}" stroke="{AZUL}" stroke-width="14" stroke-linejoin="round"/>',
-           f'  <g stroke="{NEGRO}" stroke-width="1.8" stroke-linejoin="round">']
-    for nombre, q, c in figuras():
-        lin.append(f'    <path id="{nombre}" d="{d(q)}" fill="{c}"/>')
-    lin.append("  </g>")
-    # botones de la camisa
-    for i in range(5):
-        lin.append(f'  <circle cx="120" cy="{210 + i * 7}" r="1.6" fill="{BLANCO}" stroke="{NEGRO}" stroke-width=".8"/>')
-    lin.append("</svg>")
-    return "\n".join(lin) + "\n"
+    l = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {ANCHO:g} {ALTO:g}" fill="none" stroke-linecap="round" stroke-linejoin="round">',
+         "  <title>WolfCore Engine</title>",
+         f'  <path id="silueta" d="{d(silueta, True)}" stroke="{COLOR_SILUETA}" stroke-width="{GROSOR_SILUETA}"/>',
+         f'  <g id="lineas" stroke="{COLOR_LINEAS}" stroke-width="{GROSOR_LINEA}">']
+    l += [f'    <path d="{d(q)}"/>' for q in lineas]
+    l += ["  </g>", f'  <g id="detalles" stroke="{COLOR_DETALLE}" stroke-width="{GROSOR_LINEA}">']
+    l += [f'    <path d="{d(q, True)}"/>' for q in zonas]
+    l += [f'    <circle cx="{x:g}" cy="{y:g}" r="{r:g}"/>' for x, y, r in BOTONES]
+    l += ["  </g>", "</svg>"]
+    return "\n".join(l) + "\n"
 
 
-# ---------- PNG ----------
 def rgb(h):
     h = h.lstrip("#")
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) + (255,)
 
 
-def render(px):
-    k = 4  # superpixel para antialias
-    s = px * k / (ALTO + 16)
-    w = int(px * k)
-    img = Image.new("RGBA", (w, w), (0, 0, 0, 0))
-    dx = (w - (ANCHO + 16) * s) / 2
-    T = lambda q: [((x + 8) * s + dx, (y + 8) * s) for x, y in q]
+def render(px, fondo=None, mosaico=False):
+    k = 4
+    lado = px * k
+    escala = 0.80 if mosaico else 1.0
+    s = lado * escala / max(ANCHO, ALTO)
+    dx, dy = (lado - ANCHO * s) / 2, (lado - ALTO * s) / 2
+    img = Image.new("RGBA", (lado, lado), fondo or (0, 0, 0, 0))
+    if mosaico:
+        # Fondo azul noche con esquinas redondeadas: el icono se ve igual en barras claras y oscuras.
+        capa = Image.new("RGBA", (lado, lado))
+        dc = ImageDraw.Draw(capa)
+        for i in range(lado):
+            t = i / lado
+            c = tuple(round(a + (b - a) * t) for a, b in zip((14, 20, 40), (8, 11, 22))) + (255,)
+            dc.line([(0, i), (lado, i)], fill=c)
+        mascara = Image.new("L", (lado, lado))
+        ImageDraw.Draw(mascara).rounded_rectangle([0, 0, lado - 1, lado - 1], radius=lado * 0.22, fill=255)
+        img.paste(capa, (0, 0), mascara)
     dr = ImageDraw.Draw(img)
-    c = T(contorno())
-    dr.polygon(c, fill=rgb(AZUL))
-    dr.line(c + [c[0]], fill=rgb(AZUL), width=max(1, int(14 * s)), joint="curve")
-    for x, y in c:
-        r = 7 * s
-        dr.ellipse([x - r, y - r, x + r, y + r], fill=rgb(AZUL))
-    lw = max(1, round(1.8 * s)) if px >= 64 else max(1, round(1.2 * s))
-    for _, q, col in figuras():
-        t = T(q)
-        dr.polygon(t, fill=rgb(col))
-        if px >= 32:
-            dr.line(t + [t[0]], fill=rgb(NEGRO), width=lw, joint="curve")
-    if px >= 64:
-        for i in range(5):
-            x, y = T([(120, 210 + i * 7)])[0]
-            r = 1.6 * s
-            dr.ellipse([x - r, y - r, x + r, y + r], fill=rgb(BLANCO), outline=rgb(NEGRO), width=max(1, int(.8 * s)))
+    T = lambda q: [(x * s + dx, y * s + dy) for x, y in q]
+    # En tamaños pequeños el trazo se engrosa para que el icono se siga leyendo.
+    extra = max(1.0, 48 / px) if px < 96 else 1.0
+
+    def trazo(q, color, grosor, cerrar=False):
+        t = T(q + ([q[0]] if cerrar else []))
+        w = max(1, round(grosor * s * extra))
+        dr.line(t, fill=rgb(color), width=w, joint="curve")
+        for x, y in (t[0], t[-1]):
+            dr.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=rgb(color))
+
+    detalle = px >= 48
+    if detalle:
+        for q in lineas:
+            trazo(q, COLOR_LINEAS, GROSOR_LINEA)
+        for q in zonas:
+            trazo(q, COLOR_DETALLE, GROSOR_LINEA, True)
+        for x, y, r in BOTONES:
+            (cx, cy), = T([(x, y)])
+            dr.ellipse([cx - r * s, cy - r * s, cx + r * s, cy + r * s], outline=rgb(COLOR_DETALLE), width=max(1, round(GROSOR_LINEA * s)))
+    else:
+        for q in zonas:  # en el icono pequeño solo silueta, ojos, nariz y boca
+            trazo(q, COLOR_DETALLE, GROSOR_LINEA * 1.3, True)
+    trazo(silueta, COLOR_SILUETA, GROSOR_SILUETA, True)
     return img.resize((px, px), Image.LANCZOS)
 
 
-# ---------- C# ----------
 def cs():
     def arr(q):
         return "new double[] { " + ", ".join(f"{v:g}" for x, y in q for v in (x, y)) + " }"
-    filas = []
-    for nombre, q, c in figuras():
-        if nombre == "silueta":
-            continue
-        filas.append(f'        new("{nombre}", "{c}", {arr(q)}),')
+    filas = lambda qs: "\n".join(f"        {arr(q)}," for q in qs)
     return f"""// <auto-generated> Generado por herramientas/logo/lobo.py. No editar a mano. </auto-generated>
 namespace PersonalizaWindows.Vistas;
 
-/// <summary>Facetas del lobo vectorial (mismo dibujo que Assets/logo.svg).</summary>
-internal static partial class GeometriaLobo
+/// <summary>Trazos del lobo (mismo dibujo que Assets/logo.svg), ordenados de arriba abajo.</summary>
+internal static class GeometriaLobo
 {{
-    public const double Ancho = {ANCHO};
-    public const double Alto = {ALTO};
-    public const string ColorContorno = "{AZUL}";
-    public const string ColorLinea = "{NEGRO}";
+    public const double Ancho = {ANCHO:g};
+    public const double Alto = {ALTO:g};
+    public const string ColorSilueta = "{COLOR_SILUETA}";
+    public const string ColorLineas = "{COLOR_LINEAS}";
+    public const string ColorDetalle = "{COLOR_DETALLE}";
+    public const double GrosorSilueta = {GROSOR_SILUETA};
+    public const double GrosorLinea = {GROSOR_LINEA};
 
-    public static readonly double[] Contorno = {arr(contorno())};
+    /// <summary>Contorno exterior (cerrado).</summary>
+    public static readonly double[] Silueta = {arr(silueta + [silueta[0]])};
 
-    public static readonly double[][] Ojos = {{ {arr(OJO)}, {arr(espejo(OJO))} }};
-
-    public static readonly Faceta[] Facetas =
+    /// <summary>Líneas interiores (abiertas).</summary>
+    public static readonly double[][] Lineas =
     {{
-{chr(10).join(filas)}
+{filas(lineas)}
     }};
+
+    /// <summary>Ojos, nariz, boca y orejas (cerradas).</summary>
+    public static readonly double[][] Zonas =
+    {{
+{filas([z + [z[0]] for z in zonas])}
+    }};
+
+    /// <summary>Centro de cada ojo (para el brillo).</summary>
+    public static readonly double[][] Ojos = {{ {", ".join(arr([centro(o)]) for o in ojos)} }};
+
+    /// <summary>Botones de la camisa: x, y, radio.</summary>
+    public static readonly double[][] Botones = {{ {", ".join("new double[] { %g, %g, %g }" % b for b in BOTONES)} }};
 }}
 """
 
 
 def main():
-    with open(os.path.join(APP, "Assets", "logo.svg"), "w") as f:
-        f.write(svg())
+    open(os.path.join(APP, "Assets", "logo.svg"), "w").write(svg())
     render(512).save(os.path.join(APP, "Assets", "logo.png"))
     tam = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-    imgs = [render(t) for t in tam]
+    imgs = [render(t, mosaico=True) for t in tam]
+    render(256, mosaico=True).save(os.path.join(APP, "Assets", "logo-mosaico.png"))
     imgs[-1].save(os.path.join(APP, "Assets", "icono.ico"), sizes=[(t, t) for t in tam], append_images=imgs[:-1])
-    with open(os.path.join(APP, "Vistas", "GeometriaLobo.g.cs"), "w") as f:
-        f.write(cs())
+    open(os.path.join(APP, "Vistas", "GeometriaLobo.g.cs"), "w").write(cs())
+    print(f"{len(lineas)} líneas, {len(zonas)} zonas, ojos: {len(ojos)}, lienzo {ANCHO}×{ALTO}")
     if len(sys.argv) > 1:
-        render(int(sys.argv[1])).save("/tmp/lobo-prueba.png")
+        render(int(sys.argv[1]), (16, 17, 22, 255)).save("/tmp/lobo-prueba.png")
 
 
 if __name__ == "__main__":
