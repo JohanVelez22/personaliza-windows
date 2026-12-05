@@ -25,7 +25,8 @@ public sealed partial class ResumenPagina : Page
             ? PersonalizaWindows.Core.Fondos.CatalogoFondos.Buscar(Servicios.FondoElegido) : null;
         var avanzado = PasoActivo(TipoPaso.Avanzado) && (Servicios.OpcionesAvanzadas.Sandbox || Servicios.OpcionesAvanzadas.Wsl);
         var skins = PasoActivo(TipoPaso.Widgets) ? Servicios.SkinsElegidas.Select(CatalogoSkins.Buscar).ToList() : [];
-        var hayAlgo = claves.Count > 0 || terminal || windows || avanzado || skins.Count > 0 || fondo is not null;
+        var hayAlgo = claves.Count > 0 || terminal || windows || avanzado || skins.Count > 0 || fondo is not null ||
+            Servicios.CursoresPendientes is not null || Servicios.WindhawkPendientes.Count > 0;
 
         Cuerpo.Children.Add(Ui.Parrafo(hayAlgo
             ? $"Plantilla: {Servicios.EstiloElegido ?? "ninguna"}. Esto es lo que se va a aplicar. Windows puede pedir permiso de administrador para algunos programas."
@@ -60,6 +61,11 @@ public sealed partial class ResumenPagina : Page
         if (terminal) lista.Children.Add(Ui.Parrafo("• Terminal: " + DescribirTerminal()));
         if (windows) lista.Children.Add(Ui.Parrafo("• Windows: " + DescribirWindows()));
         if (avanzado) lista.Children.Add(Ui.Parrafo("• Sandbox y Linux: " + DescribirAvanzado()));
+        if (Servicios.CursoresPendientes is { } c && PersonalizaWindows.Core.Cursores.CatalogoCursores.Buscar(c) is { } pc)
+            lista.Children.Add(Ui.Parrafo($"• Cursores: {pc.Nombre}"));
+        if (Servicios.WindhawkPendientes.Count > 0)
+            lista.Children.Add(Ui.Parrafo("• Estilos de Windows: " + string.Join(", ",
+                Servicios.WindhawkPendientes.Select(k => PersonalizaWindows.Core.Windhawk.CatalogoWindhawk.Buscar(k)?.Nombre ?? k))));
         if (lista.Children.Count > 0) Cuerpo.Children.Add(Ui.Tarjeta(lista));
 
         foreach (var clave in claves)
@@ -147,6 +153,10 @@ public sealed partial class ResumenPagina : Page
     private async Task AplicarPasosAsync(Action<string> Anotar, IReadOnlyList<string> claves, List<SkinRainmeter> skins, bool terminal,
         bool windows, bool avanzado, PersonalizaWindows.Core.Fondos.FondoAnimado? fondo)
     {
+        // Antes de tocar nada se guarda un punto para poder volver atrás.
+        var punto = await Servicios.CrearPuntoAsync("Antes de aplicar " + (Servicios.EstiloElegido ?? "mis cambios"));
+        Anotar(punto is null ? "⚠ No se pudo crear el punto de restauración." :
+            $"✓ Punto de restauración creado ({punto.Manifiesto.Fecha:g}). Lo encuentras en Mis programas › Restaurar.");
 
         foreach (var clave in claves)
         {
@@ -169,6 +179,29 @@ public sealed partial class ResumenPagina : Page
         }
 
         if (windows) Anotar(await WindowsPagina.AplicarAsync());
+
+        if (Servicios.CursoresPendientes is { } idCursores && PersonalizaWindows.Core.Cursores.CatalogoCursores.Buscar(idCursores) is { } cursores)
+        {
+            var r = await Servicios.Cursores.InstalarAsync(cursores, Servicios.TamanoCursores);
+            Anotar($"{(r.Exito ? "✓" : "⚠")} {r.Mensaje}");
+            if (r.Exito) Servicios.CursoresPendientes = null;
+        }
+
+        if (Servicios.WindhawkPendientes.Count > 0)
+        {
+            if (!Servicios.Windhawk.TieneCli)
+            {
+                var i = await Servicios.Windhawk.InstalarWindhawkAsync();
+                Anotar($"{(i.Exito ? "✓" : "⚠")} {i.Mensaje}");
+            }
+            foreach (var clave in Servicios.WindhawkPendientes.ToList())
+            {
+                if (PersonalizaWindows.Core.Windhawk.CatalogoWindhawk.Buscar(clave) is not { } estilo || !Servicios.Windhawk.TieneCli) continue;
+                var r = await Servicios.Windhawk.AplicarAsync(estilo);
+                Anotar($"{(r.Exito ? "✓" : "⚠")} {r.Mensaje}");
+                if (r.Exito) { Servicios.WindhawkPendientes.Remove(clave); Servicios.EstilosWindhawkActivos.Add(clave); }
+            }
+        }
 
         if (avanzado)
         {

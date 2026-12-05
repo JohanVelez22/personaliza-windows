@@ -249,6 +249,11 @@ public sealed partial class EstiloPagina : Page
         Servicios.EstiloElegido = p.Nombre;
         Servicios.PlantillaPropiaElegida = p.Id;
         Servicios.FondoElegido = p.Aplicar(Servicios.OpcionesTerminal, Servicios.OpcionesWindows, Servicios.SkinsElegidas, Servicios.OpcionesAvanzadas);
+        // Cursores y estilos de Windows van al Resumen, para aplicarlos con todo lo demás.
+        Servicios.CursoresPendientes = p.Cursores;
+        if (Enum.TryParse<PersonalizaWindows.Core.Cursores.TamanoCursor>(p.TamanoCursores, out var tamano)) Servicios.TamanoCursores = tamano;
+        Servicios.WindhawkPendientes.Clear();
+        foreach (var w in p.EstilosWindhawk ?? []) if (!Servicios.EstilosWindhawkActivos.Contains(w)) Servicios.WindhawkPendientes.Add(w);
         SeguirTema(p.TemaApp);
         _detalle.Children.Clear();
         _detalle.Children.Add(Ui.Subtitulo($"Usando: {p.Nombre}"));
@@ -258,7 +263,9 @@ public sealed partial class EstiloPagina : Page
 
     private PlantillaPropia Actual(string nombre) => PlantillaPropia.Desde(nombre, Servicios.OpcionesTerminal, Servicios.OpcionesWindows,
         Servicios.SkinsElegidas, Servicios.OpcionesAvanzadas, Servicios.FondoElegido, Servicios.Ventana?.Preferencias.TemaVisual,
-        Servicios.PlantillaPropiaElegida is null ? Servicios.EstiloElegido : null);
+        Servicios.PlantillaPropiaElegida is null ? Servicios.EstiloElegido : null,
+        Servicios.CursoresActivos?.Id ?? Servicios.CursoresPendientes, Servicios.TamanoCursores.ToString(),
+        Servicios.EstilosWindhawkActivos.Concat(Servicios.WindhawkPendientes).Distinct());
 
     private async Task GuardarActualAsync()
     {

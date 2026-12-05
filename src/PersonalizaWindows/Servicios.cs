@@ -56,6 +56,39 @@ internal static class Servicios
 
     public static AlmacenPlantillas Plantillas { get; } = new(Path.Combine(CarpetaDatos, "plantillas.json"));
 
+    /// <summary>Cursores para el usuario (sin administrador) y su copia para deshacer.</summary>
+    public static Core.Cursores.InstaladorCursores Cursores { get; } = new(Http, new Core.Cursores.RegistroCursoresWindows(), CarpetaDatos);
+    public static Core.Cursores.TamanoCursor TamanoCursores { get; set; } = Core.Cursores.TamanoCursor.Normal;
+
+    /// <summary>Cursores y estilos de Windhawk que trae una configuración importada; se aplican con "Aplicar todo".</summary>
+    public static string? CursoresPendientes { get; set; }
+    public static HashSet<string> WindhawkPendientes { get; } = [];
+
+    /// <summary>Estilos de Windhawk activos (los anota la galería), para exportar la configuración.</summary>
+    public static HashSet<string> EstilosWindhawkActivos { get; } = [];
+
+    /// <summary>Paquete de cursores activo según el registro, o null.</summary>
+    public static Core.Cursores.PaqueteCursores? CursoresActivos =>
+        Core.Cursores.CatalogoCursores.Paquetes.FirstOrDefault(Cursores.EstaActivo);
+
+    /// <summary>Crea un punto de restauración con lo que hay ahora (programas del catálogo instalados y mods activos).</summary>
+    public static async Task<Core.Respaldo.PuntoRestauracion?> CrearPuntoAsync(string nombre)
+    {
+        try
+        {
+            var programas = Estados.Where(e => e.Value.Fase == FaseInstalacion.YaInstalada).Select(e => e.Key).ToList();
+            return await Puntos.CrearAsync(nombre, programas, EstilosWindhawkActivos);
+        }
+        catch (Exception ex)
+        {
+            Registrar("Punto de restauración: " + ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Puntos de restauración: lo que la app puede cambiar, guardado antes de aplicar.</summary>
+    public static Core.Respaldo.PuntosRestauracion Puntos { get; } = new(Procesos, Path.Combine(CarpetaDatos, "respaldos"));
+
     public static AnalizadorEquipo Equipo { get; } = new(Procesos);
 
     public static CambioEdicion CambioEdicion { get; } = new(Procesos);

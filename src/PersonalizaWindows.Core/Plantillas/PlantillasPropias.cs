@@ -48,11 +48,23 @@ public sealed record PlantillaPropia
     /// <summary>Tema de la app que va con la plantilla.</summary>
     public string? TemaApp { get; init; }
 
+    // Añadidos en v0.7 (opcionales: los archivos de versiones anteriores siguen sirviendo).
+    public string? FuenteTerminal { get; init; }
+    public string? ShellLinux { get; init; }
+    public string? TemaZsh { get; init; }
+    public string? TemaBash { get; init; }
+    /// <summary>Paquete de cursores (id del catálogo) y tamaño.</summary>
+    public string? Cursores { get; init; }
+    public string? TamanoCursores { get; init; }
+    /// <summary>Estilos de Windhawk (claves del catálogo).</summary>
+    public List<string>? EstilosWindhawk { get; init; }
+
     public DateTimeOffset Modificada { get; init; } = DateTimeOffset.Now;
 
     /// <summary>Guarda lo que está elegido ahora mismo en el asistente.</summary>
     public static PlantillaPropia Desde(string nombre, OpcionesTerminal t, OpcionesWindows w, IEnumerable<string> skins,
-        OpcionesAvanzadas a, string? fondo, string? temaApp, string? basePlantilla = null)
+        OpcionesAvanzadas a, string? fondo, string? temaApp, string? basePlantilla = null,
+        string? cursores = null, string? tamanoCursores = null, IEnumerable<string>? estilosWindhawk = null)
     {
         var tema = CatalogoTemas.Buscar(temaApp);
         var desde = basePlantilla is null ? null : CatalogoPlantillas.Todas.FirstOrDefault(p => p.Nombre == basePlantilla);
@@ -68,6 +80,9 @@ public sealed record PlantillaPropia
             ModoOscuro = w.ModoOscuro, Transparencias = w.Transparencias, BarraTransparente = w.BarraTransparente, AcentoEnBarra = w.AcentoEnBarra,
             Sandbox = a.Sandbox, Wsl = a.Wsl, Distro = a.Distro, HerramientasLinux = [.. a.HerramientasLinux],
             TemaApp = tema?.Clave,
+            FuenteTerminal = t.FuenteTerminal, ShellLinux = a.Shell.ToString(), TemaZsh = a.TemaZsh, TemaBash = a.TemaBash,
+            Cursores = cursores, TamanoCursores = tamanoCursores,
+            EstilosWindhawk = estilosWindhawk?.ToList() is { Count: > 0 } w2 ? w2 : null,
         };
     }
 
@@ -82,6 +97,10 @@ public sealed record PlantillaPropia
         a.Sandbox = Sandbox; a.Wsl = Wsl; a.Distro = Distro;
         a.HerramientasLinux.Clear();
         foreach (var h in HerramientasLinux) a.HerramientasLinux.Add(h);
+        if (FuenteTerminal is not null) t.FuenteTerminal = FuenteTerminal;
+        if (Enum.TryParse<PersonalizaWindows.Core.Avanzado.ShellLinux>(ShellLinux, out var shell)) a.Shell = shell;
+        if (TemaZsh is not null) a.TemaZsh = TemaZsh;
+        if (TemaBash is not null) a.TemaBash = TemaBash;
         return Fondo;
     }
 
@@ -104,6 +123,14 @@ public sealed record PlantillaPropia
         foreach (var h in HerramientasLinux ?? []) if (CatalogoLinux.Todas.All(x => x.Id != h)) e.Add($"La herramienta \"{h}\" no existe.");
         try { CatalogoDistros.Validar(Distro); } catch (ArgumentException) { e.Add("Nombre de distribución no válido."); }
         if (TemaApp is not null && CatalogoTemas.Buscar(TemaApp) is null) e.Add($"El tema de la app \"{TemaApp}\" no existe.");
+        if (FuenteTerminal is not null && Fuentes.CatalogoFuentes.Buscar(FuenteTerminal) is null) e.Add($"La fuente \"{FuenteTerminal}\" no existe.");
+        if (ShellLinux is not null && !Enum.TryParse<PersonalizaWindows.Core.Avanzado.ShellLinux>(ShellLinux, out _)) e.Add("Shell de Linux no válido.");
+        if (TemaZsh is not null && CatalogoShells.TemasZsh.All(x => x.Id != TemaZsh)) e.Add($"El tema de zsh \"{TemaZsh}\" no existe.");
+        if (TemaBash is not null && CatalogoShells.TemasBash.All(x => x.Id != TemaBash)) e.Add($"El tema de bash \"{TemaBash}\" no existe.");
+        if (Cursores is not null && PersonalizaWindows.Core.Cursores.CatalogoCursores.Buscar(Cursores) is null) e.Add($"Los cursores \"{Cursores}\" no existen.");
+        if (TamanoCursores is not null && !Enum.TryParse<PersonalizaWindows.Core.Cursores.TamanoCursor>(TamanoCursores, out _)) e.Add("Tamaño de cursor no válido.");
+        foreach (var w in EstilosWindhawk ?? []) if (PersonalizaWindows.Core.Windhawk.CatalogoWindhawk.Buscar(w) is null) e.Add($"El estilo \"{w}\" no existe.");
+        if (EstilosWindhawk?.Count > 20) e.Add("Demasiados estilos.");
         return e;
     }
 }

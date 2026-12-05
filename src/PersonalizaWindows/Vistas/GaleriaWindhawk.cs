@@ -96,7 +96,12 @@ internal sealed class GaleriaWindhawk : StackPanel
               "Se descarga de su página de GitHub, se comprueba su huella y se instala con un permiso de administrador. Si ya tienes Windhawk 1.x, se actualiza y conserva tus mods.";
         if (hay)
         {
-            try { _activos = (await Servicios.Windhawk.EstilosActivosAsync()).ToHashSet(); }
+            try
+            {
+                _activos = (await Servicios.Windhawk.EstilosActivosAsync()).ToHashSet();
+                Servicios.EstilosWindhawkActivos.Clear();
+                Servicios.EstilosWindhawkActivos.UnionWith(_activos);
+            }
             catch (Exception ex) { Servicios.Registrar("Windhawk: " + ex.Message); }
         }
         Pintar();
@@ -147,7 +152,7 @@ internal sealed class GaleriaWindhawk : StackPanel
             {
                 estado.Text = "Quitando…";
                 var r = await Servicios.Windhawk.QuitarAsync(e, ActivosSin(e.Clave));
-                if (r.Exito) _activos.Remove(e.Clave);
+                if (r.Exito) { _activos.Remove(e.Clave); Servicios.EstilosWindhawkActivos.Remove(e.Clave); }
                 Informar(estado, r);
             }
             else
@@ -156,11 +161,11 @@ internal sealed class GaleriaWindhawk : StackPanel
                 foreach (var otro in CatalogoWindhawk.Estilos.Where(o => _activos.Contains(o.Clave) && CatalogoWindhawk.Excluyentes(o, e)).ToList())
                 {
                     var q = await Servicios.Windhawk.QuitarAsync(otro, ActivosSin(otro.Clave).Append(e));
-                    if (q.Exito) _activos.Remove(otro.Clave);
+                    if (q.Exito) { _activos.Remove(otro.Clave); Servicios.EstilosWindhawkActivos.Remove(otro.Clave); }
                 }
                 estado.Text = "Instalando… (puede tardar un minuto)";
                 var r = await Servicios.Windhawk.AplicarAsync(e);
-                if (r.Exito) _activos.Add(e.Clave);
+                if (r.Exito) { _activos.Add(e.Clave); Servicios.EstilosWindhawkActivos.Add(e.Clave); }
                 Informar(estado, r);
             }
         }

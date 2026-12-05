@@ -17,6 +17,7 @@ public sealed partial class GestionPagina : Page
     private readonly StackPanel _programas = new() { Spacing = 8 };
     private readonly StackPanel _skins = new() { Spacing = 6 };
     private readonly TextBlock _estado = Ui.Parrafo(string.Empty);
+    private readonly StackPanel _puntos = new() { Spacing = 8 };
     private readonly Button _refrescar = new() { Content = "Buscar actualizaciones" };
 
     // winget no admite muchas consultas a la vez (bloquea su caché de orígenes): como mucho dos.
@@ -43,6 +44,12 @@ public sealed partial class GestionPagina : Page
 
         Cuerpo.Children.Add(Ui.Subtitulo("Atajos"));
         Cuerpo.Children.Add(Ui.Tarjeta(CrearAtajos()));
+
+        Cuerpo.Children.Add(Ui.Subtitulo("Restaurar"));
+        Cuerpo.Children.Add(Ui.Parrafo("Antes de aplicar cambios, WolfCore guarda un punto con tu tema, colores, cursores, terminal y Rainmeter. " +
+            "Vuelve a cualquiera con un clic; el primero es cómo estaba tu equipo antes de WolfCore."));
+        Cuerpo.Children.Add(Ui.Tarjeta(_puntos));
+        PintarPuntos();
 
         Loaded += async (_, _) =>
         {
@@ -326,5 +333,90 @@ public sealed partial class GestionPagina : Page
         };
         p.Children.Add(deshacer);
         return p;
+    }
+
+    private void PintarPuntos()
+    {
+        _puntos.Children.Clear();
+        var crear = new Button { Content = "Crear un punto ahora" };
+        crear.Click += async (_, _) =>
+        {
+            crear.IsEnabled = false;
+            var p = await Servicios.CrearPuntoAsync("Guardado a mano");
+            _estado.Text = p is null ? "⚠ No se pudo crear el punto." : $"✓ Punto creado ({p.Manifiesto.Fecha:g}).";
+            PintarPuntos();
+        };
+        var quitarProgramas = new CheckBox { Content = "Al restaurar, desinstalar también los programas que instaló WolfCore y no tenías" };
+        var quitarEstilos = new CheckBox { Content = "Al restaurar, quitar los estilos de Windows (Windhawk) que no tenías", IsChecked = true };
+        _puntos.Children.Add(crear);
+        var puntos = Servicios.Puntos.Listar();
+        if (puntos.Count == 0) _puntos.Children.Add(Ui.Parrafo("Aún no hay puntos: se crea uno solo al pulsar «Aplicar todo»."));
+        foreach (var punto in puntos)
+        {
+            var fila = new Grid { ColumnSpacing = 12 };
+            fila.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            fila.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var texto = Ui.Parrafo($"{punto.Manifiesto.Nombre} · {punto.Manifiesto.Fecha:g}");
+            texto.VerticalAlignment = VerticalAlignment.Center;
+            fila.Children.Add(texto);
+            var restaurar = new Button { Content = "Restaurar" };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(restaurar, $"Restaurar {punto.Manifiesto.Nombre}");
+            restaurar.Click += async (_, _) => await RestaurarAsync(punto, quitarProgramas.IsChecked == true, quitarEstilos.IsChecked == true);
+            Grid.SetColumn(restaurar, 1);
+            fila.Children.Add(restaurar);
+            _puntos.Children.Add(fila);
+        }
+        if (puntos.Count > 0)
+        {
+            _puntos.Children.Add(quitarEstilos);
+            _puntos.Children.Add(quitarProgramas);
+        }
+    }
+
+    private async Task RestaurarAsync(Core.Respaldo.PuntoRestauracion punto, bool quitarProgramas, bool quitarEstilos)
+    {
+        var extra = (quitarEstilos ? " Se desactivan los estilos de Windows que no tenías." : "") +
+                    (quitarProgramas ? " Se desinstalan los programas que no tenías." : "");
+        if (!await Ui.ConfirmarAsync(XamlRoot, "¿Volver a este punto?",
+                $"Tu tema, colores, cursores, ajustes de la terminal, perfil de PowerShell y Rainmeter vuelven a como estaban el {punto.Manifiesto.Fecha:g}." + extra,
+                "Restaurar")) return;
+        _estado.Text = "Restaurando…";
+        var avisos = new List<string>();
+        try
+        {
+            var r = await Servicios.Puntos.RestaurarAsync(punto);
+            avisos.AddRange(r.Fallos);
+            if (quitarEstilos && Servicios.Windhawk.TieneCli)
+            {
+                var antes = punto.Manifiesto.ModsWindhawkActivos.ToHashSet();
+                var activos = await Servicios.Windhawk.EstilosActivosAsync();
+                foreach (var clave in activos.Where(a => !antes.Contains(a)))
+                    if (Core.Windhawk.CatalogoWindhawk.Buscar(clave) is { } estilo)
+                    {
+                        var q = await Servicios.Windhawk.QuitarAsync(estilo, []);
+                        if (q.Exito) Servicios.EstilosWindhawkActivos.Remove(clave); else avisos.Add(q.Mensaje);
+                    }
+            }
+            if (quitarProgramas)
+            {
+                var antes = punto.Manifiesto.ProgramasPrevios.ToHashSet();
+                foreach (var h in CatalogoHerramientas.Todas.Where(h => !antes.Contains(h.Clave)))
+                {
+                    var estado = await Servicios.Gestor.EstadoAsync(h);
+                    if (!estado.Instalado) continue;
+                    var d = await Servicios.Gestor.DesinstalarAsync(h);
+                    if (!d.Exito) avisos.Add($"{h.Nombre}: {Ui.TextoError(d)}");
+                }
+            }
+            new RegistroWindows().NotificarCambioDeTema();
+            new Core.Cursores.RegistroCursoresWindows().Recargar();
+            _estado.Text = avisos.Count == 0
+                ? "✓ Restaurado. Algunos cambios (cursores, colores) se ven al momento; otros al cerrar sesión."
+                : "⚠ Restaurado con avisos: " + string.Join(" · ", avisos);
+        }
+        catch (Exception ex)
+        {
+            _estado.Text = $"⚠ No se pudo restaurar: {ex.Message}";
+        }
     }
 }

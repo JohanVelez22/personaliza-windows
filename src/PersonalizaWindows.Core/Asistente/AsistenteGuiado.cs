@@ -7,6 +7,7 @@ public enum TipoPaso
     Fondos,
     Widgets,
     BarraYVentanas,
+    Cursores,
     Terminal,
     Avanzado,
     WindowsYDetalles,
@@ -26,10 +27,11 @@ public sealed class AsistenteGuiado
         new(3, TipoPaso.Fondos, "Fondo animado", "Lively Wallpaper pone videos y escenas animadas de fondo.", "lively"),
         new(4, TipoPaso.Widgets, "Widgets", "Rainmeter agrega relojes, clima y más al escritorio.", "rainmeter"),
         new(5, TipoPaso.BarraYVentanas, "Barra y ventanas", "Windhawk cambia la barra de tareas y el menú Inicio.", "windhawk"),
-        new(6, TipoPaso.Terminal, "Terminal", "Terminal con transparencia, PowerShell 7, Oh My Posh, iconos y autocompletado."),
-        new(7, TipoPaso.Avanzado, "Sandbox y Linux", "Windows Sandbox, WSL con Ubuntu y herramientas vistosas de terminal."),
-        new(8, TipoPaso.WindowsYDetalles, "Windows y detalles", "Modo oscuro, color de acento, transparencias y barra de tareas."),
-        new(9, TipoPaso.Resumen, "Resumen", "Revisa todo y aplícalo con un clic."),
+        new(6, TipoPaso.Cursores, "Cursores", "Los cursores más populares: se instalan para tu usuario y se quitan con un clic."),
+        new(7, TipoPaso.Terminal, "Terminal", "Terminal con transparencia, PowerShell 7, Oh My Posh, iconos y autocompletado."),
+        new(8, TipoPaso.Avanzado, "Sandbox y Linux", "Windows Sandbox, WSL con Ubuntu y herramientas vistosas de terminal."),
+        new(9, TipoPaso.WindowsYDetalles, "Windows y detalles", "Modo oscuro, color de acento, transparencias y barra de tareas."),
+        new(10, TipoPaso.Resumen, "Resumen", "Revisa todo y aplícalo con un clic."),
     ];
 
     private readonly HashSet<int> _saltados = [];

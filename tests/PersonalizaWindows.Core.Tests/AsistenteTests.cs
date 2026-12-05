@@ -5,10 +5,10 @@ namespace PersonalizaWindows.Core.Tests;
 public class AsistenteTests
 {
     [Fact]
-    public void Tiene_nueve_pasos_y_empieza_en_bienvenida()
+    public void Tiene_diez_pasos_y_empieza_en_bienvenida()
     {
         var a = new AsistenteGuiado();
-        Assert.Equal(9, a.Pasos.Count);
+        Assert.Equal(10, a.Pasos.Count);
         Assert.Equal(TipoPaso.Bienvenida, a.Actual.Tipo);
         Assert.False(a.PuedeRetroceder);
     }
@@ -32,7 +32,7 @@ public class AsistenteTests
     public void En_el_ultimo_paso_no_se_puede_avanzar()
     {
         var a = new AsistenteGuiado();
-        a.Ir(8);
+        a.Ir(9);
         Assert.True(a.EsUltimo);
         Assert.False(a.Siguiente());
         Assert.False(a.Saltar());
@@ -60,5 +60,5 @@ public class AsistenteTests
 
     [Fact]
     public void Ir_fuera_de_rango_lanza_error() =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AsistenteGuiado().Ir(9));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new AsistenteGuiado().Ir(10));
 }
