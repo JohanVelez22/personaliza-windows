@@ -1,0 +1,29 @@
+05:34:47.771 oscuro Inicio · preferencias: {"Tema":0,"Fondo":0,"TemaVisual":"wolfcore","TemaSiguePlantilla":true,"Intensidad":0.85,"Idioma":null}
+05:34:47.792 oscuro Tema aplicado
+05:34:52.160 oscuro Plantilla
+05:34:52.161 oscuro Intro
+05:34:55.924 oscuro Paso 1
+05:35:04.391 oscuro Paso 2
+05:35:09.098 oscuro Paso 3
+05:35:14.546 oscuro Paso 4
+05:35:21.619 oscuro Paso 5
+05:35:28.602 oscuro Paso 6
+05:35:36.470 oscuro Paso 7
+05:35:44.332 oscuro Paso 8
+05:35:51.398 oscuro Paso 9
+05:35:57.616 oscuro Paso 10
+05:36:16.510 oscuro Apariencia
+05:37:43.207 claro Inicio · preferencias: {"Tema":0,"Fondo":0,"TemaVisual":"wolfcore","TemaSiguePlantilla":true,"Intensidad":0.85,"Idioma":"es"}
+05:37:43.229 claro Tema aplicado
+05:37:47.232 claro Plantilla
+05:37:47.248 claro Paso 1
+05:37:53.346 claro Paso 2
+05:37:56.451 claro Paso 3
+05:37:59.530 claro Paso 4
+05:38:02.625 claro Paso 5
+05:38:05.729 claro Paso 6
+05:38:08.836 claro Paso 7
+05:38:11.967 claro Paso 8
+05:38:15.062 claro Paso 9
+05:38:18.174 claro Paso 10
+05:38:36.300 claro Apariencia
