@@ -26,6 +26,8 @@ Además:
 
 - **Mis programas** (botón arriba): versión instalada de cada programa, **Abrir**, **Actualizar** y **Desinstalar** con winget; encender o apagar cada skin de Rainmeter; pausar o quitar el fondo animado; abrir Ubuntu, la terminal o Windows Sandbox; deshacer los cambios de Windows.
 - **Apariencia** (botón arriba): **19 temas** para la app, 10 populares (WolfCore, Catppuccin, Tokyo Night, Dracula, Nord, Gruvbox, Rosé Pine, One Dark, Solarized, GitHub) y 9 degradados por tipo de usuario (Neón gamer, Código nocturno, Terminal verde, Enfoque, Oficina clara, Grafito, Aqua, Atardecer lo-fi, Sakura). El tema puede cambiar solo al elegir una plantilla. Todos cumplen el contraste AA. También modo claro/oscuro/sistema, **Mica, Mica intensa o acrílico** e intensidad del degradado.
+- **Importar y exportar** en cada paso (botones arriba a la derecha) y **configuración completa** (Apariencia → *Llevar tu configuración a otro equipo*): un archivo `.wolfcore-config.json` con plantilla, fondo, barra, widgets, cursores, terminal, Linux, Windows, apariencia y tus plantillas. En el otro equipo se importa y se aplica con **Aplicar todo**.
+- **Idiomas:** español, inglés, portugués, francés y alemán (Apariencia → Idioma de la app). Sugiere el de Windows; lo que aún no está traducido se ve en español.
 - **Detección de descargas:** si bajas un `.rmskin` o un video desde cualquier sitio, la app lo ve en tu carpeta Descargas y te ofrece instalar la skin o ponerlo de fondo con Lively.
 - Antes de tocar tu perfil de PowerShell o los ajustes de Windows Terminal se guarda una copia (`*.respaldo-personaliza-FECHA`). El bloque que añade la app va entre `# >>> PersonalizaWindows >>>` y `# <<< PersonalizaWindows <<<`.
 
