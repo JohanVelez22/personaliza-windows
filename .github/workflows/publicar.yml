@@ -1,6 +1,6 @@
 name: Publicar versión
 
-# Publica el .zip en GitHub Releases cuando cambia el archivo VERSION (o al subir una etiqueta v*).
+# Publica el .exe único y el instalador en GitHub Releases cuando cambia el archivo VERSION (o al subir una etiqueta v*).
 on:
   push:
     tags: ['v*']
@@ -35,12 +35,23 @@ jobs:
           if ($p.HasExited) { Get-Content "$env:TEMP\PersonalizaWindows-error.txt" -ErrorAction SilentlyContinue; throw "La app se cerró al abrir (código $($p.ExitCode))." }
           Stop-Process -Id $p.Id -Force
 
-      - name: Empaquetar
+      - name: Publicar un solo .exe (portátil)
         shell: pwsh
         run: |
-          Compress-Archive -Path publish/PersonalizaWindows/* -DestinationPath WolfCoreEngine-win-x64.zip
-          (Get-FileHash WolfCoreEngine-win-x64.zip -Algorithm SHA256).Hash | Out-File -Encoding ascii WolfCoreEngine-win-x64.zip.sha256
-          "{0:N1} MB" -f ((Get-Item WolfCoreEngine-win-x64.zip).Length / 1MB)
+          dotnet publish src/PersonalizaWindows/PersonalizaWindows.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o publish/unico
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish falló" }
+          $sobran = Get-ChildItem publish/unico | Where-Object Name -ne 'WolfCoreEngine.exe'
+          if ($sobran) { throw "Quedaron archivos además del .exe: $($sobran.Name -join ', ')" }
+          $dir = Join-Path $env:RUNNER_TEMP 'solo'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item publish/unico/WolfCoreEngine.exe $dir
+          $p = Start-Process (Join-Path $dir 'WolfCoreEngine.exe') -PassThru
+          Start-Sleep -Seconds 20
+          if ($p.HasExited) { Get-Content "$env:TEMP\PersonalizaWindows-error.txt" -ErrorAction SilentlyContinue; throw "El .exe único se cerró al abrir (código $($p.ExitCode))." }
+          Stop-Process -Id $p.Id -Force
+          Copy-Item publish/unico/WolfCoreEngine.exe WolfCoreEngine.exe
+          (Get-FileHash WolfCoreEngine.exe -Algorithm SHA256).Hash | Out-File -Encoding ascii WolfCoreEngine.exe.sha256
+          "{0:N1} MB" -f ((Get-Item WolfCoreEngine.exe).Length / 1MB)
 
       - name: Instalador (Inno Setup)
         shell: pwsh
@@ -61,9 +72,9 @@ jobs:
           $notas = @"
           ## Cómo usarlo
           - **Con instalador (recomendado):** descarga **WolfCoreEngine-instalador-x64.exe** y ábrelo. No pide permisos de administrador. Se desinstala desde Configuración → Aplicaciones, y ahí eliges si quitar solo la app, devolver tu escritorio a como estaba o también los programas que instaló.
-          - **Portátil:** descarga **WolfCoreEngine-win-x64.zip**, descomprímelo y abre **WolfCoreEngine.exe**.
+          - **Portátil (un solo archivo):** descarga **WolfCoreEngine.exe** y ábrelo, sin descomprimir ni instalar nada. La primera vez tarda unos segundos más porque prepara sus archivos en la carpeta temporal; las siguientes abre normal.
           - Si Windows SmartScreen avisa ("Windows protegió su PC"), pulsa *Más información* → *Ejecutar de todas formas*: la app aún no está firmada.
 
           Requiere Windows 10 (19041) o Windows 11, 64 bits.
           "@
-          gh release create $tag herramientas/instalador/salida/WolfCoreEngine-instalador-x64.exe WolfCoreEngine-win-x64.zip WolfCoreEngine-win-x64.zip.sha256 --title "WolfCore Engine $tag" --notes $notas --latest --target $env:GITHUB_SHA
+          gh release create $tag herramientas/instalador/salida/WolfCoreEngine-instalador-x64.exe WolfCoreEngine.exe WolfCoreEngine.exe.sha256 --title "WolfCore Engine $tag" --notes $notas --latest --target $env:GITHUB_SHA
