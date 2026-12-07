@@ -3,6 +3,11 @@ name: Capturas
 # Abre la app en Windows, guarda una imagen de cada paso y las sube a la rama "capturas".
 on:
   workflow_dispatch:
+    inputs:
+      solo_temas:
+        description: 'Solo los 19 temas con Windows en el modo contrario (más rápido)'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['src/**', '.github/workflows/capturas.yml']
@@ -30,8 +35,10 @@ jobs:
           New-Item -ItemType Directory -Force capturas | Out-Null
           $salida = (Resolve-Path capturas).Path
           foreach ($tema in 'oscuro', 'claro') {
-            $p = Start-Process -FilePath publish\WolfCoreEngine.exe -ArgumentList '--capturas', "`"$salida`"", '--tema', $tema -PassThru
-            if (-not $p.WaitForExit(300000)) { $p.Kill(); Write-Output "La app no terminó ($tema)" }
+            $argumentos = @('--capturas', "`"$salida`"", '--tema', $tema)
+            if ('${{ inputs.solo_temas }}' -eq 'true') { $argumentos += '--temas' }
+            $p = Start-Process -FilePath publish\WolfCoreEngine.exe -ArgumentList $argumentos -PassThru
+            if (-not $p.WaitForExit(1200000)) { $p.Kill(); Write-Output "La app no terminó ($tema)" }
             Write-Output "$tema -> código de salida $($p.ExitCode)"
           }
           Get-ChildItem capturas
