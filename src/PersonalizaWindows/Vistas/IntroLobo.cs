@@ -6,13 +6,13 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
-using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace PersonalizaWindows.Vistas;
 
 /// <summary>
-/// Animación de inicio: el lobo se dibuja trazo a trazo (primero el contorno, luego las líneas de arriba abajo),
-/// se enciende un halo azul, brillan los ojos y aparece el nombre. Dura unos 3 s; un clic o una tecla la salta.
+/// Animación de inicio con el logo del usuario (Assets/lobo-intro.png, la imagen tal cual): una línea de luz recorre
+/// el lobo de arriba abajo y lo va encendiendo, se enciende un halo azul, brillan los ojos y aparece el nombre.
+/// Dura unos 3 s; un clic o una tecla la salta.
 /// </summary>
 internal sealed class IntroLobo : UserControl
 {
@@ -52,10 +52,8 @@ internal sealed class IntroLobo : UserControl
         UseSystemFocusVisuals = false;
         AutomationProperties_Nombre(this, "WolfCore Engine se está iniciando");
 
-        var lienzo = new Canvas { Width = GeometriaLobo.Ancho + 24, Height = GeometriaLobo.Alto + 24 };
-        var capa = new Canvas { RenderTransform = new TranslateTransform { X = 12, Y = 12 } };
-        lienzo.Children.Add(capa);
-        ConstruirLobo(capa);
+        var lienzo = new Canvas { Width = Ancho, Height = Alto };
+        ConstruirLobo(lienzo);
 
         var titulo = new TextBlock
         {
@@ -138,56 +136,87 @@ internal sealed class IntroLobo : UserControl
         switch (o, propiedad)
         {
             case (UIElement e, "Opacity"): e.Opacity = v; break;
-            case (Shape f, "StrokeDashOffset"): f.StrokeDashOffset = v; break;
             case (TranslateTransform m, "Y"): m.Y = v; break;
             case (CompositeTransform c, "ScaleX"): c.ScaleX = v; break;
             case (CompositeTransform c, "ScaleY"): c.ScaleY = v; break;
             case (CompositeTransform c, "TranslateX"): c.TranslateX = v; break;
             case (CompositeTransform c, "TranslateY"): c.TranslateY = v; break;
             case (CompositeTransform c, "Rotation"): c.Rotation = v; break;
+            case (RectangleGeometry r, "Alto"): r.Rect = new Rect(0, 0, r.Rect.Width, Math.Max(0, v)); break;
             default: throw new ArgumentException($"Propiedad no animable: {propiedad}");
         }
     }
 
+    // Medidas de Assets/lobo-intro.png (lo genera herramientas/logo/logo.py) y centro de los ojos en esa imagen.
+    private const double Ancho = 618, Alto = 800;
+    private static readonly double[][] Ojos = [[225, 324], [393, 324]];
+    private const double InicioBarrido = 150, DuracionBarrido = 1350;
+
     private void ConstruirLobo(Canvas capa)
     {
-        // Halo: copia gruesa y translúcida del contorno que se enciende al terminar el dibujo.
-        var halo = Trazo(GeometriaLobo.Silueta, GeometriaLobo.ColorSilueta, 12, cerrado: true);
-        halo.Opacity = 0;
+        var ruta = System.IO.Path.Combine(Servicios.CarpetaAssets, "lobo-intro.png");
+        capa.RenderTransform = new CompositeTransform { CenterX = Ancho / 2, CenterY = Alto / 2 };
+        Animar(capa.RenderTransform, "ScaleX", .96, 1, 0, 1900, Suave());
+        Animar(capa.RenderTransform, "ScaleY", .96, 1, 0, 1900, Suave());
+
+        // Halo detrás del lobo: se enciende cuando termina el barrido y queda tenue.
+        var halo = new Ellipse
+        {
+            Width = Ancho * 1.25, Height = Alto * 1.05, Opacity = 0, IsHitTestVisible = false,
+            Fill = new RadialGradientBrush
+            {
+                GradientStops =
+                {
+                    new GradientStop { Color = Windows.UI.Color.FromArgb(150, 0x1E, 0x6B, 0xFF), Offset = 0 },
+                    new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0x1E, 0x6B, 0xFF), Offset = 1 },
+                },
+            },
+        };
+        Canvas.SetLeft(halo, (Ancho - halo.Width) / 2);
+        Canvas.SetTop(halo, (Alto - halo.Height) / 2);
         capa.Children.Add(halo);
-        Animar(halo, "Opacity", 0, .28, 1500, 500, Suave());
-        Animar(halo, "Opacity", .28, .14, 2000, 700, Suave());
+        Animar(halo, "Opacity", 0, .55, 1400, 500, Suave());
+        Animar(halo, "Opacity", .55, .3, 1900, 800, Suave());
 
-        // 1. Contorno exterior: se dibuja de una vez alrededor de la cabeza.
-        Dibujar(capa, GeometriaLobo.Silueta, GeometriaLobo.ColorSilueta, GeometriaLobo.GrosorSilueta, 80, 1150, cerrado: true);
+        // 1. El lobo apagado (una sombra tenue) aparece enseguida.
+        var sombra = Imagen(ruta);
+        capa.Children.Add(sombra);
+        Animar(sombra, "Opacity", 0, .14, 0, 300, Suave());
 
-        // 2. Líneas interiores, de arriba abajo, como si alguien las fuera trazando.
-        var n = GeometriaLobo.Lineas.Length;
-        for (var i = 0; i < n; i++)
+        // 2. La imagen encendida se descubre de arriba abajo, al paso de una línea de luz.
+        var lobo = Imagen(ruta);
+        lobo.Opacity = 1;
+        var recorte = new RectangleGeometry { Rect = new Rect(0, 0, Ancho, 0) };
+        lobo.Clip = recorte;
+        capa.Children.Add(lobo);
+        Animar(recorte, "Alto", 0, Alto, InicioBarrido, DuracionBarrido, Barrido());
+
+        var luz = new Rectangle
         {
-            var l = GeometriaLobo.Lineas[i];
-            Dibujar(capa, l, GeometriaLobo.ColorLineas, GeometriaLobo.GrosorLinea, 250 + i * 1100.0 / n,
-                Math.Clamp(Largo(l) * 4, 160, 420), cerrado: false);
-        }
+            Width = Ancho, Height = 6, Opacity = 0, IsHitTestVisible = false,
+            RenderTransform = new TranslateTransform { Y = -3 },
+            Fill = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, .5), EndPoint = new Point(1, .5),
+                GradientStops =
+                {
+                    new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0x7F, 0xE3, 0xFF), Offset = 0 },
+                    new GradientStop { Color = Windows.UI.Color.FromArgb(255, 0xC8, 0xF4, 0xFF), Offset = .5 },
+                    new GradientStop { Color = Windows.UI.Color.FromArgb(0, 0x7F, 0xE3, 0xFF), Offset = 1 },
+                },
+            },
+        };
+        capa.Children.Add(luz);
+        Animar(luz, "Opacity", 0, 1, InicioBarrido, 120, Suave());
+        Animar(luz.RenderTransform, "Y", -3, Alto - 3, InicioBarrido, DuracionBarrido, Barrido());
+        Animar(luz, "Opacity", 1, 0, InicioBarrido + DuracionBarrido, 250, Suave());
 
-        // 3. Detalles: ojos, nariz, boca y orejas.
-        for (var i = 0; i < GeometriaLobo.Zonas.Length; i++)
-            Dibujar(capa, GeometriaLobo.Zonas[i], GeometriaLobo.ColorDetalle, GeometriaLobo.GrosorLinea, 1150 + i * 70, 380, cerrado: true);
-        foreach (var b in GeometriaLobo.Botones)
-        {
-            var boton = new Ellipse { Width = b[2] * 2, Height = b[2] * 2, Stroke = Pincel(GeometriaLobo.ColorDetalle), StrokeThickness = GeometriaLobo.GrosorLinea, Opacity = 0 };
-            Canvas.SetLeft(boton, b[0] - b[2]);
-            Canvas.SetTop(boton, b[1] - b[2]);
-            capa.Children.Add(boton);
-            Animar(boton, "Opacity", 0, 1, 1350 + (b[1] - GeometriaLobo.Botones[0][1]) * 4, 200, Suave());
-        }
-
-        // 4. Ojos que se encienden.
-        foreach (var o in GeometriaLobo.Ojos)
+        // 3. Ojos que se encienden.
+        foreach (var o in Ojos)
         {
             var brillo = new Ellipse
             {
-                Width = 46, Height = 30, Opacity = 0, IsHitTestVisible = false,
+                Width = 110, Height = 60, Opacity = 0, IsHitTestVisible = false,
                 Fill = new RadialGradientBrush
                 {
                     GradientStops =
@@ -197,33 +226,24 @@ internal sealed class IntroLobo : UserControl
                     },
                 },
             };
-            Canvas.SetLeft(brillo, o[0] - 23);
-            Canvas.SetTop(brillo, o[1] - 15);
+            Canvas.SetLeft(brillo, o[0] - brillo.Width / 2);
+            Canvas.SetTop(brillo, o[1] - brillo.Height / 2);
             capa.Children.Add(brillo);
             Animar(brillo, "Opacity", 0, 1, 1600, 220, Suave());
-            Animar(brillo, "Opacity", 1, .55, 1820, 700, Suave());
+            Animar(brillo, "Opacity", 1, .5, 1820, 700, Suave());
         }
     }
 
-    /// <summary>Un trazo que aparece de principio a fin (StrokeDashOffset va del largo a 0).</summary>
-    private void Dibujar(Canvas capa, double[] puntos, string color, double grosor, double inicio, double duracion, bool cerrado)
+    private static Image Imagen(string ruta)
     {
-        var p = Trazo(puntos, color, grosor, cerrado);
-        var largo = Largo(puntos) / grosor + 1; // el patrón de guiones va en múltiplos del grosor
-        p.StrokeDashArray = new DoubleCollection { largo, largo + 2 };
-        p.StrokeDashOffset = largo;
-        p.Opacity = 0;
-        capa.Children.Add(p);
-        Animar(p, "Opacity", 0, 1, inicio, 1, Suave());
-        Animar(p, "StrokeDashOffset", largo, 0, inicio, duracion, Suave());
+        var imagen = Ui.ImagenLocal(ruta, (int)Ancho);
+        imagen.Stretch = Stretch.Fill;
+        imagen.Width = Ancho;
+        imagen.Height = Alto;
+        imagen.Opacity = 0;
+        imagen.IsHitTestVisible = false;
+        return imagen;
     }
-
-    private static Path Trazo(double[] puntos, string color, double grosor, bool cerrado) => new()
-    {
-        Data = Linea(puntos, cerrado), Stroke = Pincel(color), StrokeThickness = grosor,
-        StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
-        StrokeDashCap = PenLineCap.Flat, IsHitTestVisible = false,
-    };
 
     /// <summary>Desvanece y quita la intro. Usa un temporizador propio: termina aunque la ventana no se esté dibujando.</summary>
     public void Cerrar()
@@ -271,23 +291,6 @@ internal sealed class IntroLobo : UserControl
     }
 
     private static Func<double, double> Suave() => p => 1 - Math.Pow(1 - p, 3);
-    private static Func<double, double> Rebote() => p => { const double s = 1.2; var q = p - 1; return 1 + (s + 1) * q * q * q + s * q * q; };
-    private static SolidColorBrush Pincel(string hex) => new(Ui.Color(hex));
-
-    private static PathGeometry Linea(double[] p, bool cerrado)
-    {
-        var figura = new PathFigure { StartPoint = new Point(p[0], p[1]), IsClosed = cerrado, IsFilled = false };
-        for (var i = 2; i < p.Length; i += 2) figura.Segments.Add(new LineSegment { Point = new Point(p[i], p[i + 1]) });
-        var g = new PathGeometry();
-        g.Figures.Add(figura);
-        return g;
-    }
-
-    private static double Largo(double[] p)
-    {
-        double total = 0;
-        for (var i = 2; i < p.Length; i += 2)
-            total += Math.Sqrt(Math.Pow(p[i] - p[i - 2], 2) + Math.Pow(p[i + 1] - p[i - 1], 2));
-        return total;
-    }
+    /// <summary>Barrido a velocidad casi constante, que frena un poco al final.</summary>
+    private static Func<double, double> Barrido() => p => p < .8 ? p * .9 / .8 : .9 + .1 * (1 - Math.Pow(1 - (p - .8) / .2, 2));
 }
