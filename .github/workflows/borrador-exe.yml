@@ -1,0 +1,49 @@
+name: Borrador del .exe único (temporal)
+
+# Sube el .exe único y sus capturas a una versión en BORRADOR (no pública) para poder bajarlos.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/workflows/borrador-exe.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - name: Publicar y probar
+        shell: pwsh
+        run: |
+          dotnet publish src/PersonalizaWindows/PersonalizaWindows.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o publish/unico
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish falló" }
+          $dir = Join-Path $env:RUNNER_TEMP 'solo'; New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item publish/unico/WolfCoreEngine.exe $dir
+          New-Item -ItemType Directory -Force capturas | Out-Null
+          $salida = (Resolve-Path capturas).Path
+          $p = Start-Process (Join-Path $dir 'WolfCoreEngine.exe') -PassThru
+          Start-Sleep -Seconds 12
+          if ($p.HasExited) { throw "Se cerró" }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $bmp.Save((Join-Path $salida 'escritorio-exe-unico.png'))
+          Stop-Process -Id $p.Id -Force; Start-Sleep -Seconds 2
+          foreach ($tema in 'oscuro','claro') {
+            $p = Start-Process (Join-Path $dir 'WolfCoreEngine.exe') -ArgumentList '--capturas', "`"$salida`"", '--tema', $tema -PassThru
+            if (-not $p.WaitForExit(300000)) { $p.Kill() }
+          }
+          Compress-Archive -Path capturas/* -DestinationPath capturas-exe-unico.zip
+      - name: Subir a un borrador
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release delete borrador-exe-unico --yes 2>$null
+          gh release create borrador-exe-unico publish/unico/WolfCoreEngine.exe capturas-exe-unico.zip --draft --title "Borrador: .exe único" --notes "Prueba interna, no pública." --target $env:GITHUB_SHA
