@@ -62,7 +62,77 @@ jobs:
           if (Test-Path "$datos\preferencias.json") { throw "No se limpiaron los datos de la app" }
           "Instalar y desinstalar: correcto"
 
-      - name: Subir ejecutable
+      - name: Publicar un solo .exe (portátil)
+        shell: pwsh
+        run: |
+          dotnet publish src/PersonalizaWindows/PersonalizaWindows.csproj -c Release -p:Platform=x64 -r win-x64 --self-contained -p:PublishSingleFile=true -p:DebugType=none -o publish/unico
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish falló" }
+          Get-ChildItem publish/unico | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+          $sobran = Get-ChildItem publish/unico | Where-Object Name -ne 'WolfCoreEngine.exe'
+          if ($sobran) { throw "Quedaron archivos además del .exe: $($sobran.Name -join ', ')" }
+
+      - name: Probar el .exe único (solo, en una carpeta vacía)
+        shell: pwsh
+        run: |
+          # Se copia a una carpeta sin nada más, como lo tendría el usuario en Descargas.
+          $dir = Join-Path $env:RUNNER_TEMP 'solo'
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item publish/unico/WolfCoreEngine.exe $dir
+          $exe = Join-Path $dir 'WolfCoreEngine.exe'
+          New-Item -ItemType Directory -Force prueba-unico | Out-Null
+          $salida = (Resolve-Path prueba-unico).Path
+
+          # 1) Abrir normal: debe seguir abierta y con ventana a los 20 s.
+          $reloj = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process $exe -PassThru
+          $ventana = $false
+          while ($reloj.Elapsed.TotalSeconds -lt 20) {
+            Start-Sleep -Milliseconds 250; $p.Refresh()
+            if ($p.HasExited) { break }
+            if (-not $ventana -and $p.MainWindowHandle -ne 0) { $ventana = $true; "Ventana visible a los {0:N1} s (primera vez, con extracción)" -f $reloj.Elapsed.TotalSeconds }
+          }
+          if ($p.HasExited) { Get-Content "$env:TEMP\PersonalizaWindows-error.txt" -ErrorAction SilentlyContinue; throw "El .exe único se cerró al abrir (código $($p.ExitCode))." }
+          if (-not $ventana) { throw "El .exe único no mostró ventana en 20 s." }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          [Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          $bmp.Save((Join-Path $salida 'escritorio-exe-unico.png'))
+          Stop-Process -Id $p.Id -Force
+          Start-Sleep -Seconds 2
+
+          # 2) Segunda vez: ya no extrae, debe abrir más rápido.
+          $reloj.Restart()
+          $p = Start-Process $exe -PassThru
+          while ($reloj.Elapsed.TotalSeconds -lt 20 -and -not $p.HasExited) { Start-Sleep -Milliseconds 250; $p.Refresh(); if ($p.MainWindowHandle -ne 0) { break } }
+          "Ventana visible a los {0:N1} s (segunda vez)" -f $reloj.Elapsed.TotalSeconds
+          Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+
+          # 3) Recorrer todas las pantallas (XAML, recursos e imágenes salen del .exe extraído).
+          $p = Start-Process $exe -ArgumentList '--capturas', "`"$salida`"", '--tema', 'oscuro' -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "El modo capturas no terminó" }
+          "Capturas -> código $($p.ExitCode)"
+          Get-ChildItem $salida
+          $extraido = Get-ChildItem "$env:TEMP\.net\WolfCoreEngine" -Directory -ErrorAction SilentlyContinue
+          if ($extraido) { "Extraído en {0} ({1:N0} MB)" -f $extraido[0].FullName, ((Get-ChildItem $extraido[0].FullName -Recurse -File | Measure-Object Length -Sum).Sum / 1MB) }
+          if (-not (Get-ChildItem $salida -Filter 'oscuro-*.png')) { Get-Content "$env:TEMP\PersonalizaWindows-error.txt" -ErrorAction SilentlyContinue; throw "El .exe único no generó capturas" }
+
+      - name: Subir el .exe único
+        uses: actions/upload-artifact@v5
+        with:
+          name: WolfCoreEngine-exe
+          path: publish/unico/WolfCoreEngine.exe
+          compression-level: 0
+
+      - name: Subir capturas del .exe único
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: capturas-exe-unico
+          path: prueba-unico
+
+      - name: Subir carpeta (la que usa el instalador)
         uses: actions/upload-artifact@v5
         with:
           name: WolfCoreEngine-win-x64

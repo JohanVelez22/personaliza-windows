@@ -6,7 +6,7 @@ App de Windows para dejar tu escritorio a tu gusto en pocos clics, con un asiste
 
 > **Estado: prototipo avanzado (v0.4).** El asistente de 9 pasos analiza tu equipo, recomienda, instala, previsualiza y configura todo desde la app. Faltan las fuentes del sistema y los mods de Windhawk con interruptores.
 
-**Descargar:** [WolfCoreEngine-win-x64.zip](https://github.com/JohanVelez22/personaliza-windows/releases/latest/download/WolfCoreEngine-win-x64.zip) (descomprimir y abrir `WolfCoreEngine.exe`; no necesita instalarse).
+**Descargar:** [WolfCoreEngine.exe](https://github.com/JohanVelez22/personaliza-windows/releases/latest/download/WolfCoreEngine.exe) (un solo archivo: se abre directamente, sin descomprimir ni instalar).
 
 ## Qué hace
 
