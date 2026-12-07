@@ -144,6 +144,7 @@ public sealed partial class MainWindow
         var dir = Path.Combine(carpeta, "temas");
         Directory.CreateDirectory(dir);
         var modo = oscuro ? "win-oscuro" : "win-claro";
+        AjustarBarraPasos(1300); // con los títulos de los pasos a la vista (en el servidor la ventana es estrecha)
         // Con Windows oscuro interesan sobre todo los temas claros, y al revés; el resto basta con una pantalla.
         foreach (var tema in Core.Apariencia.CatalogoTemas.Todos.Append(null))
         {
@@ -170,6 +171,7 @@ public sealed partial class MainWindow
                 await GuardarAsync(Path.Combine(dir, $"{modo}-{clave}-mis-programas.png"));
             }
         }
+        AjustarBarraPasos(Raiz.ActualWidth);
     }
 
     /// <summary>La captura no incluye el efecto Mica: debajo se pone un fondo sólido del modo que tenga la app en ese momento.</summary>

@@ -58,7 +58,7 @@ internal sealed class GaleriaWindhawk : StackPanel
         {
             var imagen = Ui.ImagenWeb(new Uri(vista), 560);
             imagen.Stretch = Stretch.UniformToFill;
-            panel.Children.Add(Ui.Marco(imagen, 140));
+            panel.Children.Add(Ui.Marco(Ui.ConAlternativa(imagen, Ui.SinVista(e.Nombre, "\uE737")), 140)); // Ventana
         }
         var titulo = Ui.Subtitulo(e.Nombre);
         titulo.Margin = new Thickness(0, 4, 0, 0);

@@ -60,7 +60,14 @@ internal static class Traduccion
         var hijos = VisualTreeHelper.GetChildrenCount(o);
         if (hijos > 0)
         {
-            for (var i = 0; i < hijos; i++) Recorrer(VisualTreeHelper.GetChild(o, i), profundidad + 1);
+            for (var i = 0; i < hijos; i++)
+            {
+                // El árbol puede cambiar mientras se recorre (una galería que se rellena, una página que se cierra).
+                DependencyObject hijo;
+                try { hijo = VisualTreeHelper.GetChild(o, i); }
+                catch (System.Runtime.InteropServices.COMException) { return; }
+                Recorrer(hijo, profundidad + 1);
+            }
             return;
         }
         // Antes de dibujarse, un control aún no tiene hijos visuales: se recorre su contenido lógico.

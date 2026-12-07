@@ -37,6 +37,7 @@ public sealed partial class MainWindow : Window
         {
             AjustarBotonesVentana();
             if (_temaVisual is null) PintarAcentoDelSistema(); // con el acento de Windows, los tonos cambian con el modo
+            PintarEstadosPasos(); // los títulos de los pasos llevan colores puestos desde el código
         };
 
         foreach (var paso in _asistente.Pasos)
@@ -52,7 +53,7 @@ public sealed partial class MainWindow : Window
                 var t = DispatcherQueue.CreateTimer();
                 t.Interval = TimeSpan.FromMilliseconds(1200);
                 t.IsRepeating = false;
-                t.Tick += (_, _) => Traduccion.Aplicar(pagina);
+                t.Tick += (_, _) => { if (pagina.IsLoaded) Traduccion.Aplicar(pagina); };
                 t.Start();
             };
         };
@@ -322,6 +323,14 @@ public sealed partial class MainWindow : Window
         ("HyperlinkButtonForeground", Papel.TextoAcento), ("HyperlinkButtonForegroundPointerOver", Papel.TextoAcento), ("HyperlinkButtonForegroundPressed", Papel.TextoAcento),
     ];
 
+    private static readonly HashSet<string> ClavesAcento = RecursosAcento.Select(r => r.Clave).ToHashSet();
+
+    /// <summary>Recursos que la app reemplaza por pinceles propios (iguales en claro y oscuro).</summary>
+    internal static bool EsRecursoAcento(string clave) => ClavesAcento.Contains(clave);
+
+    /// <summary>Claro u oscuro, tal como se ve la ventana ahora.</summary>
+    internal ElementTheme TemaActual => Raiz.ActualTheme;
+
     private static readonly Dictionary<Papel, SolidColorBrush> Pinceles = Enum.GetValues<Papel>().ToDictionary(p => p, _ => new SolidColorBrush());
 
     /// <summary>Pone los pinceles en los recursos de la app. Debe llamarse antes de crear cualquier control.</summary>
@@ -396,6 +405,7 @@ public sealed partial class MainWindow : Window
         Raiz.RequestedTheme = Raiz.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
         Raiz.RequestedTheme = actual;
         AjustarBotonesVentana();
+        PintarEstadosPasos();
 
         if (guardar)
         {
@@ -460,7 +470,7 @@ public sealed partial class MainWindow : Window
     private void PintarEstadosPasos()
     {
         var recursos = Application.Current.Resources;
-        Brush Pincel(string clave) => (Brush)recursos[clave];
+        static Brush Pincel(string clave) => Ui.Pincel(clave); // del modo que se ve, no del de Windows
         foreach (var fila in ListaPasos.Items.OfType<StackPanel>())
         {
             if (fila.Tag is not PasoAsistente paso || fila.Children[0] is not Border circulo) continue;

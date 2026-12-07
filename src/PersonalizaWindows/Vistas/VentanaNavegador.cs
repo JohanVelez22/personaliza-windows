@@ -58,6 +58,7 @@ internal sealed class VentanaNavegador : Window
         raiz.Children.Add(nota);
         Grid.SetRow(_web, 2);
         raiz.Children.Add(_web);
+        raiz.RequestedTheme = Ui.TemaActual; // el mismo modo (claro u oscuro) que la ventana principal
         Content = raiz;
 
         _web.NavigationCompleted += (_, _) => _direccion.Text = _web.Source?.ToString() ?? string.Empty;

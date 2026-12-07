@@ -65,6 +65,7 @@ public static class CatalogoSkins
             Descripcion = "Visualizador de audio con degradados de color.",
             Licencia = "No declarada (uso personal)", Estilo = "Gamer / Neón",
             Pagina = "https://github.com/alatsombath/Fountain-of-Colors",
+            VistaPrevia = new("https://web.archive.org/web/2016id_/http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif"),
             Descarga = GitHub("alatsombath/Fountain-of-Colors", @"^Fountain\.of\.Colors(?!.*Reset).*\.rmskin$"),
         },
         new()
@@ -73,6 +74,7 @@ public static class CatalogoSkins
             Descripcion = "Panel con CPU, RAM, disco y red en tiempo real.",
             Licencia = "MIT", Estilo = "Productivo",
             Pagina = "https://github.com/marcopixel/SysDash",
+            VistaPrevia = new("https://i.imgur.com/HiAhZpi.png"),
             Descarga = GitHub("marcopixel/SysDash", @"^SysDash.*\.rmskin$"),
         },
         new()
@@ -89,6 +91,7 @@ public static class CatalogoSkins
             Descripcion = "Reloj y fecha en tipografía fina, muy limpio.",
             Licencia = "No declarada (uso personal)", Estilo = "Minimalista",
             Pagina = "https://github.com/flyinghyrax/Elementary",
+            VistaPrevia = new("https://raw.githubusercontent.com/flyinghyrax/Elementary/dev/dev/elementary_preview_2017-07-10.jpg"),
             Descarga = GitHub("flyinghyrax/Elementary", @"^Elementary.*\.rmskin$"),
         },
         new()
@@ -106,6 +109,7 @@ public static class CatalogoSkins
             Descripcion = "Colección de relojes modernos.",
             Licencia = "No declarada (uso personal)", Estilo = "Minimalista",
             Pagina = "https://github.com/nstechbytes/ModernClocks",
+            VistaPrevia = new("https://raw.githubusercontent.com/NSTechBytes/Projects-Templates/main/RainmeterSkins/ModernClocks/Screenshot%20(92).png"),
             Descarga = GitHub("nstechbytes/ModernClocks", @"^ModernClocks.*\.rmskin$"),
         },
         new()
