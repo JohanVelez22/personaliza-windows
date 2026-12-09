@@ -1,0 +1,83 @@
+omp atomic 1083.36x224.99
+omp catppuccin_mocha 1083.36x143.83
+omp jandedobbeleer 1083.36x170.88
+omp night-owl 1083.36x279.1
+omp paradox 1083.36x170.88
+omp powerlevel10k_rainbow 1083.36x197.94
+omp tokyonight_storm 1083.36x170.88
+skin monstercat https://i.imgur.com/cu1R235.png
+skin sonder https://raw.githubusercontent.com/mpurses/Sonder/master/Plugins/Screenshots/Sonder-v21.11.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/header.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/widgets.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Clock.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Calendar.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Music.png
+skin monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Weather.png
+skin fountain http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif
+skin sysdash http://marcopixel.eu/img/sysDash.png
+skin meenimal https://user-images.githubusercontent.com/73079704/144843045-093ccbb3-ab63-4f38-a7a1-96dda8e10d7b.png
+skin meenimal https://user-images.githubusercontent.com/73079704/144843241-4379cc47-c917-4d1d-8501-be952b0f841b.png
+skin meenimal https://user-images.githubusercontent.com/73079704/144843565-0962ffb8-0ec4-44bd-9fe0-f3a00e19c388.png
+skin modernclocks https://raw.githubusercontent.com/nstechbytes/ModernClocks/main/92
+skin fountain https://raw.githubusercontent.com/alatsombath/Fountain-of-Colors/master/Skins/Fountain%20of%20Colors/@Resources/images/checkbox.png
+skin fountain https://raw.githubusercontent.com/alatsombath/Fountain-of-Colors/master/Skins/Fountain%20of%20Colors/@Resources/images/checkbox_empty.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/checkbox.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/checkbox_empty.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/cpu.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/external-link.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/fast-forward.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/gpu.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/nocover.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/novolume.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/pause.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/play.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/rewind.png
+skin sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/trash.png
+skin sysdash https://i.imgur.com/htE5aeo.png
+skin sysdash https://i.imgur.com/0dgZDqm.png
+skin sysdash https://i.imgur.com/HiAhZpi.png
+skin sysdash https://i.imgur.com/qAg8gb7.png
+skin sysdash https://imgur.com/gJP3kzw.png
+skin sysdash https://i.imgur.com/5npli7c.png
+skin elementary https://raw.githubusercontent.com/flyinghyrax/Elementary/dev/dev/elementary_preview_2017-07-10.jpg
+skin modernclocks https://raw.githubusercontent.com/NSTechBytes/Projects-Templates/main/RainmeterSkins/ModernClocks/Screenshot%20(92).png
+skin sysdash https://web.archive.org/web/2019id_/http://marcopixel.eu/img/sysDash.png
+skin fountain https://web.archive.org/web/2016id_/http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif
+ok monstercat https://i.imgur.com/cu1R235.png 835037
+ok sonder https://raw.githubusercontent.com/mpurses/Sonder/master/Plugins/Screenshots/Sonder-v21.11.png 2948822
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/header.png 682979
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Banners/widgets.png 102612
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Clock.png 4519
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Calendar.png 3507
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Music.png 5193
+ok monterey https://raw.githubusercontent.com/creewick/MontereyRainmeter/main/@Resources/Images/Icons/Weather.png 5424
+falla fountain http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif
+falla sysdash http://marcopixel.eu/img/sysDash.png
+ok meenimal https://user-images.githubusercontent.com/73079704/144843045-093ccbb3-ab63-4f38-a7a1-96dda8e10d7b.png 100836
+ok meenimal https://user-images.githubusercontent.com/73079704/144843241-4379cc47-c917-4d1d-8501-be952b0f841b.png 43251
+ok meenimal https://user-images.githubusercontent.com/73079704/144843565-0962ffb8-0ec4-44bd-9fe0-f3a00e19c388.png 34102
+falla modernclocks https://raw.githubusercontent.com/nstechbytes/ModernClocks/main/92
+ok fountain https://raw.githubusercontent.com/alatsombath/Fountain-of-Colors/master/Skins/Fountain%20of%20Colors/@Resources/images/checkbox.png 455
+ok fountain https://raw.githubusercontent.com/alatsombath/Fountain-of-Colors/master/Skins/Fountain%20of%20Colors/@Resources/images/checkbox_empty.png 308
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/checkbox.png 455
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/checkbox_empty.png 308
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/cpu.png 1002
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/external-link.png 730
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/fast-forward.png 413
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/gpu.png 800
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/nocover.png 2205
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/novolume.png 798
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/pause.png 481
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/play.png 480
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/rewind.png 370
+ok sysdash https://raw.githubusercontent.com/marcopixel/SysDash/master/@Resources/images/trash.png 917
+ok sysdash https://i.imgur.com/htE5aeo.png 45314
+ok sysdash https://i.imgur.com/0dgZDqm.png 23811
+ok sysdash https://i.imgur.com/HiAhZpi.png 19927
+ok sysdash https://i.imgur.com/qAg8gb7.png 38844
+ok sysdash https://imgur.com/gJP3kzw.png 11544
+ok sysdash https://i.imgur.com/5npli7c.png 12231
+ok elementary https://raw.githubusercontent.com/flyinghyrax/Elementary/dev/dev/elementary_preview_2017-07-10.jpg 361483
+ok modernclocks https://raw.githubusercontent.com/NSTechBytes/Projects-Templates/main/RainmeterSkins/ModernClocks/Screenshot%20(92).png 471115
+falla sysdash https://web.archive.org/web/2019id_/http://marcopixel.eu/img/sysDash.png
+ok fountain https://web.archive.org/web/2016id_/http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif 1173071
