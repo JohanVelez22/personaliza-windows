@@ -131,6 +131,7 @@ public sealed partial class WidgetsPagina : Page
     /// <summary>Instala Rainmeter si falta y luego la skin. Devuelve el texto para mostrar.</summary>
     internal static async Task<string> InstalarSkinAsync(SkinRainmeter skin, IProgress<double>? progreso)
     {
+        await Servicios.AsegurarOriginalAsync();
         if (!await AsegurarRainmeterAsync()) return "Primero hay que instalar Rainmeter (falló, revisa arriba).";
         try
         {

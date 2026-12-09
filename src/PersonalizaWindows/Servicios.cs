@@ -76,14 +76,48 @@ internal static class Servicios
     {
         try
         {
-            var programas = Estados.Where(e => e.Value.Fase == FaseInstalacion.YaInstalada).Select(e => e.Key).ToList();
-            return await Puntos.CrearAsync(nombre, programas, EstilosWindhawkActivos);
+            // Se comprueba de verdad qué hay instalado y qué estilos están activos: los estados de las tarjetas pueden no
+            // estar listos (o no haberse mirado nunca), y un programa que el usuario ya tenía no debe quedar como
+            // "instalado por WolfCore" (al restaurar con "quitar programas" se desinstalaría).
+            var programas = new List<string>();
+            foreach (var h in CatalogoHerramientas.Todas)
+            {
+                var conocido = Estados.TryGetValue(h.Clave, out var e) && e.Fase is FaseInstalacion.YaInstalada or FaseInstalacion.Completada;
+                if (conocido || await Instalador.EstaInstaladaAsync(h)) programas.Add(h.Clave);
+            }
+            var estilos = new HashSet<string>(EstilosWindhawkActivos);
+            if (Windhawk.TieneCli)
+                try { estilos.UnionWith(await Windhawk.EstilosActivosAsync()); }
+                catch (Exception ex) { Registrar("Estilos activos: " + ex.Message); }
+            return await Puntos.CrearAsync(nombre, programas, estilos);
         }
         catch (Exception ex)
         {
             Registrar("Punto de restauración: " + ex.Message);
             return null;
         }
+    }
+
+    private static Task? _original;
+
+    /// <summary>
+    /// Guarda el punto "Original" (cómo estaba el equipo antes de WolfCore) si aún no existe. Se llama antes de cualquier
+    /// botón que cambie algo (Aplicar ahora en Windows, cursores, terminal, estilos, skins o fondo), no solo con
+    /// "Aplicar todo": si no, el punto original se guardaba ya con esos cambios hechos y no servía para volver atrás.
+    /// </summary>
+    public static Task AsegurarOriginalAsync()
+    {
+        if (ModoCaptura) return Task.CompletedTask;
+        try
+        {
+            if (Puntos.Original is not null) return Task.CompletedTask;
+        }
+        catch (Exception ex)
+        {
+            Registrar("Punto original: " + ex.Message);
+            return Task.CompletedTask;
+        }
+        return _original is { IsCompleted: false } enCurso ? enCurso : _original = CrearPuntoAsync("Original");
     }
 
     /// <summary>
@@ -246,6 +280,7 @@ internal static class Servicios
     {
         try
         {
+            await AsegurarOriginalAsync();
             return await Instalador.InstalarAsync(herramienta, progreso);
         }
         finally

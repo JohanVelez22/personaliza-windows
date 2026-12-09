@@ -308,10 +308,11 @@ internal static class Ui
     {
         var dialogo = new ContentDialog
         {
-            Title = titulo,
-            Content = mensaje,
-            PrimaryButtonText = aceptar,
-            CloseButtonText = "Cancelar",
+            // Los diálogos no están dentro de la página, así que la traducción automática de la pantalla no los alcanza.
+            Title = Idiomas.T(titulo),
+            Content = new TextBlock { Text = Idiomas.T(mensaje), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = Idiomas.T(aceptar),
+            CloseButtonText = Idiomas.T("Cancelar"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = raiz,
             RequestedTheme = TemaActual, // los diálogos no heredan el tema de la ventana: irían con el de Windows
@@ -325,9 +326,9 @@ internal static class Ui
     {
         var dialogo = new ContentDialog
         {
-            Title = titulo,
-            Content = new TextBlock { Text = mensaje, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "Entendido",
+            Title = Idiomas.T(titulo),
+            Content = new TextBlock { Text = Idiomas.T(mensaje), TextWrapping = TextWrapping.Wrap },
+            CloseButtonText = Idiomas.T("Entendido"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = raiz,
             RequestedTheme = TemaActual, // los diálogos no heredan el tema de la ventana: irían con el de Windows

@@ -109,6 +109,7 @@ public sealed partial class CursoresPagina : Page
         t.Estado.Text = "Descargando…";
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             var r = await Servicios.Cursores.InstalarAsync(p, Servicios.TamanoCursores, new Progress<double>(v => t.Barra.Value = v));
             t.Estado.Text = r.Exito ? string.Empty : "No se pudo: " + r.Mensaje;
             Informar(r);
@@ -150,6 +151,7 @@ public sealed partial class CursoresPagina : Page
         }
         if (ruta is null) return;
         var tamano = Servicios.TamanoCursores;
+        await Servicios.AsegurarOriginalAsync();
         var r = await Task.Run(() => Servicios.Cursores.Importar(ruta, tamano));
         Informar(r);
     }

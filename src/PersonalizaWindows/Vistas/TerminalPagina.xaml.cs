@@ -107,6 +107,7 @@ public sealed partial class TerminalPagina : Page
             lista.Children.Insert(lista.Children.Count - 1, Ui.Parrafo($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}")));
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             await Servicios.Terminal.AplicarAsync(Servicios.OpcionesTerminal, progreso);
             Servicios.Avisar("Terminal lista. Abre Windows Terminal para verla.");
         }

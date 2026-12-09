@@ -235,6 +235,7 @@ public sealed partial class FondosPagina : Page
     {
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             if (Servicios.Lively.RutaLively() is null)
             {
                 var estado = await Servicios.InstalarAsync(CatalogoHerramientas.Lively);

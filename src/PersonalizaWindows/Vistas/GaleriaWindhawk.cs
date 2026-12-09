@@ -148,6 +148,7 @@ internal sealed class GaleriaWindhawk : StackPanel
         Pintar();
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             if (_activos.Contains(e.Clave))
             {
                 estado.Text = "Quitando…";

@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using PersonalizaWindows.Core.Apariencia;
 using PersonalizaWindows.Core.Equipo;
 using PersonalizaWindows.Core.Fondos;
+using PersonalizaWindows.Core.Localizacion;
 using PersonalizaWindows.Core.Plantillas;
 using PersonalizaWindows.Core.Rainmeter;
 using PersonalizaWindows.Core.Terminal;
@@ -394,10 +395,11 @@ public sealed partial class EstiloPagina : Page
 
         var dialogo = new ContentDialog
         {
-            Title = titulo, Content = new ScrollViewer { Content = panel, MaxHeight = 560 },
-            PrimaryButtonText = "Guardar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Primary, XamlRoot = XamlRoot,
+            Title = Idiomas.T(titulo), Content = new ScrollViewer { Content = panel, MaxHeight = 560 },
+            PrimaryButtonText = Idiomas.T("Guardar"), CloseButtonText = Idiomas.T("Cancelar"), DefaultButton = ContentDialogButton.Primary, XamlRoot = XamlRoot,
             RequestedTheme = Ui.TemaActual,
         };
+        Traduccion.Aplicar(panel); // encabezados de los campos (el diálogo no está dentro de la página)
         PlantillaPropia? resultado = null;
         dialogo.PrimaryButtonClick += (_, e) =>
         {
