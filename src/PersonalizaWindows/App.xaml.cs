@@ -12,6 +12,8 @@ public partial class App : Application
         var argumentos = Environment.GetCommandLineArgs();
         if (argumentos.Contains("--capturas"))
             RequestedTheme = argumentos.Contains("oscuro") ? ApplicationTheme.Dark : ApplicationTheme.Light;
+        else if (ModoGuardado() is { } modo)
+            RequestedTheme = modo; // así diálogos, menús y el vidrio de la ventana nacen ya con el modo del tema elegido
 
         // WebView2 (vistas previas y navegador integrado) guarda sus datos aquí y no junto al .exe,
         // que puede estar en una carpeta sin permiso de escritura.
@@ -30,6 +32,23 @@ public partial class App : Application
         DebugSettings.IsXamlResourceReferenceTracingEnabled = true;
         DebugSettings.XamlResourceReferenceFailed += (_, e) => File.AppendAllText(registro, "Recurso: " + e.Message + Environment.NewLine);
         DebugSettings.BindingFailed += (_, e) => File.AppendAllText(registro, "Binding: " + e.Message + Environment.NewLine);
+    }
+
+    /// <summary>
+    /// Modo claro u oscuro que pide el tema guardado (o el modo elegido en Apariencia). Null: el de Windows.
+    /// Solo se puede fijar antes de cargar los recursos; si luego se cambia de tema, la ventana lo sigue igual.
+    /// </summary>
+    private static ApplicationTheme? ModoGuardado()
+    {
+        var p = Preferencias.Cargar();
+        if (Core.Apariencia.CatalogoTemas.Buscar(p.TemaVisual) is { } tema)
+            return tema.Oscuro ? ApplicationTheme.Dark : ApplicationTheme.Light;
+        return p.Tema switch
+        {
+            TemaApp.Claro => ApplicationTheme.Light,
+            TemaApp.Oscuro => ApplicationTheme.Dark,
+            _ => null,
+        };
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)

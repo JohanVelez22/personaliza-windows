@@ -99,22 +99,34 @@ public sealed partial class WidgetsPagina : Page
         return tarjeta;
     }
 
-    /// <summary>Captura del autor; si no publicó una, botón para ver su página aquí dentro.</summary>
-    private static FrameworkElement VistaPrevia(SkinRainmeter skin)
+    /// <summary>
+    /// Captura del autor. Si no publicó una, o no carga (sin internet, enlace caído), queda una tarjeta con el nombre
+    /// y un botón para ver sus capturas en su página, aquí dentro.
+    /// </summary>
+    internal static FrameworkElement VistaPrevia(SkinRainmeter skin, double alto = 150)
     {
+        var (desde, hasta) = ColoresEstilo(skin.Estilo);
+        var alternativa = Ui.SinVista(skin.Nombre, "\uE7F4", desde, hasta, () => VentanaNavegador.Abrir(skin.Nombre, skin.Pagina)); // TVMonitor
+        FrameworkElement contenido = alternativa;
         if (skin.VistaPrevia is { } url)
         {
-            var marco = Ui.Marco(Ui.ImagenWeb(url, 560), 150);
-            marco.Margin = new Thickness(0, 0, 0, 6);
-            ToolTipService.SetToolTip(marco, new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(url), MaxWidth = 900 });
-            return marco;
+            contenido = Ui.ConAlternativa(Ui.ImagenWeb(url, 560), alternativa);
+            ToolTipService.SetToolTip(contenido, new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(url), MaxWidth = 900 });
         }
-        var ver = new Button { Content = "Ver capturas en su página", HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        ver.Click += (_, _) => VentanaNavegador.Abrir(skin.Nombre, skin.Pagina);
-        var vacio = Ui.Marco(ver, 150);
-        vacio.Margin = new Thickness(0, 0, 0, 6);
-        return vacio;
+        var marco = Ui.Marco(contenido, alto);
+        marco.Margin = new Thickness(0, 0, 0, 6);
+        return marco;
     }
+
+    /// <summary>Degradado de la tarjeta sin captura, según el tipo de usuario de la skin.</summary>
+    private static (string, string) ColoresEstilo(string estilo) => estilo switch
+    {
+        "Gamer / Neón" => ("#3A0066", "#00334D"),
+        "Productivo" => ("#0F3A6B", "#1F5F8B"),
+        "Minimalista" => ("#1F1F1F", "#3A3A3A"),
+        "Estilo macOS" => ("#3B5BA5", "#7A5BA5"),
+        _ => ("#2B3A55", "#5A3D7A"),
+    };
 
     /// <summary>Instala Rainmeter si falta y luego la skin. Devuelve el texto para mostrar.</summary>
     internal static async Task<string> InstalarSkinAsync(SkinRainmeter skin, IProgress<double>? progreso)

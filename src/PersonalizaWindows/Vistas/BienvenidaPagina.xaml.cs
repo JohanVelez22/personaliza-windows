@@ -71,7 +71,7 @@ public sealed partial class BienvenidaPagina : Page
             Grid.SetRow(fila, i / 2);
             Grid.SetColumn(fila, i % 2);
             fila.Children.Add(new FontIcon { Glyph = icono, FontSize = 18, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0),
-                Foreground = (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"] });
+                Foreground = Ui.Pincel("AccentTextFillColorPrimaryBrush") });
             var textos = new StackPanel { MaxWidth = 300 };
             textos.Children.Add(new TextBlock { Text = titulo, FontSize = 12, Opacity = 0.75 });
             textos.Children.Add(new TextBlock { Text = valor, TextWrapping = TextWrapping.Wrap });
@@ -94,9 +94,9 @@ public sealed partial class BienvenidaPagina : Page
         var veredicto = new Grid { ColumnSpacing = 16, Padding = new Thickness(16), CornerRadius = new CornerRadius(8) };
         // Tarjeta con los colores del tema de la app (así no sale una tarjeta blanca en modo oscuro);
         // el tema sugerido se ve en una franja con su degradado a la izquierda.
-        veredicto.Background = (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"];
+        Ui.SegunTema(veredicto, v => v.Background = Ui.Pincel("CardBackgroundFillColorDefaultBrush"));
         veredicto.BorderBrush = tema is not null ? Ui.Degradado(tema.Degradado[0], tema.Degradado[^1])
-            : (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"];
+            : Ui.Pincel("AccentFillColorDefaultBrush");
         veredicto.BorderThickness = new Thickness(4, 0, 0, 0);
         Brush? textoVeredicto = null;
         veredicto.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

@@ -123,13 +123,13 @@ public sealed partial class EstiloPagina : Page
             var img = f.Tipo == TipoFondo.Generativo
                 ? Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "VistasPrevias", "fondos", f.Clave + ".jpg"), 480)
                 : Ui.ImagenWeb(f.UrlPortada!, 480);
-            vistas.Children.Add(Pieza($"Fondo: {f.Nombre}", img));
+            vistas.Children.Add(Pieza($"Fondo: {f.Nombre}", Ui.ConAlternativa(img, Ui.SinVista(f.Nombre, "\uE91B"))));
         }
         foreach (var s in p.Skins.Select(CatalogoSkins.Buscar))
         {
             UIElement contenido = s.VistaPrevia is { } url
-                ? Ui.ImagenWeb(url, 480)
-                : new TextBlock { Text = s.Nombre, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+                ? Ui.ConAlternativa(Ui.ImagenWeb(url, 480), Ui.SinVista(s.Nombre, "\uE7F4"))
+                : Ui.SinVista(s.Nombre, "\uE7F4");
             vistas.Children.Add(Pieza($"Widgets: {s.Nombre}", contenido));
         }
         _detalle.Children.Add(new ScrollViewer
@@ -379,7 +379,7 @@ public sealed partial class EstiloPagina : Page
         foreach (var t in CatalogoTemas.Todos) temas.Items.Add(new ComboBoxItem { Content = t.Nombre, Tag = t.Clave });
         temas.SelectedIndex = Math.Max(0, CatalogoTemas.Todos.ToList().FindIndex(t => t.Clave == p.TemaApp) + 1);
 
-        var error = new TextBlock { Foreground = (Brush)Application.Current.Resources["SystemFillColorCriticalBrush"], TextWrapping = TextWrapping.Wrap };
+        var error = Ui.SegunTema(new TextBlock { TextWrapping = TextWrapping.Wrap }, t => t.Foreground = Ui.Pincel("SystemFillColorCriticalBrush"));
         var colores = new StackPanel { Spacing = 8 };
         colores.Children.Add(extremo);
         colores.Children.Add(selector);
@@ -396,6 +396,7 @@ public sealed partial class EstiloPagina : Page
         {
             Title = titulo, Content = new ScrollViewer { Content = panel, MaxHeight = 560 },
             PrimaryButtonText = "Guardar", CloseButtonText = "Cancelar", DefaultButton = ContentDialogButton.Primary, XamlRoot = XamlRoot,
+            RequestedTheme = Ui.TemaActual,
         };
         PlantillaPropia? resultado = null;
         dialogo.PrimaryButtonClick += (_, e) =>
