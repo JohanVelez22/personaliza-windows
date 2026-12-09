@@ -1,0 +1,69 @@
+13:05:23.683 oscuro Inicio · preferencias: {"Tema":0,"Fondo":0,"TemaVisual":"wolfcore","TemaSiguePlantilla":true,"Intensidad":0.85,"Idioma":null}
+13:05:23.710 oscuro Tema aplicado
+13:05:28.615 oscuro Plantilla
+13:05:28.620 oscuro Intro
+13:05:32.522 oscuro Paso 1
+13:05:40.948 oscuro Paso 2
+13:05:45.663 oscuro Paso 3
+13:05:51.176 oscuro Paso 4
+13:05:58.329 oscuro Paso 5
+13:06:05.334 oscuro Paso 6
+13:06:13.164 oscuro Paso 7
+13:06:20.972 oscuro Paso 8
+13:06:27.992 oscuro Paso 9
+13:06:34.203 oscuro Paso 10
+13:06:53.160 oscuro Apariencia
+13:08:19.651 oscuro Tema wolfcore
+13:08:24.091 oscuro Tema catppuccin
+13:08:28.504 oscuro Tema tokyo-night
+13:08:32.894 oscuro Tema dracula
+13:08:37.276 oscuro Tema nord
+13:08:41.666 oscuro Tema gruvbox
+13:08:46.040 oscuro Tema rose-pine
+13:08:50.436 oscuro Tema one-dark
+13:08:54.811 oscuro Tema solarized
+13:09:23.830 oscuro Tema github-claro
+13:09:52.792 oscuro Tema gamer
+13:09:57.228 oscuro Tema programador
+13:10:01.644 oscuro Tema hacker
+13:10:06.019 oscuro Tema estudiante
+13:10:34.973 oscuro Tema productivo
+13:11:04.653 oscuro Tema minimalista
+13:11:09.092 oscuro Tema macos
+13:11:39.955 oscuro Tema creativo
+13:11:44.405 oscuro Tema anime
+13:12:13.355 oscuro Tema sistema
+13:12:18.646 claro Inicio · preferencias: {"Tema":0,"Fondo":0,"TemaVisual":"wolfcore","TemaSiguePlantilla":true,"Intensidad":0.85,"Idioma":"es"}
+13:12:18.680 claro Tema aplicado
+13:12:22.681 claro Plantilla
+13:12:22.702 claro Paso 1
+13:12:28.800 claro Paso 2
+13:12:31.932 claro Paso 3
+13:12:35.030 claro Paso 4
+13:12:38.164 claro Paso 5
+13:12:41.254 claro Paso 6
+13:12:44.383 claro Paso 7
+13:12:47.488 claro Paso 8
+13:12:50.611 claro Paso 9
+13:12:53.699 claro Paso 10
+13:13:11.872 claro Apariencia
+13:13:14.984 claro Tema wolfcore
+13:13:43.941 claro Tema catppuccin
+13:14:12.869 claro Tema tokyo-night
+13:14:41.819 claro Tema dracula
+13:15:12.111 claro Tema nord
+13:15:41.050 claro Tema gruvbox
+13:16:09.979 claro Tema rose-pine
+13:16:38.921 claro Tema one-dark
+13:17:07.878 claro Tema solarized
+13:17:12.317 claro Tema github-claro
+13:17:16.711 claro Tema gamer
+13:17:45.626 claro Tema programador
+13:18:14.625 claro Tema hacker
+13:18:43.508 claro Tema estudiante
+13:18:47.920 claro Tema productivo
+13:18:52.312 claro Tema minimalista
+13:19:21.235 claro Tema macos
+13:19:25.664 claro Tema creativo
+13:19:54.601 claro Tema anime
+13:19:59.029 claro Tema sistema
