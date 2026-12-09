@@ -103,6 +103,14 @@ public static class Idiomas
         ["Importar…"] = ["Import…", "Importar…", "Importer…", "Importieren…"],
         ["Exportar…"] = ["Export…", "Exportar…", "Exporter…", "Exportieren…"],
 
+        // Ficha del equipo (paso 1)
+        ["Procesador"] = ["Processor", "Processador", "Processeur", "Prozessor"],
+        ["Memoria"] = ["Memory", "Memória", "Mémoire", "Arbeitsspeicher"],
+        ["Gráfica"] = ["Graphics", "Placa de vídeo", "Carte graphique", "Grafikkarte"],
+        ["Pantalla"] = ["Display", "Tela", "Écran", "Bildschirm"],
+        ["Disco del sistema"] = ["System drive", "Disco do sistema", "Disque système", "Systemlaufwerk"],
+        ["Virtualización"] = ["Virtualization", "Virtualização", "Virtualisation", "Virtualisierung"],
+
         // Botones y estados comunes
         ["Abrir"] = ["Open", "Abrir", "Ouvrir", "Öffnen"],
         ["Aceptar"] = ["OK", "OK", "OK", "OK"],
