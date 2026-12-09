@@ -128,9 +128,16 @@ internal sealed class GaleriaWindhawk : StackPanel
         _estadoCli.Text = "Descargando Windhawk…";
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             var r = await Servicios.Windhawk.InstalarWindhawkAsync(new Progress<double>(p => _barraCli.Value = p));
             Servicios.Avisar(r.Mensaje);
             if (!r.Exito) _estadoCli.Text = r.Mensaje;
+        }
+        catch (Exception ex)
+        {
+            // Sin esto, un fallo de red dejaba el texto en "Descargando Windhawk…" para siempre.
+            _estadoCli.Text = "No se pudo instalar Windhawk: " + ex.Message;
+            Servicios.Registrar("Windhawk: " + ex);
         }
         finally
         {

@@ -61,6 +61,13 @@ public sealed partial class MainWindow
                 await GuardarAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}.png"));
                 if (oscuro) await CapturarDesplazandoAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}"));
             }
+            // Un paso saltado se ve distinto de uno hecho en la barra de la izquierda (guion en vez de ✓).
+            Anotar("Paso saltado");
+            _asistente.Ir(3);
+            await Task.Delay(1500);
+            _asistente.Saltar();
+            await Task.Delay(2500);
+            await GuardarAsync(Path.Combine(carpeta, $"{tema}-paso-saltado.png"));
             MostrarProgramas();
             await Task.Delay(15000); // winget tarda en responder por cada programa
             await GuardarAsync(Path.Combine(carpeta, $"{tema}-mis-programas.png"));
