@@ -110,7 +110,7 @@ jobs:
           Start-Sleep -Seconds 2
 
           # 3) Recorrer todas las pantallas (XAML, recursos e imágenes salen del .exe extraído).
-          $p = Start-Process $exe -ArgumentList '--capturas', "`"$salida`"", '--tema', 'oscuro' -PassThru
+          $p = Start-Process $exe -ArgumentList '--capturas', "`"$salida`"", '--tema', 'oscuro', '--basico' -PassThru
           if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "El modo capturas no terminó" }
           "Capturas -> código $($p.ExitCode)"
           Get-ChildItem $salida

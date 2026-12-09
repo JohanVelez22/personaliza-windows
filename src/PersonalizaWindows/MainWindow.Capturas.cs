@@ -75,6 +75,8 @@ public sealed partial class MainWindow
             MostrarApariencia();
             await Task.Delay(3000);
             await GuardarAsync(Path.Combine(carpeta, $"{tema}-apariencia.png"));
+            // --basico: solo los pasos, Mis programas y Apariencia (la prueba del .exe único tiene 5 minutos).
+            if (Servicios.Opcion("--basico")) { Anotar("Fin básico"); return; }
 
             // Otros temas y otros tamaños de ventana (portátil pequeño y pantalla grande).
             if (oscuro)
