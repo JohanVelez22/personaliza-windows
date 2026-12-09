@@ -105,6 +105,7 @@ public sealed partial class MainWindow
     internal async Task InstalarRmskinAsync(string ruta, bool incluirPlugins = false)
     {
         MostrarAviso("Instalando skin…", Path.GetFileName(ruta), InfoBarSeverity.Informational);
+        await Servicios.AsegurarOriginalAsync();
         if (!await WidgetsPagina.AsegurarRainmeterAsync())
         {
             MostrarAviso("No se pudo instalar Rainmeter", "Revisa el paso Widgets.", InfoBarSeverity.Error);

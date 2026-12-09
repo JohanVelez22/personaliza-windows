@@ -58,7 +58,7 @@ internal sealed class GaleriaWindhawk : StackPanel
         {
             var imagen = Ui.ImagenWeb(new Uri(vista), 560);
             imagen.Stretch = Stretch.UniformToFill;
-            panel.Children.Add(Ui.Marco(imagen, 140));
+            panel.Children.Add(Ui.Marco(Ui.ConAlternativa(imagen, Ui.SinVista(e.Nombre, "\uE737")), 140)); // Ventana
         }
         var titulo = Ui.Subtitulo(e.Nombre);
         titulo.Margin = new Thickness(0, 4, 0, 0);
@@ -128,9 +128,16 @@ internal sealed class GaleriaWindhawk : StackPanel
         _estadoCli.Text = "Descargando Windhawk…";
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             var r = await Servicios.Windhawk.InstalarWindhawkAsync(new Progress<double>(p => _barraCli.Value = p));
             Servicios.Avisar(r.Mensaje);
             if (!r.Exito) _estadoCli.Text = r.Mensaje;
+        }
+        catch (Exception ex)
+        {
+            // Sin esto, un fallo de red dejaba el texto en "Descargando Windhawk…" para siempre.
+            _estadoCli.Text = "No se pudo instalar Windhawk: " + ex.Message;
+            Servicios.Registrar("Windhawk: " + ex);
         }
         finally
         {
@@ -148,6 +155,7 @@ internal sealed class GaleriaWindhawk : StackPanel
         Pintar();
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             if (_activos.Contains(e.Clave))
             {
                 estado.Text = "Quitando…";

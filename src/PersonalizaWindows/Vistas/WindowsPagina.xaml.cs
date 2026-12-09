@@ -69,6 +69,7 @@ public sealed partial class WindowsPagina : Page
     /// <summary>Aplica los ajustes de registro y, si se pidió, instala TranslucentTB.</summary>
     internal static async Task<string> AplicarAsync()
     {
+        await Servicios.AsegurarOriginalAsync();
         try
         {
             Servicios.Windows.Aplicar(Servicios.OpcionesWindows);

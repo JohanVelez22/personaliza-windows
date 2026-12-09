@@ -37,6 +37,7 @@ public sealed partial class MainWindow : Window
         {
             AjustarBotonesVentana();
             if (_temaVisual is null) PintarAcentoDelSistema(); // con el acento de Windows, los tonos cambian con el modo
+            PintarEstadosPasos(); // los títulos de los pasos llevan colores puestos desde el código
         };
 
         foreach (var paso in _asistente.Pasos)
@@ -52,7 +53,7 @@ public sealed partial class MainWindow : Window
                 var t = DispatcherQueue.CreateTimer();
                 t.Interval = TimeSpan.FromMilliseconds(1200);
                 t.IsRepeating = false;
-                t.Tick += (_, _) => Traduccion.Aplicar(pagina);
+                t.Tick += (_, _) => { if (pagina.IsLoaded) Traduccion.Aplicar(pagina); };
                 t.Start();
             };
         };
@@ -73,7 +74,13 @@ public sealed partial class MainWindow : Window
             string.IsNullOrEmpty(TextoEstado.Text) ? null : TextoEstado.Text));
 
         // Si el usuario cambia el color de acento de Windows con la app abierta, el tema "Acento de Windows" lo sigue.
-        _ajustesUi.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() => { if (_temaVisual is null) PintarAcentoDelSistema(); });
+        // Igual con el modo claro/oscuro de Windows cuando la app está en "Como Windows".
+        _ajustesUi.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_temaVisual is not null) return;
+            if (_preferencias.Tema == TemaApp.Sistema && !Servicios.ModoCaptura) AplicarTema(TemaApp.Sistema);
+            PintarAcentoDelSistema();
+        });
 
         VigilarDescargas();
         MostrarPasoActual();
@@ -322,6 +329,14 @@ public sealed partial class MainWindow : Window
         ("HyperlinkButtonForeground", Papel.TextoAcento), ("HyperlinkButtonForegroundPointerOver", Papel.TextoAcento), ("HyperlinkButtonForegroundPressed", Papel.TextoAcento),
     ];
 
+    private static readonly HashSet<string> ClavesAcento = RecursosAcento.Select(r => r.Clave).ToHashSet();
+
+    /// <summary>Recursos que la app reemplaza por pinceles propios (iguales en claro y oscuro).</summary>
+    internal static bool EsRecursoAcento(string clave) => ClavesAcento.Contains(clave);
+
+    /// <summary>Claro u oscuro, tal como se ve la ventana ahora.</summary>
+    internal ElementTheme TemaActual => Raiz.ActualTheme;
+
     private static readonly Dictionary<Papel, SolidColorBrush> Pinceles = Enum.GetValues<Papel>().ToDictionary(p => p, _ => new SolidColorBrush());
 
     /// <summary>Pone los pinceles en los recursos de la app. Debe llamarse antes de crear cualquier control.</summary>
@@ -396,6 +411,7 @@ public sealed partial class MainWindow : Window
         Raiz.RequestedTheme = Raiz.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark;
         Raiz.RequestedTheme = actual;
         AjustarBotonesVentana();
+        PintarEstadosPasos();
 
         if (guardar)
         {
@@ -412,9 +428,18 @@ public sealed partial class MainWindow : Window
         {
             TemaApp.Claro => ElementTheme.Light,
             TemaApp.Oscuro => ElementTheme.Dark,
-            _ => ElementTheme.Default,
+            // No vale ElementTheme.Default: ese es el modo con el que arrancó la app (App lo fija con el tema guardado),
+            // no el de Windows. Al pasar de un tema oscuro a "Como Windows" con Windows claro, la app se quedaba oscura.
+            _ => ModoWindows(),
         };
         AjustarBotonesVentana();
+    }
+
+    /// <summary>Modo claro u oscuro de Windows para las apps (el fondo es negro en modo oscuro).</summary>
+    private ElementTheme ModoWindows()
+    {
+        var fondo = _ajustesUi.GetColorValue(global::Windows.UI.ViewManagement.UIColorType.Background);
+        return fondo.R + fondo.G + fondo.B < 3 * 128 ? ElementTheme.Dark : ElementTheme.Light;
     }
 
     private void AplicarFondo(FondoVentana fondo)
@@ -460,13 +485,15 @@ public sealed partial class MainWindow : Window
     private void PintarEstadosPasos()
     {
         var recursos = Application.Current.Resources;
-        Brush Pincel(string clave) => (Brush)recursos[clave];
+        static Brush Pincel(string clave) => Ui.Pincel(clave); // del modo que se ve, no del de Windows
         foreach (var fila in ListaPasos.Items.OfType<StackPanel>())
         {
             if (fila.Tag is not PasoAsistente paso || fila.Children[0] is not Border circulo) continue;
             var indice = paso.Numero - 1;
             var actual = indice == _asistente.Indice;
             var hecho = !actual && _pasosHechos.Contains(indice);
+            // Un paso saltado no se aplica en el Resumen: no lleva la marca verde de "hecho", sino un guion.
+            var saltado = hecho && _asistente.Saltados.Contains(paso.Numero);
             var titulo = (TextBlock)fila.Children[1];
             if (actual)
             {
@@ -476,6 +503,20 @@ public sealed partial class MainWindow : Window
                 titulo.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
                 titulo.Foreground = Pincel("TextFillColorPrimaryBrush");
             }
+            else if (saltado)
+            {
+                circulo.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+                circulo.BorderBrush = Pincel("ControlStrongStrokeColorDefaultBrush");
+                circulo.BorderThickness = new Thickness(1.5);
+                circulo.Child = new FontIcon
+                {
+                    Glyph = "\uE738", FontSize = 12, // Remove (guion)
+                    Foreground = Pincel("TextFillColorSecondaryBrush"),
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                };
+                titulo.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+                titulo.Foreground = Pincel("TextFillColorSecondaryBrush");
+            }
             else if (hecho)
             {
                 circulo.Background = Pincel("SystemFillColorSuccessBrush");
@@ -483,7 +524,8 @@ public sealed partial class MainWindow : Window
                 circulo.Child = new FontIcon
                 {
                     Glyph = "\uE73E", FontSize = 14, // CheckMark
-                    Foreground = Pincel("TextOnAccentFillColorPrimaryBrush"),
+                    // El verde de "correcto" es oscuro en modo claro y claro en modo oscuro: no depende del acento del tema.
+                    Foreground = new SolidColorBrush(TemaActual == ElementTheme.Dark ? Microsoft.UI.Colors.Black : Microsoft.UI.Colors.White),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
                 };
                 titulo.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
@@ -502,7 +544,7 @@ public sealed partial class MainWindow : Window
                 titulo.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
                 titulo.Foreground = Pincel("TextFillColorSecondaryBrush");
             }
-            var estado = actual ? "paso actual" : hecho ? "hecho" : "pendiente";
+            var estado = actual ? "paso actual" : saltado ? "saltado" : hecho ? "hecho" : "pendiente";
             AutomationPropertiesHelper.Nombre(fila, $"Paso {paso.Numero}: {paso.Titulo}, {estado}");
         }
     }

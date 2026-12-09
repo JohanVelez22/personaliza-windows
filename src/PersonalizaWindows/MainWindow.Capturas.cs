@@ -22,7 +22,7 @@ public sealed partial class MainWindow
             Anotar("Inicio · preferencias: " + System.Text.Json.JsonSerializer.Serialize(_preferencias));
             // La captura no incluye el efecto Mica: se usa el fondo sólido del tema.
             AplicarTema(oscuro ? TemaApp.Oscuro : TemaApp.Claro);
-            Raiz.Background = (Brush)Application.Current.Resources["SolidBackgroundFillColorBaseBrush"];
+            FondoCaptura();
             var tema = oscuro ? "oscuro" : "claro";
 
             Anotar("Tema aplicado");
@@ -51,6 +51,8 @@ public sealed partial class MainWindow
             Servicios.FondoElegido = Core.Plantillas.CatalogoPlantillas.Aplicar(plantilla, Servicios.OpcionesTerminal,
                 Servicios.OpcionesWindows, Servicios.SkinsElegidas, Servicios.OpcionesAvanzadas);
             AplicarTemaVisual(Core.Apariencia.CatalogoTemas.ParaPlantilla(plantilla.Nombre)?.Clave, guardar: false);
+            FondoCaptura();
+            if (Servicios.Opcion("--temas")) { await CapturarTemasAsync(carpeta, oscuro, Anotar); return; }
             for (var i = 0; i < _asistente.Pasos.Count; i++)
             {
                 Anotar($"Paso {i + 1}");
@@ -59,6 +61,13 @@ public sealed partial class MainWindow
                 await GuardarAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}.png"));
                 if (oscuro) await CapturarDesplazandoAsync(Path.Combine(carpeta, $"{tema}-paso-{i + 1}"));
             }
+            // Un paso saltado se ve distinto de uno hecho en la barra de la izquierda (guion en vez de ✓).
+            Anotar("Paso saltado");
+            _asistente.Ir(3);
+            await Task.Delay(1500);
+            _asistente.Saltar();
+            await Task.Delay(2500);
+            await GuardarAsync(Path.Combine(carpeta, $"{tema}-paso-saltado.png"));
             MostrarProgramas();
             await Task.Delay(15000); // winget tarda en responder por cada programa
             await GuardarAsync(Path.Combine(carpeta, $"{tema}-mis-programas.png"));
@@ -66,6 +75,8 @@ public sealed partial class MainWindow
             MostrarApariencia();
             await Task.Delay(3000);
             await GuardarAsync(Path.Combine(carpeta, $"{tema}-apariencia.png"));
+            // --basico: solo los pasos, Mis programas y Apariencia (la prueba del .exe único tiene 5 minutos).
+            if (Servicios.Opcion("--basico")) { Anotar("Fin básico"); return; }
 
             // Otros temas y otros tamaños de ventana (portátil pequeño y pantalla grande).
             if (oscuro)
@@ -73,6 +84,7 @@ public sealed partial class MainWindow
                 foreach (var clave in new[] { "catppuccin", "hacker", "wolfcore" })
                 {
                     AplicarTemaVisual(clave, guardar: false);
+                    FondoCaptura();
                     _asistente.Ir(1);
                     await Task.Delay(2500);
                     await GuardarAsync(Path.Combine(carpeta, $"tema-{clave}.png"));
@@ -119,6 +131,7 @@ public sealed partial class MainWindow
                 }
                 ElegirIdioma("es");
             }
+            await CapturarTemasAsync(carpeta, oscuro, Anotar);
         }
         catch (Exception ex)
         {
@@ -129,6 +142,50 @@ public sealed partial class MainWindow
             Application.Current.Exit();
         }
     }
+
+    /// <summary>
+    /// Los 19 temas con Windows en el modo contrario (la app arranca oscura y el tema es claro, o al revés):
+    /// así se ve si algún texto o fondo se queda con el color del modo de Windows en vez del tema.
+    /// Se cambia el tema estando en Apariencia (como lo hace el usuario) y luego se recorren varios pasos.
+    /// </summary>
+    private async Task CapturarTemasAsync(string carpeta, bool oscuro, Action<string> anotar)
+    {
+        var dir = Path.Combine(carpeta, "temas");
+        Directory.CreateDirectory(dir);
+        var modo = oscuro ? "win-oscuro" : "win-claro";
+        AjustarBarraPasos(1300); // con los títulos de los pasos a la vista (en el servidor la ventana es estrecha)
+        // Con Windows oscuro interesan sobre todo los temas claros, y al revés; el resto basta con una pantalla.
+        foreach (var tema in Core.Apariencia.CatalogoTemas.Todos.Append(null))
+        {
+            var clave = tema?.Clave ?? Core.Apariencia.CatalogoTemas.ClaveSistema;
+            anotar("Tema " + clave);
+            MostrarApariencia();
+            await Task.Delay(1200);
+            AplicarTemaVisual(clave, guardar: false);
+            FondoCaptura();
+            await Task.Delay(1200);
+            await GuardarAsync(Path.Combine(dir, $"{modo}-{clave}-apariencia.png"));
+            var contrario = tema is not null && tema.Oscuro != oscuro;
+            foreach (var paso in contrario ? new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 } : new[] { 1 })
+            {
+                if (paso >= _asistente.Pasos.Count) continue;
+                _asistente.Ir(paso);
+                await Task.Delay(paso == 3 || paso == 4 ? 3500 : 1800);
+                await GuardarAsync(Path.Combine(dir, $"{modo}-{clave}-paso-{paso + 1}.png"));
+            }
+            if (contrario)
+            {
+                MostrarProgramas();
+                await Task.Delay(4000);
+                await GuardarAsync(Path.Combine(dir, $"{modo}-{clave}-mis-programas.png"));
+            }
+        }
+        AjustarBarraPasos(Raiz.ActualWidth);
+    }
+
+    /// <summary>La captura no incluye el efecto Mica: debajo se pone un fondo sólido del modo que tenga la app en ese momento.</summary>
+    private void FondoCaptura() => Raiz.Background = new SolidColorBrush(Raiz.ActualTheme == ElementTheme.Dark
+        ? Windows.UI.Color.FromArgb(255, 0x20, 0x20, 0x20) : Windows.UI.Color.FromArgb(255, 0xF3, 0xF3, 0xF3));
 
     /// <summary>Baja por la página del paso y guarda una imagen por pantalla (hasta 6), para ver las secciones de abajo.</summary>
     private async Task CapturarDesplazandoAsync(string prefijo)

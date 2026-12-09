@@ -123,20 +123,18 @@ public sealed partial class AparienciaPagina : Page
         var nombre = t?.Nombre ?? "Acento de Windows";
         var descripcion = t?.Descripcion ?? "Usa tu color de acento y el modo de Windows, sin degradado.";
 
-        Brush fondo = t is null
-            ? (Brush)Application.Current.Resources["CardBackgroundFillColorDefaultBrush"]
-            : Degradado(t);
+        Brush? fondo = t is null ? null : Degradado(t);
         var textoColor = t is null ? null : new SolidColorBrush(t.Oscuro ? Colors.White : Windows.UI.Color.FromArgb(255, 0x1A, 0x1A, 0x1A));
 
         var muestra = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         var boton = new Border
         {
             CornerRadius = new CornerRadius(4), Padding = new Thickness(10, 3, 10, 3),
-            Background = t is null ? (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"] : new SolidColorBrush(Ui.Color(t.Relleno.Hex)),
+            Background = t is null ? Ui.Pincel("AccentFillColorDefaultBrush") : new SolidColorBrush(Ui.Color(t.Relleno.Hex)),
             Child = new TextBlock
             {
                 Text = "Aceptar", FontSize = 12,
-                Foreground = t is null ? (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"] : new SolidColorBrush(Ui.Color(t.TextoRelleno.Hex)),
+                Foreground = t is null ? Ui.Pincel("TextOnAccentFillColorPrimaryBrush") : new SolidColorBrush(Ui.Color(t.TextoRelleno.Hex)),
             },
         };
         muestra.Children.Add(boton);
@@ -146,11 +144,11 @@ public sealed partial class AparienciaPagina : Page
         var vidrio = new Border
         {
             Margin = new Thickness(12, 12, 12, 0), Padding = new Thickness(10), CornerRadius = new CornerRadius(6), Height = 52,
-            Background = t is null
-                ? (Brush)Application.Current.Resources["LayerFillColorDefaultBrush"]
+            Background = t is null ? null
                 : new SolidColorBrush(t.Oscuro ? Windows.UI.Color.FromArgb(90, 0, 0, 0) : Windows.UI.Color.FromArgb(150, 255, 255, 255)),
             Child = muestra,
         };
+        if (t is null) Ui.SegunTema(vidrio, v => v.Background = Ui.Pincel("LayerFillColorDefaultBrush"));
 
         var textos = new StackPanel { Margin = new Thickness(12, 8, 12, 10), Spacing = 2 };
         var titulo = new TextBlock { Text = nombre, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
@@ -168,6 +166,7 @@ public sealed partial class AparienciaPagina : Page
             CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(2),
             BorderBrush = new SolidColorBrush(Colors.Transparent), Background = fondo, Child = contenido,
         };
+        if (t is null) Ui.SegunTema(tarjeta, b => b.Background = Ui.Pincel("CardBackgroundFillColorDefaultBrush"));
         ToolTipService.SetToolTip(tarjeta, descripcion);
 
         // Botón invisible encima: así la tarjeta se puede elegir con teclado (Tab + Enter) y lectores de pantalla.
@@ -189,7 +188,7 @@ public sealed partial class AparienciaPagina : Page
 
     private void Marcar(string clave)
     {
-        var acento = (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"];
+        var acento = Ui.Pincel("AccentFillColorDefaultBrush");
         foreach (var (c, tarjeta) in _tarjetas)
             tarjeta.BorderBrush = string.Equals(c, clave, StringComparison.OrdinalIgnoreCase) ? acento : new SolidColorBrush(Colors.Transparent);
         var conColores = CatalogoTemas.Buscar(clave) is not null;

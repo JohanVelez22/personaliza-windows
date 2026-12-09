@@ -47,3 +47,22 @@ elementary flyinghyrax/Elementary
 meenimal stenakis/Meenimal-for-Rainmeter
 modernclocks nstechbytes/ModernClocks
 LISTA
+
+# Skins sin imagen en el README: imágenes del repositorio (sin iconos), de su wiki y copias en archive.org de enlaces caídos.
+while read -r clave repo; do
+  rama=$(gh api "repos/$repo" --jq .default_branch) || continue
+  gh api "repos/$repo/git/trees/$rama?recursive=1" --jq '.tree[] | select(.type=="blob") | .path' 2>/dev/null \
+    | grep -iE '\.(png|jpe?g|gif|webp)$' | grep -viE 'icon|glyph|button|arrow|/weather|/fonts?/|cursor|logo|bg|background|/images/[a-z]+/[a-z0-9_-]+\.(png)$' | head -12 \
+    | while read -r ruta; do echo "skin $clave https://raw.githubusercontent.com/$repo/$rama/$(printf '%s' "$ruta" | sed 's/ /%20/g')"; done || true
+  if git clone -q --depth 1 "https://github.com/$repo.wiki.git" "/tmp/wiki-$clave" 2>/dev/null; then
+    grep -rhoE 'https?://[^ )"]+\.(png|jpe?g|gif)' "/tmp/wiki-$clave" | awk '!v[$0]++' | head -6 | while read -r url; do echo "skin $clave $url"; done || true
+  fi
+done <<'LISTA'
+fountain alatsombath/Fountain-of-Colors
+sysdash marcopixel/SysDash
+win10widgets tjmarkham/win10widgets
+elementary flyinghyrax/Elementary
+LISTA
+echo "skin modernclocks https://raw.githubusercontent.com/NSTechBytes/Projects-Templates/main/RainmeterSkins/ModernClocks/Screenshot%20(92).png"
+echo "skin sysdash https://web.archive.org/web/2019id_/http://marcopixel.eu/img/sysDash.png"
+echo "skin fountain https://web.archive.org/web/2016id_/http://orig12.deviantart.net/f9d0/f/2015/114/2/9/fountain_of_colors__music_visualizer___rainmeter__by_alatsombath-d8kxplv.gif"

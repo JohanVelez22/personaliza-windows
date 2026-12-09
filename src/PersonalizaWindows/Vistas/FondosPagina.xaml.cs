@@ -146,7 +146,7 @@ public sealed partial class FondosPagina : Page
         var imagen = f.Tipo == TipoFondo.Generativo
             ? Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "VistasPrevias", "fondos", f.Clave + ".jpg"), 320)
             : Ui.ImagenWeb(f.UrlPortada!, 320);
-        var marco = Ui.Marco(imagen, 118);
+        var marco = Ui.Marco(Ui.ConAlternativa(imagen, Ui.SinVista(f.Nombre, "\uE91B")), 118); // Foto
         marco.Width = 210;
 
         var panel = new StackPanel { Spacing = 4, Width = 210, Tag = f, Margin = new Thickness(0, 0, 0, 6) };
@@ -179,7 +179,7 @@ public sealed partial class FondosPagina : Page
             ? Ui.ImagenLocal(Path.Combine(Servicios.CarpetaAssets, "VistasPrevias", "fondos", f.Clave + ".jpg"), 960)
             : Ui.ImagenWeb(f.UrlPortada!, 960);
         var capa = new Grid();
-        capa.Children.Add(portada);
+        capa.Children.Add(Ui.ConAlternativa(portada, Ui.SinVista(f.Nombre, "\uE91B")));
 
         // En modo capturas solo se usa la imagen fija: WebView2 y el video no salen en las capturas.
         if (!Servicios.ModoCaptura)
@@ -235,6 +235,7 @@ public sealed partial class FondosPagina : Page
     {
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             if (Servicios.Lively.RutaLively() is null)
             {
                 var estado = await Servicios.InstalarAsync(CatalogoHerramientas.Lively);

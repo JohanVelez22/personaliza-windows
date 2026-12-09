@@ -10,6 +10,44 @@ namespace PersonalizaWindows.Vistas;
 /// <summary>Piezas de interfaz que se repiten en varias pantallas.</summary>
 internal static class Ui
 {
+    /// <summary>Claro u oscuro, según lo que se ve ahora en la ventana (no el modo de Windows).</summary>
+    public static ElementTheme TemaActual => Servicios.Ventana?.TemaActual
+        ?? (Application.Current.RequestedTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light);
+
+    /// <summary>
+    /// Pincel de WinUI del modo que se ve en la ventana. <c>Application.Current.Resources[clave]</c> devuelve siempre el del
+    /// modo de Windows: con Windows oscuro y un tema claro daba texto blanco y tarjetas oscuras. Los pinceles de acento
+    /// (propios de la app, iguales en los dos modos) se devuelven tal cual.
+    /// </summary>
+    public static Brush Pincel(string clave)
+    {
+        var recursos = Application.Current.Resources;
+        if (MainWindow.EsRecursoAcento(clave)) return (Brush)recursos[clave];
+        var nombres = TemaActual == ElementTheme.Dark ? new[] { "Dark", "Default" } : new[] { "Light" };
+        return BuscarEnTema(recursos, clave, nombres) as Brush ?? (Brush)recursos[clave];
+    }
+
+    private static object? BuscarEnTema(ResourceDictionary d, string clave, string[] nombres)
+    {
+        foreach (var n in nombres)
+            if (d.ThemeDictionaries.TryGetValue(n, out var t) && t is ResourceDictionary td && td.TryGetValue(clave, out var v)) return v;
+        foreach (var m in d.MergedDictionaries)
+            if (BuscarEnTema(m, clave, nombres) is { } v) return v;
+        return null;
+    }
+
+    /// <summary>
+    /// Aplica <paramref name="pintar"/> ahora y cada vez que el elemento cambia de modo claro/oscuro
+    /// (para colores puestos desde el código, que no se actualizan solos como un {ThemeResource}).
+    /// </summary>
+    public static T SegunTema<T>(T elemento, Action<T> pintar) where T : FrameworkElement
+    {
+        pintar(elemento);
+        elemento.Loaded += (_, _) => pintar(elemento);
+        elemento.ActualThemeChanged += (_, _) => pintar(elemento);
+        return elemento;
+    }
+
     public static TextBlock Titulo(string texto) => new()
     {
         Text = Idiomas.T(texto),
@@ -171,14 +209,56 @@ internal static class Ui
         Source = new BitmapImage(url) { DecodePixelType = DecodePixelType.Logical, DecodePixelWidth = anchoDecodificado },
     };
 
-    /// <summary>Marco con esquinas redondeadas para una vista previa.</summary>
-    public static Border Marco(UIElement contenido, double alto, Brush? fondo = null) => new()
+    /// <summary>
+    /// Pone <paramref name="alternativa"/> debajo de la imagen y la quita cuando la imagen se abre. Si la imagen no carga
+    /// (sin internet, enlace caído, archivo que falta), queda la alternativa en vez de un hueco vacío.
+    /// </summary>
+    public static Grid ConAlternativa(Image imagen, UIElement alternativa)
     {
-        Height = alto,
-        CornerRadius = new CornerRadius(8),
-        Background = fondo ?? (Brush)Application.Current.Resources["CardBackgroundFillColorSecondaryBrush"],
-        Child = contenido,
-    };
+        var capa = new Grid();
+        capa.Children.Add(alternativa);
+        capa.Children.Add(imagen);
+        imagen.ImageOpened += (_, _) => alternativa.Visibility = Visibility.Collapsed;
+        imagen.ImageFailed += (_, e) =>
+        {
+            imagen.Visibility = Visibility.Collapsed;
+            Servicios.Registrar("Vista previa no disponible: " + e.ErrorMessage);
+        };
+        return capa;
+    }
+
+    /// <summary>
+    /// Tarjeta para cuando no hay captura: degradado con un icono y el nombre, y opcionalmente un botón para ver la página
+    /// del autor. Usa colores fijos (texto blanco sobre degradado oscuro) para leerse igual en temas claros y oscuros.
+    /// </summary>
+    public static Grid SinVista(string nombre, string glifo, string desde = "#2B3A55", string hasta = "#5A3D7A", Action? verPagina = null)
+    {
+        var capa = new Grid { Background = Degradado(desde, hasta) };
+        var pila = new StackPanel { Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8) };
+        var blanco = new SolidColorBrush(Microsoft.UI.Colors.White);
+        pila.Children.Add(new FontIcon { Glyph = glifo, FontSize = 28, Foreground = blanco, Opacity = 0.9 });
+        pila.Children.Add(new TextBlock
+        {
+            Text = nombre, Foreground = blanco, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap,
+        });
+        if (verPagina is not null)
+        {
+            var ver = BotonAcento("Ver capturas en su página");
+            ver.HorizontalAlignment = HorizontalAlignment.Center;
+            ver.Click += (_, _) => verPagina();
+            pila.Children.Add(ver);
+        }
+        capa.Children.Add(pila);
+        return capa;
+    }
+
+    /// <summary>Marco con esquinas redondeadas para una vista previa.</summary>
+    public static Border Marco(UIElement contenido, double alto, Brush? fondo = null)
+    {
+        var marco = new Border { Height = alto, CornerRadius = new CornerRadius(8), Background = fondo, Child = contenido };
+        return fondo is null ? SegunTema(marco, m => m.Background = Pincel("CardBackgroundFillColorSecondaryBrush")) : marco;
+    }
 
     /// <summary>Explica en una línea por qué falló un programa externo (mismo formato en toda la app).</summary>
     public static string TextoError(Core.Sistema.ResultadoProceso r) => r.CodigoSalida switch
@@ -208,12 +288,12 @@ internal static class Ui
     {
         CornerRadius = new CornerRadius(4),
         Padding = new Thickness(6, 2, 6, 2),
-        Background = (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"],
+        Background = Pincel("AccentFillColorDefaultBrush"),
         HorizontalAlignment = HorizontalAlignment.Left,
         Child = new TextBlock
         {
             Text = texto, FontSize = 11,
-            Foreground = (Brush)Application.Current.Resources["TextOnAccentFillColorPrimaryBrush"],
+            Foreground = Pincel("TextOnAccentFillColorPrimaryBrush"),
         },
     };
 
@@ -228,12 +308,14 @@ internal static class Ui
     {
         var dialogo = new ContentDialog
         {
-            Title = titulo,
-            Content = mensaje,
-            PrimaryButtonText = aceptar,
-            CloseButtonText = "Cancelar",
+            // Los diálogos no están dentro de la página, así que la traducción automática de la pantalla no los alcanza.
+            Title = Idiomas.T(titulo),
+            Content = new TextBlock { Text = Idiomas.T(mensaje), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = Idiomas.T(aceptar),
+            CloseButtonText = Idiomas.T("Cancelar"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = raiz,
+            RequestedTheme = TemaActual, // los diálogos no heredan el tema de la ventana: irían con el de Windows
             Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"],
         };
         return await dialogo.ShowAsync() == ContentDialogResult.Primary;
@@ -244,11 +326,12 @@ internal static class Ui
     {
         var dialogo = new ContentDialog
         {
-            Title = titulo,
-            Content = new TextBlock { Text = mensaje, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "Entendido",
+            Title = Idiomas.T(titulo),
+            Content = new TextBlock { Text = Idiomas.T(mensaje), TextWrapping = TextWrapping.Wrap },
+            CloseButtonText = Idiomas.T("Entendido"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = raiz,
+            RequestedTheme = TemaActual, // los diálogos no heredan el tema de la ventana: irían con el de Windows
             Style = (Style)Application.Current.Resources["DefaultContentDialogStyle"],
         };
         await dialogo.ShowAsync();

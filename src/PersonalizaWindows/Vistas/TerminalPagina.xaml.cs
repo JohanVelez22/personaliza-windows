@@ -38,7 +38,15 @@ public sealed partial class TerminalPagina : Page
             BorderBrush = new SolidColorBrush(Color.FromArgb(60, 255, 255, 255)),
             Child = _vista,
         };
-        Cuerpo.Children.Add(marco);
+        // Debajo, un "escritorio" oscuro: el acrílico deja ver lo que hay detrás, y en un tema claro de la app se veía
+        // gris claro con el texto blanco encima (ilegible con poca opacidad). Así se ve como en el escritorio real.
+        Cuerpo.Children.Add(new Border
+        {
+            Background = Ui.Degradado("#1B2A4A", "#4A1F5C"),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(14),
+            Child = marco,
+        });
 
         var opciones = new StackPanel { Spacing = 2 };
         opciones.Children.Add(Ui.Interruptor("Windows Terminal (instalar o actualizar)", _o.InstalarWindowsTerminal, v => _o.InstalarWindowsTerminal = v));
@@ -107,6 +115,7 @@ public sealed partial class TerminalPagina : Page
             lista.Children.Insert(lista.Children.Count - 1, Ui.Parrafo($"{(t.Exito ? "✓" : "⚠")} {t.Nombre}: {t.Detalle}")));
         try
         {
+            await Servicios.AsegurarOriginalAsync();
             await Servicios.Terminal.AplicarAsync(Servicios.OpcionesTerminal, progreso);
             Servicios.Avisar("Terminal lista. Abre Windows Terminal para verla.");
         }
